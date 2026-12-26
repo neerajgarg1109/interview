@@ -612,5 +612,31 @@ export const ROADMAPS: Roadmap[] = [
         ]
       }
     ]
+  },
+  {
+    id: 'behavioral-hr-mastery',
+    title: 'Behavioral, HR & Managerial Prep (2 Weeks)',
+    subtitle: 'Crack every non-coding round: STAR+L story matrix, classic HR questions, Leadership Principles / Bar Raisers, conflict & outage ownership, CTC breakdown, and offer negotiation.',
+    weeks: [
+      {
+        week: 'Week 1',
+        focus: 'Story Bank, HR Basics & Leadership Signals',
+        tasks: [
+          { id: 'bh-1', label: 'STAR+L Framework & Reusable 8-Story Interview Bank', href: '/tutorials/behavioral-hr/star-framework-story-bank', kind: 'Lesson' },
+          { id: 'bh-2', label: 'Classic HR Questions: Opener, Strengths, Gaps & Why Us', href: '/tutorials/behavioral-hr/classic-hr-tell-me-about-yourself', kind: 'Lesson' },
+          { id: 'bh-3', label: 'Product Rounds: Leadership Principles & Bar Raisers', href: '/tutorials/behavioral-hr/leadership-principles-bar-raiser', kind: 'Lesson' },
+          { id: 'bh-4', label: 'Drill 28 Behavioral & HR Interview Flashcards', href: '/interview/behavioral-hr', kind: 'Interview' }
+        ]
+      },
+      {
+        week: 'Week 2',
+        focus: 'Situational Scenarios & Offer Negotiation',
+        tasks: [
+          { id: 'bh-5', label: 'Conflict Resolution, Outages, Ambiguity & Deadlines', href: '/tutorials/behavioral-hr/conflict-failure-ambiguity-scenarios', kind: 'Lesson' },
+          { id: 'bh-6', label: 'Compensation, CTC Breakdown, Negotiation & Smart Questions', href: '/tutorials/behavioral-hr/compensation-negotiation-smart-questions', kind: 'Lesson' },
+          { id: 'bh-7', label: 'Pass the 20-Question Behavioral & HR MCQ Sprint', href: '/quiz/behavioral-hr', kind: 'Quiz' }
+        ]
+      }
+    ]
   }
 ];

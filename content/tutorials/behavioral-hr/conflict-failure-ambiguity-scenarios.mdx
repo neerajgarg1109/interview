@@ -1,0 +1,53 @@
+---
+title: "Conflict Resolution, Production Outages, Ambiguity & Deadlines"
+shortTitle: "Conflict, Failure & Deadlines"
+summary: "Navigate the toughest situational prompts: resolving disagreements professionally, owning failures via blameless postmortems, pushing back on deadlines, and thriving in ambiguity."
+version: "2026 Ed."
+level: "Mid → Senior"
+updated: "Dec 2026"
+order: 4
+tags: ["behavioral", "conflict", "outages", "deadlines", "ambiguity"]
+---
+
+These four scenarios reveal how you actually behave **under pressure**—when teammates disagree, production breaks, specs are vague, or a deadline is impossible.
+
+## 1. Resolving Conflict with a Teammate or Manager
+
+Use the **4-Step Alignment Loop**:
+1. **Listen first & assume good intent:** Understand their constraint (speed, compliance, maintenance burden).
+2. **Anchor on shared goals & objective data:** Move from *"my style vs your style"* to benchmarks, error rates, latency, or user impact.
+3. **Propose a low-risk test / compromise:** e.g., timeboxed spike, A/B test, or RFC review with a neutral senior peer.
+4. **Document & commit:** Write down the decision so the debate stays settled.
+
+## 2. "Tell Me About a Time You Failed or Broke Production"
+
+- **DO:** Pick a **real** mistake you genuinely owned (e.g., bad migration lock, missing timeout, flawed assumption).
+- **Show the 3 pillars:** Immediate mitigation (**stop the bleeding**), **blameless root-cause analysis**, and **permanent systemic guardrail** (automated CI check, `lock_timeout`, staging soak test, canary rollback!).
+- **DON'T:** Blame QA, a teammate, or say *"I actually didn't fail, I succeeded too fast."*
+
+## 3. Pushing Back on an Unrealistic Deadline
+
+Never respond with a flat *"no"* or stay silent until the day before launch! Present **explicit scope / time / quality trade-offs**:
+- *"To hit Friday safely, we can ship the core checkout flow (Option A) and move promo-code stacking to next Wednesday. Shipping both by Friday skips load testing and risks peak-hour outages. Which priority works best for launch?"*
+
+That turns a confrontation into a **collaborative product decision**!
+
+## 4. Handling Ambiguity
+
+When handed a vague prompt (*"improve onboarding"* or *"speed up the dashboard"*):
+1. Define **success metrics** upfront (what does "done" mean numerically?).
+2. Interview users/stakeholders and inspect logs/analytics before coding.
+3. Ship a thin **vertical slice / prototype** early to de-risk assumptions.
+4. Share concise async status updates flagging open risks immediately.
+
+<Checkpoint
+  question="Your manager asks for a 4-week feature to ship in 10 days right before a client demo. What is the strongest engineering response?"
+  options={[
+    "Say 'Sure, no problem' silently and ship untested broken code on day 9",
+    "Refuse flatly with 'That is impossible'",
+    "Raise the trade-off immediately with options: offer a reliable MVP slice for day 10 plus a follow-up milestone for deferred scope, highlighting risks of skipping testing",
+    "Blame the sales team in a public Slack channel"
+  ]}
+  answer={2}
+  explanation="Great engineers give decision-makers clear scope/time/risk options early instead of hiding risk until launch day."
+/>

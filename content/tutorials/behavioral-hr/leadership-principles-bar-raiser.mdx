@@ -1,0 +1,50 @@
+---
+title: "Product-Company Rounds: Leadership Principles, Bar Raiser & Ownership"
+shortTitle: "Leadership Principles & Bar Raiser"
+summary: "Decode how Amazon, Google, Meta, Atlassian, and top product companies grade behavioral rounds — Ownership, Dive Deep, Disagree & Commit, and Customer Obsession."
+version: "2026 Ed."
+level: "Mid → Senior"
+updated: "Dec 2026"
+order: 3
+tags: ["behavioral", "leadership-principles", "amazon", "bar-raiser", "ownership"]
+---
+
+At top product companies, the **behavioral / Bar Raiser / Googleyness** round can **veto a candidate who aced every DSA & System Design round**. Learn the exact signals evaluators look for!
+
+## Core Signals Across Top Companies
+
+| Principle / Signal | What Interviewers Actually Probe | Weak Answer vs Strong Answer |
+| --- | --- | --- |
+| **Customer Obsession** | Start from user pain, work backwards | *Weak:* "We picked Kafka because it's cool." · *Strong:* "Users waited 9s on checkout; async queues cut UI response to 180ms." |
+| **Ownership** | Never say *"that's not my job"* | Fixing a broken CI alert or writing a runbook that saved the entire team hours |
+| **Dive Deep** | Verify metrics, logs, root cause—never guess | Reading `EXPLAIN ANALYZE` & flame graphs instead of blindly restarting pods |
+| **Bias for Action** | Reversible (*2-way door*) vs irreversible (*1-way door*) | Shipping behind a feature flag fast vs over-analyzing for 3 weeks |
+| **Disagree & Commit** | Challenge with data, then fully back the final call | Backing the chosen SQL approach even after advocating NoSQL—no passive sabotage! |
+| **Deliver Results** | Shipped measurable outcome despite obstacles | Metrics + trade-offs + how you stayed on schedule after an unexpected blocker |
+
+## Handling Bar Raiser Follow-Up Drills
+
+Expect **4–6 layered follow-up questions** on the *same* story:
+- *"What specific metrics did you track before and after?"*
+- *"What alternative did you reject, and why?"*
+- *"If you had to redo it today, what would you change?"*
+- *"Who pushed back hardest, and what data convinced them?"*
+
+**Rule:** Never fabricate or exaggerate a story! Layered follow-ups expose invented details within 30 seconds.
+
+## One-Way vs Two-Way Door Decisions
+Mentioning **reversibility** signals senior engineering judgment:
+- **Two-way door (reversible):** Feature flag, UI copy, internal helper refactor → decide fast, iterate with telemetry.
+- **One-way door (hard to reverse):** Public API breaking change, core DB schema/vendor lock-in, billing model → write an RFC, gather peer review, and measure risks first!
+
+<Checkpoint
+  question="In a Leadership Principles interview, what does 'Disagree and Commit' mean?"
+  options={[
+    "Silently agree with every idea even if it will break production",
+    "Voice concerns respectfully using data before the decision; once the team chooses a path, execute it wholeheartedly without undermining it",
+    "Keep arguing for weeks until everyone surrenders",
+    "Refuse to work on any task you didn't propose"
+  ]}
+  answer={1}
+  explanation="Healthy engineering teams debate openly before deciding, then unify behind the chosen path—monitoring real outcomes to adjust if needed."
+/>

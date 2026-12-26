@@ -179,6 +179,16 @@ export const TRACKS: Track[] = [
     summary: 'CAP/PACELC & NoSQL families, MongoDB embed vs ref, ESR indexing & aggregations, WiredTiger, Redis types/RDB/AOF/eviction, Lua locks, Streams & 16,384 cluster slots.'
   },
   {
+    id: 'behavioral-hr',
+    name: 'Behavioral, HR & Managerial',
+    shortName: 'Behavioral / HR',
+    category: 'Backend & Frameworks',
+    version: '2026 Ed.',
+    level: 'Fresher → Senior',
+    accentColor: 'var(--chart-5)',
+    summary: 'STAR+L story bank, classic HR openers, Leadership Principles & Bar Raisers, conflict/outage/deadline scenarios, CTC vs in-hand breakdown, negotiation & smart questions.'
+  },
+  {
     id: 'java',
     name: 'Java 21 LTS',
     shortName: 'Java 21',
