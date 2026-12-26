@@ -109,6 +109,16 @@ export const TRACKS: Track[] = [
     summary: 'Docker multi-stage builds & networking, K8s workloads/probes/debugging, CI/CD & GitOps, zero-downtime migrations, Terraform, Linux & SRE SLOs.'
   },
   {
+    id: 'ai-llm',
+    name: 'AI / LLM Engineering & RAG',
+    shortName: 'AI / LLM / RAG',
+    category: 'Backend & Frameworks',
+    version: '2026 Ed.',
+    level: 'Beginner → Senior',
+    accentColor: 'var(--chart-3)',
+    summary: 'BPE tokens & attention, KV cache, structured outputs, production RAG (HNSW/BM25/RRF/reranking), agents & MCP, evals, LoRA, security & cost tuning.'
+  },
+  {
     id: 'java',
     name: 'Java 21 LTS',
     shortName: 'Java 21',

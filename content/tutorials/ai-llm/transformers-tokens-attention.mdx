@@ -1,0 +1,59 @@
+---
+title: "LLM Internals: Tokenization, Self-Attention, KV Cache & Decoding"
+shortTitle: "Transformers & Attention"
+summary: "Understand BPE tokenization, embeddings, scaled dot-product attention (Q/K/V), causal masking, KV Cache latency math, and temperature vs top_p decoding."
+version: "2026 Ed."
+level: "Beginner → Senior"
+updated: "Dec 2026"
+order: 1
+tags: ["ai", "llm", "transformers", "attention", "kv-cache"]
+---
+
+You don't need to derive backprop through 96 layers to ace an AI Engineering interview—but you **do** need crystal-clear mental models of **tokens, attention, KV cache, and decoding parameters**.
+
+## 1. Tokenization (BPE) & Cost Math
+
+LLMs never read raw characters or words—they split text into subword **tokens** (typically Byte-Pair Encoding, **BPE**):
+- **Rule of thumb:** `1 token ≈ 0.75 English words` (`100 tokens ≈ 75 words`, ~4 characters).
+- **Non-English / JSON / Code:** Can consume **2–4× more tokens** than plain English prose!
+- **Why models fail "how many r's in strawberry?":** The model sees token IDs like `["straw", "berry"]`, not individual letters.
+- **Pricing asymmetry:** Output tokens typically cost **3–5× more** than input tokens because generation is sequential and memory-bandwidth bound.
+
+## 2. Scaled Dot-Product Self-Attention (`Q, K, V`)
+
+Every token projects into three vectors: **Query (`Q`: what I'm looking for)**, **Key (`K`: what I offer)**, and **Value (`V`: my actual content)**:
+
+```text
+Attention(Q, K, V) = softmax( (Q · Kᵀ) / √d_k ) · V
+```
+
+- **Why divide by `√d_k`?** Without scaling, large dot products push `softmax` into tiny-gradient saturation zones, stalling training.
+- **Causal Masking (Decoder-only LLMs):** Masks future tokens with `-∞` before softmax so token `t` attends **only** to tokens `1..t`.
+- **Complexity:** Standard attention is **`O(n²)`** in context length `n` (optimized on GPUs via IO-aware **FlashAttention**).
+
+## 3. Prefill vs Decode & KV Cache
+
+| Phase | Compute Pattern | Bottleneck | What It Drives |
+| --- | --- | --- | --- |
+| **Prefill** (process prompt) | Parallel matrix multiply | Compute-bound | **TTFT** (Time to First Token) |
+| **Decode** (generate 1 token at a time) | Sequential autoregressive | **Memory-bandwidth bound** | Tokens/sec (ITL) |
+
+Without a **KV Cache**, generating token #500 would recompute Keys and Values for tokens `1..499` every single step! Caching past `(K, V)` tensors turns generation from `O(n³)` down to `O(n²)` total—at the cost of significant **GPU VRAM** on long contexts.
+
+## 4. Decoding Parameters (`temperature`, `top_p`, `top_k`)
+
+- **`temperature`:** Scales logits before softmax. **`0`** = near-deterministic greedy pick (best for SQL, extraction, code, JSON). **`0.7–1.0`** = creative writing/brainstorming.
+- **`top_p` (nucleus sampling):** Restricts sampling to the smallest token set whose cumulative probability ≥ `p` (e.g., `0.9`).
+- **Rule of thumb:** Tune **either** `temperature` **or** `top_p`—not both wildly at the same time.
+
+<Checkpoint
+  question="During LLM inference, why does the KV Cache drastically speed up response generation?"
+  options={[
+    "It permanently stores model weights on the client browser",
+    "It reuses previously computed Key and Value vectors for prompt/past tokens instead of recomputing them at every generated token step",
+    "It eliminates the need for tokenization",
+    "It turns output tokens free"
+  ]}
+  answer={1}
+  explanation="Each decode step only computes Q, K, V for the newest token and attends over cached past K/V tensors—trading extra VRAM for dramatically lower latency."
+/>

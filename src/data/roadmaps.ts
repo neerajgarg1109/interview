@@ -404,5 +404,31 @@ export const ROADMAPS: Roadmap[] = [
         ]
       }
     ]
+  },
+  {
+    id: 'ai-llm-mastery',
+    title: 'AI / LLM Engineering & RAG Mastery Plan (2 Weeks)',
+    subtitle: 'Modern AI engineer interview prep: tokens/attention, KV cache, structured outputs, hybrid RAG (HNSW/BM25/RRF/rerank), tool calling, MCP, evals, LoRA, and security.',
+    weeks: [
+      {
+        week: 'Week 1',
+        focus: 'LLM Internals, Prompting & Production RAG',
+        tasks: [
+          { id: 'ai-1', label: 'LLM Internals: Tokenization, Self-Attention & KV Cache', href: '/tutorials/ai-llm/transformers-tokens-attention', kind: 'Lesson' },
+          { id: 'ai-2', label: 'Prompt Engineering, Structured Outputs & Context Eng.', href: '/tutorials/ai-llm/prompt-engineering-structured-outputs', kind: 'Lesson' },
+          { id: 'ai-3', label: 'Production RAG: Chunking, HNSW, Hybrid Search & Rerank', href: '/tutorials/ai-llm/embeddings-vector-db-rag', kind: 'Lesson' },
+          { id: 'ai-4', label: 'Drill 28 AI/LLM & RAG Interview Flashcards', href: '/interview/ai-llm', kind: 'Interview' }
+        ]
+      },
+      {
+        week: 'Week 2',
+        focus: 'Agents/MCP, Evals, Fine-Tuning & Security',
+        tasks: [
+          { id: 'ai-5', label: 'AI Agents, Tool Calling, Memory & MCP', href: '/tutorials/ai-llm/agents-tool-calling-mcp', kind: 'Lesson' },
+          { id: 'ai-6', label: 'LLM Evals, Fine-Tuning (LoRA/DPO), Security & Cost', href: '/tutorials/ai-llm/evals-fine-tuning-security-cost', kind: 'Lesson' },
+          { id: 'ai-7', label: 'Pass the 20-Question AI/LLM & RAG MCQ Sprint', href: '/quiz/ai-llm', kind: 'Quiz' }
+        ]
+      }
+    ]
   }
 ];

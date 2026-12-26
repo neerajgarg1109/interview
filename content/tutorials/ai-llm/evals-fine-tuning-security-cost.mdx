@@ -1,0 +1,60 @@
+---
+title: "LLM Evals, Fine-Tuning (LoRA/DPO), Security & Cost Optimization"
+shortTitle: "Evals, LoRA & Security"
+summary: "Choose Prompting vs RAG vs Fine-Tuning, measure RAG with Context Recall/Faithfulness, stop prompt injections, and cut latency/bills with routing and caching."
+version: "2026 Ed."
+level: "Senior"
+updated: "Dec 2026"
+order: 5
+tags: ["ai", "evals", "fine-tuning", "lora", "prompt-injection", "cost"]
+---
+
+Shipping a demo takes an afternoon. Keeping an LLM feature **accurate, safe, and profitable** requires evals, smart adaptation choices, and defense-in-depth security.
+
+## Prompting vs RAG vs Fine-Tuning (Classic Decision Question!)
+
+| Need | Best Approach | Why |
+| --- | --- | --- |
+| Fast iteration on rules/format | **Prompt Engineering** | Minutes to change, zero training cost |
+| Up-to-date, private, citable facts | **RAG** | Instant doc updates, lower hallucination, per-user ACLs |
+| Consistent style, tone, niche jargon, or small-model latency | **Fine-Tuning** (SFT / **LoRA**) | Bakes behavior into weights; **poor** for frequently changing facts! |
+| Aligning preferences / tone (A better than B) | **DPO / RLHF** | Directly optimizes preference pairs |
+
+- **LoRA (Low-Rank Adaptation):** Freezes base weights and trains tiny rank-decomposed adapter matrices (`A·B`), cutting trainable parameters and VRAM by **90%+**. **QLoRA** adds 4-bit quantization to fine-tune huge models on a single GPU.
+
+## Evals & the RAG Triad (How Do You Know It Didn't Regress?)
+
+Never rely on *"vibes"* when switching prompts or models. Build a **golden test dataset** (50–500 curated inputs + expected answers/sources) and run automated CI evals:
+- **Deterministic checks:** JSON validity, exact enum match, regex, unit tests, SQL execution.
+- **LLM-as-a-Judge:** Another calibrated model scores open-ended outputs against a rubric (**watch out for position bias & verbosity bias!**).
+- **RAG Metrics:**
+  - **Context Recall / Precision:** Did retrieval actually fetch the right chunks without junk?
+  - **Faithfulness (Groundedness):** Is every claim supported strictly by the retrieved chunks (catches hallucinations)?
+  - **Answer Relevance:** Does the final reply actually answer the user's question?
+
+## Prompt Injection & OWASP LLM Security
+
+Unlike SQL injection, LLMs mix **instructions and untrusted data** in the same token stream—so prompt injection cannot be 100% "fixed" by system wording alone! Use **defense in depth**:
+- **Least-privilege tools:** Read-only scopes, allowlisted domains/tables.
+- **Strict output validation & HITL:** Require user confirmation before destructive tool calls.
+- **Separate untrusted data:** Wrap external web pages/emails clearly in delimiters and strip suspicious hidden text.
+- **PII redaction:** Scrub emails/SSNs/API keys before logging or sending to external model endpoints.
+
+## Cost & Latency Playbook
+
+1. **Stream tokens (SSE):** Makes a 4-second response feel instant (low perceived TTFT!).
+2. **Model Routing:** Send easy classification/routing to a cheap fast small model; escalate hard reasoning only when needed.
+3. **Prefix Prompt Caching + Semantic Caching:** Reuse exact system-prompt prefixes AND cache identical/near-identical FAQs in Redis/vector cache.
+4. **Batch APIs:** Cut offline/async eval & enrichment costs ~50%.
+
+<Checkpoint
+  question="Your company updates product pricing and return policies every single day, and the support bot must cite the latest rule. Which strategy should you choose FIRST?"
+  options={[
+    "Fine-tune the base LLM weights every night",
+    "RAG (Retrieval-Augmented Generation) over the live policy store with citations and ACL metadata",
+    "Increase temperature to 1.2",
+    "Train a brand-new transformer from scratch"
+  ]}
+  answer={1}
+  explanation="Fine-tuning teaches style and patterns, not rapidly changing facts. RAG updates instantly as soon as policy documents are re-indexed and provides verifiable citations."
+/>

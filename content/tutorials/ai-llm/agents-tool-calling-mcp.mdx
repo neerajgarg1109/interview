@@ -1,0 +1,63 @@
+---
+title: "AI Agents, Tool Calling, Memory & Model Context Protocol (MCP)"
+shortTitle: "Agents, Tools & MCP"
+summary: "Trace function/tool calling execution, compare deterministic workflows vs ReAct agents, integrate MCP servers, and enforce loop/budget/human-approval guardrails."
+version: "2026 Ed."
+level: "Mid → Senior"
+updated: "Dec 2026"
+order: 4
+tags: ["ai", "agents", "tool-calling", "mcp", "react"]
+---
+
+The biggest architectural mistake in AI apps is using an autonomous multi-agent loop when a **simple deterministic workflow** would be 10× cheaper, faster, and more reliable.
+
+## How Function / Tool Calling Actually Works
+
+Crucial interview fact: **the LLM NEVER executes your API or database query directly.** It only emits a structured JSON intent:
+
+1. App sends prompt + tool definitions (name, description, JSON Schema params).
+2. LLM returns `{ tool: "getOrderStatus", args: { orderId: "ORD-91" } }`.
+3. **Your backend** validates auth/args, executes `getOrderStatus("ORD-91")`, and appends the result as a `tool` message.
+4. LLM reads the real tool output and writes the final user-facing answer.
+
+## Workflows vs Autonomous Agents
+
+| Approach | Control Flow | Reliability & Cost | Best For |
+| --- | --- | --- | --- |
+| **Workflow** (Chains / Routing) | **Predetermined in code** | High, predictable, easy to test | Support triage, ETL pipelines, doc extraction |
+| **ReAct Agent** (Reason + Act loop) | **LLM decides next tool & when to stop** | Variable latency/cost; harder to debug | Open-ended coding, deep research, multi-step troubleshooting |
+
+<Callout type="tip" title="Start Simple: Earn Complexity">
+Build deterministic workflows first. Upgrade to an agent loop **only** when the number or sequence of steps genuinely cannot be known ahead of time!
+</Callout>
+
+## Agent Memory Tiers
+
+- **Short-term / Working Memory:** Current conversation messages inside the context window.
+- **Episodic Memory:** Summaries of past interactions/sessions (retrieved when relevant).
+- **Semantic / Long-term Memory:** Extracted user facts, preferences, and domain knowledge stored in SQL / Vector DB.
+
+## Model Context Protocol (MCP)
+
+**MCP** is an open standard (think *"USB-C for AI apps"*) that decouples LLM clients/hosts from external tools & data sources:
+- An **MCP Server** exposes reusable **Tools** (executable actions), **Resources** (read-only context files/data), and **Prompts** (templates) over a standard protocol (stdio or Streamable HTTP).
+- Any MCP-compatible IDE, chat app, or agent connects without writing custom glue integrations for every model provider.
+
+## Production Agent Guardrails (Must Mention in Interviews!)
+
+1. **Max steps / token budget:** Cap iterations (e.g., `maxSteps = 8`) to stop infinite retry loops and runaway bills.
+2. **Idempotency & read-only defaults:** Separate safe read tools from mutating tools.
+3. **Human-in-the-loop (HITL):** Require explicit confirmation before irreversible actions (`refund`, `sendEmail`, `DELETE`, `git push`).
+4. **Least privilege:** Pass the *end user's* scoped auth token into tools—never a shared god-mode admin key!
+
+<Checkpoint
+  question="In LLM function/tool calling, who actually executes the HTTP call or SQL query for a tool like `issueRefund(orderId)`?"
+  options={[
+    "The LLM GPU server directly connects to your database",
+    "Your application backend receives the model's structured JSON tool call, validates auth/params, executes it, and returns the result",
+    "The user's browser runs it via eval()",
+    "The tokenizer executes it during BPE splitting"
+  ]}
+  answer={1}
+  explanation="Models only propose structured tool invocations; your host code owns execution, authorization, rate limiting, and human confirmation."
+/>

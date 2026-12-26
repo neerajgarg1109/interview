@@ -1,0 +1,69 @@
+---
+title: "Prompt Engineering, Structured Outputs & Context Engineering"
+shortTitle: "Prompting & Structured Outputs"
+summary: "Go beyond 'be clever' prompts: design reliable system instructions, few-shot examples, Chain-of-Thought, JSON-Schema enforced outputs, and anti-hallucination guardrails."
+version: "2026 Ed."
+level: "Beginner → Mid"
+updated: "Dec 2026"
+order: 2
+tags: ["ai", "prompt-engineering", "json-schema", "llm", "context-engineering"]
+---
+
+Production LLM engineering treats prompts like **versioned software interfaces**—typed inputs, explicit failure modes, constrained output schemas, and automated regression tests.
+
+## Core Prompting Techniques (When to Use Each)
+
+| Technique | How It Works | Best For |
+| --- | --- | --- |
+| **Zero-shot** | Clear instruction only | Simple classification, summarization |
+| **Few-shot** | 2–5 diverse `(input, output)` examples | Consistent tone, edge-case formatting, domain rules |
+| **Chain-of-Thought (CoT)** | Ask model to reason step-by-step before answering | Multi-step math, logic, root-cause analysis |
+| **Self-Consistency** | Sample multiple reasoning paths, take majority vote | High-stakes reasoning (higher token cost) |
+| **Prompt Chaining** | Split mega-prompt into small focused sequential steps | Reliable multi-stage extraction → verify → draft |
+
+<Callout type="tip" title="Structure Prompts with Explicit Delimiters">
+Separate instructions from untrusted user content using XML tags (`<document>...</document>`) or clear Markdown sections. Place **static instructions & examples FIRST** to maximize provider **Prompt Caching** (up to 50–90% input token discount!).
+</Callout>
+
+## Structured Outputs (Never Regex-Parse LLM Prose!)
+
+Prompting *"return valid JSON only, no markdown fences"* fails eventually in production. Use **native Structured Outputs / Schema-Constrained Decoding**:
+- Pass a **Zod** or **JSON Schema** definition to the API.
+- The inference engine masks invalid tokens during decoding so output is **guaranteed syntactically valid** and matches required fields/enums.
+- **Still validate business rules in code** (e.g., verify referenced `orderId` actually exists in your database!).
+
+```ts
+// Example contract (conceptual Zod schema)
+const TicketTriage = z.object({
+  category: z.enum(['billing', 'bug', 'account', 'other']),
+  severity: z.enum(['low', 'medium', 'high']),
+  summary: z.string().max(160),
+  needsHuman: z.boolean()
+});
+```
+
+## Context Engineering (What Matters Most in 2026)
+
+Even with 200K–1M+ token windows, dumping everything into the prompt triggers **"Lost in the Middle"** degradation (models attend sharpest to the start and end, missing buried middle facts!), higher latency, and bigger bills:
+- Retrieve **only** high-signal snippets needed for the current step.
+- Put critical rules near the top and repeat key constraints near the bottom.
+- Compact/summarize long conversation histories before hitting window noise.
+
+## Systematic Ways to Reduce Hallucinations
+
+1. **Ground with citations:** Require every claim to quote source chunk IDs (`[doc-4]`).
+2. **Explicit escape hatch:** *"If the answer is not present in `<context>`, reply `I don't know`."*
+3. **Low temperature (`0`):** Reduces creative fabrication on factual tasks.
+4. **Verify deterministically:** Run SQL, math, or code checks in tools rather than asking the LLM to guess arithmetic!
+
+<Checkpoint
+  question="You place a dynamic user timestamp at the very TOP of your 10,000-token system prompt before static policies and few-shot examples. What production optimization does this accidentally break?"
+  options={[
+    "JSON Schema validation",
+    "Prefix Prompt Caching — because the prefix changes on every request, the entire 10,000 tokens must be recomputed and billed fresh",
+    "Temperature scaling",
+    "Tokenizer vocabulary lookup"
+  ]}
+  answer={1}
+  explanation="Prompt caching matches exact leading token prefixes. Putting dynamic content before static instructions invalidates cache hits on every call."
+/>

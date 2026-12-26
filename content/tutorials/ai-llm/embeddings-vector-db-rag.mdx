@@ -1,0 +1,64 @@
+---
+title: "Production RAG: Chunking, Vector DBs, HNSW, Hybrid Search & Reranking"
+shortTitle: "RAG & Vector Databases"
+summary: "Architect accurate Retrieval-Augmented Generation pipelines: chunking trade-offs, cosine vs dot product, HNSW ANN indexing, BM25 + dense hybrid search (RRF), and reranking."
+version: "2026 Ed."
+level: "Mid → Senior"
+updated: "Dec 2026"
+order: 3
+tags: ["ai", "rag", "embeddings", "vector-db", "hnsw", "bm25"]
+---
+
+Naive RAG (*split every 500 chars → embed → top-3 cosine → stuff into prompt*) fails fast on real company docs. Production RAG interviews test **retrieval quality, hybrid fusion, and reranking**.
+
+## End-to-End Production RAG Pipeline
+
+```text
+Offline Ingestion:
+  Docs (PDF/MD/HTML) → Clean/Parse → Chunk (+ overlap & metadata) → Embed → Vector DB + BM25 Index
+
+Online Query:
+  User Query → Rewrite/Expand → Hybrid Search (Dense + BM25) → RRF Merge (top 50)
+             → Cross-Encoder Rerank (top 5–8) → LLM Generate w/ Citations
+```
+
+## Chunking Strategies Compared
+
+- **Fixed-size + overlap (e.g., 512 tokens, 15% overlap):** Simple baseline; overlap keeps facts spanning boundaries intact.
+- **Recursive / Structure-aware:** Splits on Markdown headings, paragraphs, code blocks, or HTML sections (**best general default**).
+- **Parent-Child (Small-to-Big):** Embed small precise sentences/chunks for sharp retrieval, then pass the larger parent section to the LLM for rich context!
+- **Always attach metadata:** `doc_id`, `tenant_id`, `updated_at`, `acl_roles` so pre-filtering enforces **multi-tenant permissions** (never leak another customer's docs!).
+
+## Similarity Metrics & ANN Indexes
+
+- **Cosine Similarity:** Measures angle (`-1` to `1`), invariant to vector magnitude (standard for text embeddings). *(Note: for L2-normalized vectors, Cosine ≡ Dot Product!)*
+- **L2 (Euclidean):** Measures straight-line distance.
+
+| Vector Index | Recall vs Speed | Memory | Best For |
+| --- | --- | --- | --- |
+| **Flat (Exact)** | 100% recall, `O(N)` scan | Low | `< 50K` vectors, golden eval baselines |
+| **IVF (Inverted File)** | Good, clusters centroids | Medium | Large static datasets |
+| **HNSW (Hierarchical Graph)** | **Ultra-fast, high recall (~98%+)** | Higher (RAM) | **Default production ANN index** (Qdrant, pgvector, Milvus) |
+
+## Why Hybrid Search (BM25 + Dense) + Reranking Wins
+
+Dense embeddings capture **meaning** (*"cancel subscription"* ≈ *"end my plan"*), yet often miss **exact identifiers** (`ERR-4092`, product SKUs, function names)!
+- **BM25 (Lexical / Sparse):** Catches exact keywords and rare error codes.
+- **RRF (Reciprocal Rank Fusion):** Combines ranked lists cleanly without fragile score scaling: `score = Σ 1 / (k + rank_i)` (typically `k = 60`).
+- **Cross-Encoder Reranker:** Reads `(query, chunk)` **together** with full token-to-token attention (far more accurate than bi-encoder embeddings, too slow for 1M docs—ideal for re-scoring the top 50 down to top 5!).
+
+<Callout type="warning" title="ACL Filtering MUST Happen Before Generation">
+Never ask the LLM *"only use docs the user is allowed to see."* Enforce tenant/role filters (`WHERE tenant_id = ? AND role IN (...)`) directly inside the retrieval query **before** chunks ever enter the prompt!
+</Callout>
+
+<Checkpoint
+  question="Users complain your vector-only RAG misses exact product SKU codes like `XR-9042-PRO` and HTTP error identifiers. What is the cleanest architectural fix?"
+  options={[
+    "Increase temperature from 0 to 1.0",
+    "Add Hybrid Search combining dense vector retrieval with BM25 lexical search (merged via RRF) plus optional reranking",
+    "Delete all document metadata",
+    "Switch from cosine similarity to random sampling"
+  ]}
+  answer={1}
+  explanation="Dense embeddings blur rare exact codes, while BM25 excels at exact lexical token matches. Fusing both with RRF delivers the best of semantic and exact retrieval."
+/>
