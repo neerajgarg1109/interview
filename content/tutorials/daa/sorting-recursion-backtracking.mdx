@@ -1,0 +1,83 @@
+---
+title: "Sorting Algorithms, Recursion & Backtracking"
+shortTitle: "Sorting & Backtracking"
+summary: "Compare Merge, Quick, Heap, Counting, and TimSort by stability and space, plus write clean backtracking trees with pruning."
+version: "2026 Ed."
+level: "Beginner → Mid"
+updated: "Dec 2026"
+order: 4
+tags: ["dsa", "sorting", "recursion", "backtracking", "timsort"]
+---
+
+Understanding sorting trade-offs—**stability, auxiliary space, worst-case bounds, and cache locality**—separates memorized Big-O charts from real engineering answers.
+
+## Sorting Comparison Table
+
+| Algorithm | Best | Average | Worst | Extra Space | Stable? | Real-World Note |
+| --- | --- | --- | --- | --- | --- | --- |
+| **Insertion Sort** | `O(n)` | `O(n²)` | `O(n²)` | `O(1)` | Yes | Fastest for tiny / nearly sorted runs |
+| **Merge Sort** | `O(n log n)` | `O(n log n)` | `O(n log n)` | `O(n)` | Yes | Ideal for linked lists & external sort |
+| **Quick Sort** | `O(n log n)` | `O(n log n)` | `O(n²)` | `O(log n)` | No | Great cache locality; use random/median-of-3 pivot |
+| **Heap Sort** | `O(n log n)` | `O(n log n)` | `O(n log n)` | `O(1)` | No | Poor cache locality; guarantees worst-case bound |
+| **Counting / Radix** | `O(n + k)` | `O(n + k)` | `O(n + k)` | `O(n + k)` | Yes | Non-comparison; beats `Ω(n log n)` for bounded ints |
+| **TimSort** | `O(n)` | `O(n log n)` | `O(n log n)` | `O(n)` | Yes | Used by Python `sorted()` & Java object sort |
+
+<Callout type="info" title="Lower Bound for Comparison Sorts">
+Any comparison-based sort must distinguish `n!` permutations using binary comparisons (`≤ / >`), forming a decision tree of height at least `log₂(n!) = Ω(n log n)`. Counting Sort and Radix Sort beat this limit only by **not comparing elements directly**.
+</Callout>
+
+## Why QuickSort Uses Randomized Pivot (and QuickSelect)
+
+A deterministic first/last-element pivot degrades to `O(n²)` on already-sorted input. Choosing a random pivot gives `O(n log n)` expected time, and **QuickSelect** finds the `k`-th smallest element in **`O(n)` expected time** by recursing into only *one* partition (`n + n/2 + n/4 + ... = 2n`).
+
+## The Backtracking Template (Choose → Explore → Unchoose)
+
+Every subsets, permutations, combination-sum, and N-Queens problem follows the exact same DFS decision tree with state restoration:
+
+```js
+function subsets(nums) {
+  const result = [];
+  const path = [];
+
+  function backtrack(start) {
+    result.push([...path]); // snapshot current choice
+    for (let i = start; i < nums.length; i++) {
+      path.push(nums[i]);     // 1. Choose
+      backtrack(i + 1);       // 2. Explore
+      path.pop();             // 3. Unchoose (restore state)
+    }
+  }
+
+  backtrack(0);
+  return result;
+}
+```
+
+### Handling Duplicates Safely
+
+Sort the input first, then skip equal siblings at the **same recursion level**:
+
+```js
+if (i > start && nums[i] === nums[i - 1]) continue;
+```
+
+- Using `i > start` keeps `[1, 1]` valid when the second `1` is chosen *deeper* in the tree, while pruning duplicate branches starting with the same value at the same depth.
+- For **N-Queens** or **Sudoku**, store `cols`, `diag1 (r - c)`, and `diag2 (r + c)` in `Set`s or bitmasks so conflict checks take `O(1)` instead of scanning the board.
+
+| Problem | Choices | Time Complexity |
+| --- | --- | --- |
+| Subsets (`n` items) | Include / exclude | `O(n × 2^n)` |
+| Permutations (`n` items) | Unused elements | `O(n × n!)` |
+| N-Queens (`n × n`) | Valid column per row | `O(n!)` heavily pruned |
+
+<Checkpoint
+  question="Why does a stable sorting algorithm matter in real applications?"
+  options={[
+    "It always uses O(1) extra memory",
+    "It preserves the original relative order of elements that compare equal (critical for multi-column sorting)",
+    "It runs in O(n) worst-case time on arbitrary floats",
+    "It prevents stack overflow during recursion"
+  ]}
+  answer={1}
+  explanation="Sorting orders by date and then stably sorting by status keeps orders with the same status still ordered by date."
+/>

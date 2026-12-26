@@ -1,0 +1,139 @@
+---
+title: "Arrays, Two Pointers, Sliding Window & Binary Search on Answer"
+shortTitle: "Arrays & Window Patterns"
+summary: "Master the highest-frequency interview patterns for arrays and strings: prefix sums, two pointers, variable/fixed sliding windows, Kadane's algorithm, and monotonic stacks."
+version: "2026 Ed."
+level: "Beginner → Mid"
+updated: "Dec 2026"
+order: 2
+tags: ["dsa", "arrays", "sliding-window", "two-pointers", "monotonic-stack"]
+---
+
+Over half of fresher and mid-level coding interviews reduce a brute-force `O(n²)` array or string scan into an `O(n)` or `O(n log n)` solution using one of five repeatable patterns.
+
+## Pattern Recognition Cheat Sheet
+
+| Signal in the Problem | Pattern | Time / Space |
+| --- | --- | --- |
+| Sorted array + pair/triplet target | **Opposite-ends Two Pointers** | `O(n)` / `O(1)` |
+| Contiguous subarray/substring, positive numbers | **Sliding Window** | `O(n)` / `O(k)` |
+| Contiguous subarray sum with **negative** numbers | **Prefix Sum + HashMap** | `O(n)` / `O(n)` |
+| Maximum subarray sum | **Kadane's Algorithm** | `O(n)` / `O(1)` |
+| Next greater/smaller element, histogram area | **Monotonic Stack** | `O(n)` / `O(n)` |
+| "Minimize the maximum" / "Maximize the minimum" | **Binary Search on Answer** | `O(n log R)` / `O(1)` |
+
+<Callout type="warning" title="Classic Interview Trap: Sliding Window with Negatives">
+A shrinking sliding window assumes adding an element makes the window metric monotonically larger (e.g., sum of **positive** integers). With negative values, shrinking the left pointer can actually *increase* the sum—switch to **Prefix Sum + HashMap**.
+</Callout>
+
+## Variable Sliding Window Template
+
+Use this template for problems like *Longest Substring Without Repeating Characters* or *Minimum Window Substring*:
+
+```js
+function longestUniqueSubstring(s) {
+  const lastSeen = new Map();
+  let left = 0;
+  let best = 0;
+
+  for (let right = 0; right < s.length; right++) {
+    const ch = s[right];
+    if (lastSeen.has(ch) && lastSeen.get(ch) >= left) {
+      left = lastSeen.get(ch) + 1; // jump past duplicate
+    }
+    lastSeen.set(ch, right);
+    best = Math.max(best, right - left + 1);
+  }
+  return best;
+}
+```
+
+## Subarray Sum Equals `k` (Handles Negatives)
+
+If `prefix[r] - prefix[l] = k`, then `prefix[l] = prefix[r] - k`. Count how many times `runningSum - k` appeared earlier:
+
+```js
+function subarraySum(nums, k) {
+  const freq = new Map([[0, 1]]); // empty prefix sum = 0
+  let sum = 0;
+  let count = 0;
+
+  for (const x of nums) {
+    sum += x;
+    count += freq.get(sum - k) ?? 0;
+    freq.set(sum, (freq.get(sum) ?? 0) + 1);
+  }
+  return count;
+}
+```
+
+## Kadane's Algorithm (Max Subarray Sum)
+
+At index `i`, either extend the best subarray ending at `i - 1`, or start fresh at `nums[i]`:
+
+```js
+function maxSubArray(nums) {
+  let curr = nums[0];
+  let best = nums[0];
+  for (let i = 1; i < nums.length; i++) {
+    curr = Math.max(nums[i], curr + nums[i]);
+    best = Math.max(best, curr);
+  }
+  return best;
+}
+```
+
+<LegacyVsModern
+  title="Handling All-Negative Arrays in Kadane's"
+  legacy="Initializing `best = 0` and clamping `curr = 0`—returns 0 for [-5, -2, -9] instead of -2."
+  modern="Initialize both `curr` and `best` to `nums[0]`, then update `curr = Math.max(nums[i], curr + nums[i])`."
+/>
+
+## Monotonic Stack (Next Greater Element)
+
+Maintain indices whose values are strictly decreasing on the stack. Each element is pushed once and popped at most once, so amortized runtime is `O(n)` despite the nested `while` loop:
+
+```js
+function nextGreater(nums) {
+  const ans = new Array(nums.length).fill(-1);
+  const stack = []; // holds indices of decreasing values
+
+  for (let i = 0; i < nums.length; i++) {
+    while (stack.length && nums[i] > nums[stack[stack.length - 1]]) {
+      ans[stack.pop()] = nums[i];
+    }
+    stack.push(i);
+  }
+  return ans;
+}
+```
+
+## Binary Search on Answer
+
+When a predicate `canFinish(mid)` flips once from `false` to `true` across a numeric range `[lo, hi]`, binary-search the smallest feasible answer:
+
+```js
+function minSpeed(piles, hours, lo = 1, hi = Math.max(...piles)) {
+  const canFinish = (k) =>
+    piles.reduce((sum, p) => sum + Math.ceil(p / k), 0) <= hours;
+
+  while (lo < hi) {
+    const mid = lo + ((hi - lo) >> 1);
+    if (canFinish(mid)) hi = mid;
+    else lo = mid + 1;
+  }
+  return lo;
+}
+```
+
+<Checkpoint
+  question="You need to count subarrays with sum equal to k, and the array contains negative integers. Which approach is guaranteed correct in O(n)?"
+  options={[
+    "Two-pointer shrinking sliding window",
+    "Prefix sum + HashMap counting (runningSum - k)",
+    "Sorting the array first and running binary search",
+    "Kadane's algorithm"
+  ]}
+  answer={1}
+  explanation="Negative numbers break sliding window monotonicity, and sorting destroys contiguous subarray indices. Storing prefix-sum frequencies finds every matching l in O(1) average time."
+/>

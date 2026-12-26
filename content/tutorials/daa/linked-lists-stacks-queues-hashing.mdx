@@ -1,0 +1,138 @@
+---
+title: "Linked Lists, Stacks, Queues, Hashing & LRU Cache"
+shortTitle: "Lists, Hashing & LRU"
+summary: "Pointer invariants for cycle detection and reversal, O(1) Min-Stack, hash collision resolution, and implementing an O(1) LRU Cache from scratch."
+version: "2026 Ed."
+level: "Beginner → Mid"
+updated: "Dec 2026"
+order: 3
+tags: ["dsa", "linked-list", "stack", "queue", "hashing", "lru-cache"]
+---
+
+Linear structures with pointers and hash tables appear in nearly every product-company coding screen—especially **Floyd's cycle detection**, **linked list reversal**, and designing an **`O(1)` LRU Cache**.
+
+## Fast & Slow Pointers (Floyd's Cycle Detection)
+
+Advance `slow` by 1 step and `fast` by 2 steps. If a cycle exists, `fast` closes the gap by 1 node per iteration and must meet `slow` inside the cycle in `O(n)` time and `O(1)` space.
+
+To find the **entry node** of the cycle: reset one pointer to `head` after they meet and move both by 1 step—they collide at the exact cycle start.
+
+```js
+function detectCycleStart(head) {
+  let slow = head, fast = head;
+  while (fast && fast.next) {
+    slow = slow.next;
+    fast = fast.next.next;
+    if (slow === fast) {
+      let entry = head;
+      while (entry !== slow) {
+        entry = entry.next;
+        slow = slow.next;
+      }
+      return entry;
+    }
+  }
+  return null;
+}
+```
+
+## Iterative Linked List Reversal
+
+Use three pointers (`prev`, `curr`, `next`) so you never lose the remainder of the list. Use a **dummy sentinel node** whenever head itself might be removed or merged.
+
+```js
+function reverseList(head) {
+  let prev = null;
+  let curr = head;
+  while (curr) {
+    const next = curr.next;
+    curr.next = prev;
+    prev = curr;
+    curr = next;
+  }
+  return prev;
+}
+```
+
+## Hash Table Internals & Collision Handling
+
+| Strategy | How Collisions Are Stored | Pros / Cons |
+| --- | --- | --- |
+| **Separate Chaining** | Linked list or balanced tree per bucket (e.g., Java `HashMap` treeifies at 8 nodes / capacity ≥ 64) | Simple deletes; tolerates load factor > 0.75 |
+| **Open Addressing (Linear / Quadratic / Double Hashing)** | Probe next open slot inside the same flat array | Excellent CPU cache locality (e.g., Python `dict`); degrades badly above ~0.7 load factor |
+
+<Callout type="tip" title="Average vs Worst-Case Lookup">
+Hash tables give **`O(1)` amortized** `get`/`put` assuming uniform hashing and resizing when load factor exceeds the threshold (commonly `0.75`). Adversarial keys that all hash to the same bucket degrade naive chaining to **`O(n)`** (or `O(log n)` if treeified).
+</Callout>
+
+## Designing an `O(1)` LRU Cache
+
+Combine two structures to get both `O(1)` lookup and `O(1)` eviction:
+- **HashMap (`key -> node`)** for `O(1)` random access.
+- **Doubly Linked List** with dummy `head` (most recently used) and dummy `tail` (least recently used) for `O(1)` unlink and move-to-front.
+
+```js
+class LRUCache {
+  constructor(capacity) {
+    this.cap = capacity;
+    this.map = new Map();
+    this.head = { prev: null, next: null };
+    this.tail = { prev: null, next: null };
+    this.head.next = this.tail;
+    this.tail.prev = this.head;
+  }
+
+  _remove(node) {
+    node.prev.next = node.next;
+    node.next.prev = node.prev;
+  }
+
+  _pushFront(node) {
+    node.next = this.head.next;
+    node.prev = this.head;
+    this.head.next.prev = node;
+    this.head.next = node;
+  }
+
+  get(key) {
+    const node = this.map.get(key);
+    if (!node) return -1;
+    this._remove(node);
+    this._pushFront(node);
+    return node.val;
+  }
+
+  put(key, val) {
+    if (this.map.has(key)) {
+      this._remove(this.map.get(key));
+    }
+    const node = { key, val, prev: null, next: null };
+    this._pushFront(node);
+    this.map.set(key, node);
+
+    if (this.map.size > this.cap) {
+      const lru = this.tail.prev;
+      this._remove(lru);
+      this.map.delete(lru.key);
+    }
+  }
+}
+```
+
+## Queue & Stack Interview Staples
+
+- **Valid Parentheses:** Push opening brackets; on closing bracket verify top matches.
+- **Min-Stack in `O(1)`:** Store `(val, currentMin)` pairs or maintain a parallel monotonic min-stack.
+- **Queue using Two Stacks:** Push into `inStack`; pop from `outStack` (when empty, pour all of `inStack` into `outStack`). Amortized **`O(1)`** per operation because each item moves at most once from `in` to `out`.
+
+<Checkpoint
+  question="Why does an LRU Cache require a DOUBLY linked list instead of a singly linked list?"
+  options={[
+    "Singly linked lists cannot store key-value pairs",
+    "Removing an arbitrary middle node found via the HashMap requires access to node.prev in O(1)",
+    "Doubly linked lists use half the memory",
+    "HashMaps only work with doubly linked nodes"
+  ]}
+  answer={1}
+  explanation="When get(key) jumps straight to a node via the HashMap, a singly linked list would need an O(n) scan to locate its predecessor before unlinking."
+/>

@@ -190,5 +190,35 @@ export const ROADMAPS: Roadmap[] = [
         ]
       }
     ]
+  },
+  {
+    id: 'dsa-mastery',
+    title: 'DSA & Algorithms Mastery Plan (2 Weeks)',
+    subtitle: 'Complete placement + B.Tech/MCA prep: complexity, sliding window, LRU cache, sorting/backtracking, trees/heaps/tries, graphs/DSU, shortest paths, and DP.',
+    weeks: [
+      {
+        week: 'Week 1',
+        focus: 'Complexity, Linear Patterns, Hashing & Backtracking',
+        tasks: [
+          { id: 'dsa-1', label: 'Asymptotic Analysis, Master Theorem & Binary Search', href: '/tutorials/daa/asymptotic-analysis', kind: 'Lesson' },
+          { id: 'dsa-2', label: 'Arrays, Two Pointers, Sliding Window & Monotonic Stack', href: '/tutorials/daa/arrays-sliding-window-two-pointers', kind: 'Lesson' },
+          { id: 'dsa-3', label: 'Linked Lists, Hashing & O(1) LRU Cache', href: '/tutorials/daa/linked-lists-stacks-queues-hashing', kind: 'Lesson' },
+          { id: 'dsa-4', label: 'Sorting, TimSort, QuickSelect & Backtracking', href: '/tutorials/daa/sorting-recursion-backtracking', kind: 'Lesson' }
+        ]
+      },
+      {
+        week: 'Week 2',
+        focus: 'Trees, Graphs, Shortest Paths & Dynamic Programming',
+        tasks: [
+          { id: 'dsa-5', label: 'Trees, BST Validation, LCA, Heaps & Tries', href: '/tutorials/daa/trees-bst-heaps-tries', kind: 'Lesson' },
+          { id: 'dsa-6', label: 'Graphs: BFS/DFS, 3-Color Cycles, Topo Sort & DSU', href: '/tutorials/daa/graphs-bfs-dfs-union-find', kind: 'Lesson' },
+          { id: 'dsa-7', label: 'Shortest Paths: Dijkstra vs Bellman-Ford', href: '/tutorials/daa/shortest-paths-dijkstra', kind: 'Lesson' },
+          { id: 'dsa-8', label: 'Run Dijkstra’s Algorithm Live in Playground', href: '/playground?preset=js-dijkstra', kind: 'Playground' },
+          { id: 'dsa-9', label: 'Dynamic Programming vs Greedy Algorithms', href: '/tutorials/daa/dynamic-programming', kind: 'Lesson' },
+          { id: 'dsa-10', label: 'Drill 28 DSA/DAA Interview Flashcards', href: '/interview/daa', kind: 'Interview' },
+          { id: 'dsa-11', label: 'Pass the 20-Question DSA/DAA MCQ Sprint', href: '/quiz', kind: 'Quiz' }
+        ]
+      }
+    ]
   }
 ];

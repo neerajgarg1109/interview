@@ -59,14 +59,14 @@ export const TRACKS: Track[] = [
   },
   {
     id: 'daa',
-    name: 'Design & Analysis of Algorithms',
-    shortName: 'DAA',
+    name: 'DSA & Algorithms (DAA)',
+    shortName: 'DSA / DAA',
     category: 'B.Tech & MCA Core',
     version: '2026 Ed.',
     level: 'Fresher → Senior',
     accentColor: 'var(--chart-4)',
-    semesterHint: 'B.Tech Sem 4 / MCA',
-    summary: 'Asymptotic notation, Master Theorem, binary search invariants, dynamic programming, and Dijkstra’s algorithm.'
+    semesterHint: 'B.Tech Sem 4 / Placements',
+    summary: 'Big-O & Master Theorem, arrays/sliding window, linked lists/LRU, sorting/backtracking, trees/heaps/tries, graphs/DSU, Dijkstra, and DP.'
   },
   {
     id: 'spring-boot',

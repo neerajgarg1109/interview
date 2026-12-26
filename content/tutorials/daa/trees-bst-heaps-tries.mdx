@@ -1,0 +1,86 @@
+---
+title: "Trees, BSTs, Heaps, Priority Queues & Tries"
+shortTitle: "Trees, Heaps & Tries"
+summary: "Master recursive DFS/BFS traversals, BST validation traps, Lowest Common Ancestor, why Build-Heap is O(n), Two-Heaps Median, and prefix Tries."
+version: "2026 Ed."
+level: "Mid-Level"
+updated: "Dec 2026"
+order: 5
+tags: ["dsa", "trees", "bst", "heap", "trie"]
+---
+
+Hierarchical data structures power database indexes, autocomplete search, task schedulers, and a huge share of mid-to-senior coding rounds.
+
+## Tree Traversal Cheatsheet
+
+- **Preorder (`Root → L → R`):** Serialize/clone a tree, construct prefix expressions.
+- **Inorder (`L → Root → R`):** Yields **sorted order** on a valid BST.
+- **Postorder (`L → R → Root`):** Delete/free nodes bottom-up, compute heights/diameters.
+- **Level-Order (BFS Queue):** Shortest depth, right-side view, zigzag traversal.
+
+## BST Validation Trap (Always Pass Bounds!)
+
+Checking only `left.val < node.val < right.val` is a **bug**—a node deep in the right subtree could still be smaller than the root. Pass `(min, max)` bounds down:
+
+```js
+function isValidBST(root, min = -Infinity, max = Infinity) {
+  if (!root) return true;
+  if (root.val <= min || root.val >= max) return false;
+  return (
+    isValidBST(root.left, min, root.val) &&
+    isValidBST(root.right, root.val, max)
+  );
+}
+```
+
+## Lowest Common Ancestor (Binary Tree)
+
+```js
+function lca(root, p, q) {
+  if (!root || root === p || root === q) return root;
+  const left = lca(root.left, p, q);
+  const right = lca(root.right, p, q);
+  if (left && right) return root; // split point!
+  return left ?? right;
+}
+```
+
+- **Time:** `O(n)` · **Space:** `O(h)` recursion stack (`O(log n)` balanced, `O(n)` skewed).
+- For a **BST**, exploit ordering to find LCA in `O(h)` without visiting both subtrees.
+
+## Self-Balancing Trees (Why Skewed BSTs Fail)
+
+A plain BST degenerates to a linked list (`O(n)` ops) on sorted inserts. **AVL Trees** keep height difference `|hL - hR| ≤ 1` (strict balance, faster lookups) while **Red-Black Trees** allow up to `2×` height skew (fewer rotations on writes—used in Java `TreeMap` and Linux CFS).
+
+## Binary Heaps & Why `buildHeap` Is `O(n)`
+
+A binary heap is a **complete binary tree** stored compactly inside a flat array:
+- `parent(i) = Math.floor((i - 1) / 2)`
+- `left(i) = 2i + 1`, `right(i) = 2i + 2`
+
+| Operation | Time | Common Interview Use |
+| --- | --- | --- |
+| `peek()` min/max | `O(1)` | Next earliest deadline / highest priority |
+| `push` / `pop` | `O(log n)` | Dijkstra, Top-K stream |
+| **Floyd's `buildHeap` (sift-down)** | **`O(n)`** | Half the nodes are leaves (0 swaps); work sums geometrically |
+
+- **Top-K Largest Elements:** Maintain a **min-heap** of size `k` in `O(n log k)` (evict the smallest whenever size exceeds `k`).
+- **Median of Data Stream:** Use a **max-heap** (lower half) + **min-heap** (upper half), balanced within size `1`. `addNum` is `O(log n)`, `findMedian` is `O(1)`.
+
+## Tries (Prefix Trees)
+
+A Trie stores strings character-by-character along root-to-node paths, making prefix lookup independent of dictionary size `N`:
+- `insert(word)`, `search(word)`, `startsWith(prefix)`: **`O(L)`** where `L = word.length`.
+- Powers autocomplete, spell-checkers, and IP longest-prefix routing (bitwise Trie).
+
+<Checkpoint
+  question="What is the tight time complexity of building a binary heap from an unsorted array of n elements using bottom-up sift-down (Floyd's algorithm)?"
+  options={[
+    "O(n log n)",
+    "O(n)",
+    "O(log n)",
+    "O(n²)"
+  ]}
+  answer={1}
+  explanation="Most nodes sit near the bottom of the tree and sift down at most 0–2 levels. Summing height × nodes/2^(h+1) converges to O(n)."
+/>

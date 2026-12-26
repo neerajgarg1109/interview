@@ -430,17 +430,17 @@ export const INTERVIEW_QS: InterviewQuestion[] = [
     followUp: 'What advantage does Static Single Assignment (SSA) give optimization passes?',
     pitfall: 'Thinking IR is always interpreted bytecode—LLVM IR usually lowers straight to native machine code.'
   },
-  /* ---------- DAA ---------- */
+  /* ---------- DSA & DESIGN & ANALYSIS OF ALGORITHMS ---------- */
   {
-    id: 'iq-daa-dp-greedy',
+    id: 'iq-daa-big-o-theta-omega',
     trackId: 'daa',
-    difficulty: 'Mid-Level',
-    tags: ['DP', 'Greedy'],
-    q: 'How do you decide between Greedy and Dynamic Programming?',
-    hint: 'Check optimal substructure + overlapping subproblems vs the greedy-choice property.',
-    a: 'Both require optimal substructure. Use Greedy only when you can prove the greedy-choice property (a locally optimal choice always leads to a globally optimal answer, e.g., fractional knapsack or Dijkstra with non-negative weights). Use Dynamic Programming when subproblems overlap and a local choice can block the global optimum (e.g., 0/1 knapsack, coin change with arbitrary denominations).',
-    followUp: 'Why does Dijkstra fail with negative edge weights?',
-    pitfall: 'Writing a greedy coin-change algorithm for coins {1, 3, 4} and target 6 (greedy picks 4+1+1 instead of 3+3).'
+    difficulty: 'Fresher',
+    tags: ['Complexity', 'Foundations'],
+    q: 'Explain the difference between Big-O, Big-Ω, and Big-Θ notation.',
+    hint: 'Upper bound, lower bound, and asymptotically tight bound—do not confuse with worst/best case.',
+    a: 'Big-O bounds growth from ABOVE (≤ c·g(n)), Big-Ω from BELOW (≥ c·g(n)), and Big-Θ tightly from both sides. Critically, notation and input case are orthogonal: Insertion Sort has O(n²) worst-case, Ω(n) best-case (already sorted), and can also be bounded as O(n³) loosely—whereas Θ gives the tightest bound for a specified case.',
+    followUp: 'What is amortized time complexity? Give one concrete example (dynamic array push or two-stack queue).',
+    pitfall: 'Equating Big-O with "worst case" and Big-Ω with "best case" directly.'
   },
   {
     id: 'iq-daa-master',
@@ -454,6 +454,248 @@ export const INTERVIEW_QS: InterviewQuestion[] = [
     pitfall: 'Forgetting that log_b(a) drives the balance between work at the leaves and work at the root.'
   },
   {
+    id: 'iq-daa-binary-search-invariants',
+    trackId: 'daa',
+    difficulty: 'Fresher',
+    tags: ['Binary Search', 'Arrays'],
+    q: 'Why should you write `mid = lo + Math.floor((hi - lo) / 2)`, and what is "Binary Search on Answer"?',
+    hint: 'Integer overflow in typed languages + monotonic boolean predicate over an answer range.',
+    a: 'In 32-bit signed languages (Java/C++), `(lo + hi) / 2` can overflow when `lo + hi > 2^31 - 1`; `lo + (hi - lo) / 2` stays safe. "Binary Search on Answer" applies binary search not to an input array, but to the numeric answer space `[lo, hi]` whenever a feasibility helper `canAchieve(mid)` transitions monotonically from false→true (e.g., Koko Eating Bananas, Allocate Minimum Pages, Capacity To Ship Packages).',
+    followUp: 'How do you prevent infinite loops when setting `hi = mid` vs `lo = mid`?',
+    pitfall: 'Setting `lo = mid` with floor division on a 2-element range `[l, l+1]` (infinite loop!).'
+  },
+  {
+    id: 'iq-daa-array-vs-linked-list',
+    trackId: 'daa',
+    difficulty: 'Fresher',
+    tags: ['Arrays', 'Linked Lists'],
+    q: 'Compare dynamic arrays and linked lists in real CPU memory—why are arrays almost always faster for iteration?',
+    hint: 'Contiguous memory, CPU cache lines, prefetching vs pointer chasing.',
+    a: 'Dynamic arrays give O(1) random indexing, O(1) amortized append, and O(n) middle insert/delete. Linked lists give O(1) insert/delete given a node pointer, but O(n) indexing. Even for identical O(n) scans, arrays dramatically outperform linked lists on modern CPUs because contiguous elements load into 64-byte cache lines and trigger hardware prefetching, whereas linked list nodes scatter across heap memory causing cache misses on every hop.',
+    followUp: 'When does a doubly linked list genuinely beat an array (e.g., LRU Cache, intrusive OS lists)?',
+    pitfall: 'Choosing a linked list purely for "O(1) insert" when finding the insertion spot still costs O(n).'
+  },
+  {
+    id: 'iq-daa-sliding-window-vs-prefix',
+    trackId: 'daa',
+    difficulty: 'Mid-Level',
+    tags: ['Sliding Window', 'Arrays'],
+    q: 'When does a sliding window FAIL for subarray sum problems, and what replaces it?',
+    hint: 'Think negative numbers breaking window monotonicity.',
+    a: 'A variable sliding window works in O(n) only when expanding `right` monotonically increases the metric and shrinking `left` decreases it (e.g., all positive numbers). If the array contains NEGATIVE integers, shrinking the window can actually increase the sum—breaking the invariant. Switch to **Prefix Sum + HashMap** (count occurrences of `currentSum - k`) to handle positives, zeros, and negatives in O(n) time and O(n) space.',
+    followUp: 'How do you initialize the prefix-sum HashMap to catch subarrays starting at index 0?',
+    pitfall: 'Forgetting `{ 0: 1 }` in the HashMap, missing subarrays that begin at index 0.'
+  },
+  {
+    id: 'iq-daa-kadanes',
+    trackId: 'daa',
+    difficulty: 'Fresher',
+    tags: ['Arrays', 'DP'],
+    q: 'Explain Kadane’s Algorithm and the common bug on all-negative arrays.',
+    hint: 'Track best subarray ENDING at i vs best overall.',
+    a: 'At each element `nums[i]`, the maximum subarray ending at `i` is `curr = max(nums[i], curr + nums[i])` (either start fresh or extend). Maintain `best = max(best, curr)`. Time O(n), space O(1). Initializing `best = 0` fails for `[-5, -2, -9]` (returns `0` instead of `-2`); initialize both `curr` and `best` to `nums[0]`.',
+    followUp: 'How would you modify Kadane’s to handle a **circular** array?',
+    pitfall: 'Resetting `curr` to 0 before updating `best` when all elements are negative.'
+  },
+  {
+    id: 'iq-daa-monotonic-stack',
+    trackId: 'daa',
+    difficulty: 'Mid-Level',
+    tags: ['Stacks', 'Patterns'],
+    q: 'What is a Monotonic Stack and why is its nested while-loop still O(n)?',
+    hint: 'Count total push and pop operations across the entire run.',
+    a: 'A monotonic stack keeps elements/indices in strictly increasing or decreasing order. When a new element violates the order, pop until restored—resolving "Next Greater Element", "Daily Temperatures", or "Largest Rectangle in Histogram". Although there is a `while` loop inside a `for` loop, each index is pushed EXACTLY once and popped AT MOST once, giving strictly O(n) amortized time (≤ 2n stack operations).',
+    followUp: 'When do you need a monotonic **deque** instead of a stack (Sliding Window Maximum)?',
+    pitfall: 'Multiplying outer loop `n` by inner loop `n` and misstating the runtime as O(n²).'
+  },
+  {
+    id: 'iq-daa-floyd-cycle',
+    trackId: 'daa',
+    difficulty: 'Fresher',
+    tags: ['Linked Lists', 'Pointers'],
+    q: 'How does Floyd’s Tortoise-and-Hare algorithm detect a cycle AND find its exact start node?',
+    hint: 'Fast moves 2 steps, slow moves 1; then reset one pointer to head.',
+    a: 'Advance `slow = slow.next` and `fast = fast.next.next`. If there is no cycle, `fast` reaches null. If there is a cycle, `fast` closes the gap by 1 node per step inside the loop and must meet `slow`. Once they meet, reset one pointer to `head` and step BOTH by 1; algebraically, the distance from `head` to the cycle entry equals the remaining distance around the cycle (mod cycle length), so they meet at the exact entry node in O(n) time and O(1) space.',
+    followUp: 'How does this same idea solve "Find the Duplicate Number" in an array of `1..n`?',
+    pitfall: 'Using a HashSet when the prompt explicitly asks for O(1) extra space.'
+  },
+  {
+    id: 'iq-daa-lru-cache',
+    trackId: 'daa',
+    difficulty: 'Mid-Level',
+    tags: ['Design', 'Hashing', 'Linked Lists'],
+    q: 'How do you design an LRU Cache with O(1) get() and O(1) put()?',
+    hint: 'Combine O(1) key lookup with O(1) arbitrary unlink & move-to-front.',
+    a: 'Pair a **HashMap** (`key -> node`) with a **Doubly Linked List** using dummy `head` (MRU) and `tail` (LRU) sentinel nodes. `get(key)` finds the node in O(1), unlinks it via `prev`/`next`, and pushes it right after `head`. `put(key, val)` updates/moves existing nodes or inserts at `head`; if `size > capacity`, evict `tail.prev` and delete its key from the HashMap. All operations run in O(1).',
+    followUp: 'How would you extend this to thread-safe concurrent access or **LFU** (Least Frequently Used) eviction?',
+    pitfall: 'Using a singly linked list—unlinking an arbitrary node found via HashMap would take O(n).'
+  },
+  {
+    id: 'iq-daa-hash-collisions',
+    trackId: 'daa',
+    difficulty: 'Mid-Level',
+    tags: ['Hashing', 'Internals'],
+    q: 'Compare Separate Chaining vs Open Addressing, and what happens when load factor gets too high?',
+    hint: 'Cache locality vs deletion simplicity, and rehashing cost.',
+    a: 'Separate chaining stores collisions in per-bucket lists or balanced trees (e.g., Java HashMap treeifies to a Red-Black tree at 8 nodes when capacity ≥ 64). Open addressing (linear/quadratic probing, double hashing—used in Python dicts) keeps all entries inside one flat array for superior CPU cache locality, but deletions need tombstones and performance degrades sharply above ~0.7 load factor. Exceeding the load factor triggers resizing/rehashing (usually 2× capacity, O(n) single step, O(1) amortized).',
+    followUp: 'What is a HashDoS attack and how do modern runtimes defend against it?',
+    pitfall: 'Claiming HashMap lookup is ALWAYS O(1) worst-case even with bad hash functions.'
+  },
+  {
+    id: 'iq-daa-two-stacks-queue',
+    trackId: 'daa',
+    difficulty: 'Fresher',
+    tags: ['Stacks', 'Queues'],
+    q: 'How do you implement a Queue using two Stacks, and why is dequeue amortized O(1)?',
+    hint: 'Pour `inStack` into `outStack` ONLY when `outStack` is empty.',
+    a: 'Enqueue pushes onto `inStack` in O(1). Dequeue pops from `outStack`; if `outStack` is empty, pop every element from `inStack` and push onto `outStack` (reversing FIFO order), then pop the top. Although a single refill costs O(n), each element is moved from `inStack` to `outStack` at most once across its lifetime, yielding **O(1) amortized** per operation.',
+    followUp: 'What is the difference between amortized O(1) and worst-case O(1) for real-time systems?',
+    pitfall: 'Transferring elements back into `inStack` after every dequeue (turns it into O(n) per op!).'
+  },
+  {
+    id: 'iq-daa-sorting-comparison',
+    trackId: 'daa',
+    difficulty: 'Fresher',
+    tags: ['Sorting', 'Complexity'],
+    q: 'Compare Merge Sort, Quick Sort, Heap Sort, and Counting Sort across time, space, and stability.',
+    hint: 'Stability, auxiliary array, worst-case bound, and Ω(n log n) comparison lower bound.',
+    a: 'Merge Sort: guaranteed O(n log n), stable, O(n) extra space (best for linked lists/external sort). Quick Sort: O(n log n) avg / O(n²) worst (randomized pivot makes worst case negligible), unstable, O(log n) stack, fastest in-memory due to cache locality. Heap Sort: guaranteed O(n log n), unstable, O(1) space, weaker cache locality. Counting/Radix Sort: O(n + k) non-comparison, stable, beats Ω(n log n) for bounded integers.',
+    followUp: 'Why do Python `sorted()` and Java object sort use **TimSort** instead of pure QuickSort?',
+    pitfall: 'Saying Quick Sort is "always O(n log n)" or calling Heap Sort stable.'
+  },
+  {
+    id: 'iq-daa-quickselect',
+    trackId: 'daa',
+    difficulty: 'Mid-Level',
+    tags: ['Sorting', 'Selection'],
+    q: 'How do you find the Kth largest element in an unsorted array faster than O(n log n)?',
+    hint: 'Compare min-heap of size k vs randomized QuickSelect.',
+    a: 'Two standard solutions: (1) **Min-Heap of size k** runs in O(n log k) time and O(k) space (great for streaming data or small k). (2) **Randomized QuickSelect** partitions like QuickSort but recurses into ONLY the half containing index `n - k`, giving **O(n) expected time** (series `n + n/2 + n/4 + ... = 2n`) and O(1) iterative space, with O(n²) worst case.',
+    followUp: 'When would you still choose a size-k min-heap over QuickSelect?',
+    pitfall: 'Recursing into both sides of the partition (accidentally doing full QuickSort).'
+  },
+  {
+    id: 'iq-daa-backtracking-duplicates',
+    trackId: 'daa',
+    difficulty: 'Mid-Level',
+    tags: ['Backtracking', 'Recursion'],
+    q: 'In Subsets II / Combination Sum II with duplicate inputs, why do we skip `i > start && nums[i] === nums[i - 1]`?',
+    hint: 'Distinguish same-depth sibling branches from deeper child choices.',
+    a: 'After sorting, duplicate values sit adjacent. Writing `i > start && nums[i] === nums[i - 1]` skips choosing the SAME value as a second branch at the **same recursion level** (preventing duplicate subsets like `[1, 2]` twice), while still allowing `nums[i]` when `i === start`—meaning picking duplicate elements along a **deeper path** like `[1, 1]` remains valid.',
+    followUp: 'Why must you copy `[...path]` when pushing to the result array?',
+    pitfall: 'Writing `i > 0` instead of `i > start`, which wrongly bans `[1, 1]`.'
+  },
+  {
+    id: 'iq-daa-bst-validation',
+    trackId: 'daa',
+    difficulty: 'Fresher',
+    tags: ['Trees', 'BST'],
+    q: 'Why is checking only `left.val < node.val < right.val` insufficient to validate a Binary Search Tree?',
+    hint: 'A deep grandchild must still respect ancestor bounds.',
+    a: 'Local parent-child checks miss violations deeper in a subtree (e.g., root `10`, right child `15`, whose left child is `6`—`6 < 15` locally but violates `6 > 10`). Fix it either by passing `(min, max)` bounds recursively down every call (O(n) time, O(h) space) or by checking that an **inorder traversal** is strictly increasing.',
+    followUp: 'How should duplicate keys be handled in the BST invariant if allowed?',
+    pitfall: 'Using `<= / >=` inconsistently or initializing bounds with 32-bit `INT_MIN/INT_MAX` when nodes can equal those values.'
+  },
+  {
+    id: 'iq-daa-lca',
+    trackId: 'daa',
+    difficulty: 'Mid-Level',
+    tags: ['Trees', 'Recursion'],
+    q: 'How do you find the Lowest Common Ancestor (LCA) in a general Binary Tree vs a BST?',
+    hint: 'Postorder split point in general tree vs value-guided descent in BST.',
+    a: 'In a general Binary Tree (O(n)), return `root` if null or equal to `p`/`q`; recurse on left and right. If BOTH sides return non-null, `root` is the LCA (split point); otherwise propagate whichever side is non-null. In a **BST** (O(h)), if both `p` and `q` are smaller go left, if both larger go right, otherwise current `root` is the first split point (LCA).',
+    followUp: 'What breaks if one of `p` or `q` does not actually exist in the binary tree?',
+    pitfall: 'Assuming the general postorder LCA verifies both nodes are present without an existence flag.'
+  },
+  {
+    id: 'iq-daa-avl-vs-red-black',
+    trackId: 'daa',
+    difficulty: 'Mid-Level',
+    tags: ['Trees', 'Balancing'],
+    q: 'Compare AVL Trees and Red-Black Trees—why do Java TreeMap and C++ std::map prefer Red-Black?',
+    hint: 'Strict lookup height vs fewer rotations on frequent inserts/deletes.',
+    a: 'AVL trees enforce `|hL - hR| ≤ 1`, guaranteeing tighter height (~1.44 log n) and slightly faster **read-heavy** lookups, at the cost of more rotations on writes. Red-Black trees enforce looser balance (max path ≤ 2× min path, height ≤ 2 log n), bounding insert/delete to at most O(1) rotations (2–3)—making them faster for general **insert/delete-heavy** workloads like `TreeMap`, `std::map`, and Linux CFS.',
+    followUp: 'Why do databases use **B+Trees** instead of Red-Black trees on disk?',
+    pitfall: 'Confusing binary balanced trees with high-fanout disk-aligned B+Trees.'
+  },
+  {
+    id: 'iq-daa-build-heap-on',
+    trackId: 'daa',
+    difficulty: 'Mid-Level',
+    tags: ['Heaps', 'Complexity'],
+    q: 'Why does building a binary heap bottom-up (Floyd’s algorithm) take O(n) instead of O(n log n)?',
+    hint: 'Half the nodes are leaves needing 0 sift-down work.',
+    a: 'Inserting `n` items top-down sifts elements near the bottom up to `log n` levels → O(n log n). Bottom-up heapify starts at the last internal node `floor(n/2) - 1` and sifts **down**. Half the nodes are leaves (height 0, 0 work), a quarter sift at most 1 level, an eighth at most 2 levels. The weighted sum `Σ (n / 2^(h+1)) · O(h)` converges geometrically to **O(n)**.',
+    followUp: 'How do you track the running **median** of a live number stream?',
+    pitfall: 'Assuming every single element has to travel the full `log n` height during heapify.'
+  },
+  {
+    id: 'iq-daa-trie',
+    trackId: 'daa',
+    difficulty: 'Mid-Level',
+    tags: ['Tries', 'Strings'],
+    q: 'When is a Trie (Prefix Tree) better than a HashMap for string lookup?',
+    hint: 'Prefix queries, autocomplete, and avoiding hashing full keys repeatedly.',
+    a: 'A HashMap checks exact string equality in O(L) average time, but CANNOT efficiently answer `startsWith("pro")`, autocomplete top matches, or longest-prefix matching without scanning keys. A Trie stores characters along shared prefix paths so `insert`, `search`, and `startsWith` all take **O(L)** independent of dictionary size `N`, and enables alphabetical iteration without sorting.',
+    followUp: 'How do Radix/Compressed Tries reduce memory overhead of sparse alphabet arrays?',
+    pitfall: 'Allocating fixed 26-slot arrays per node when keys contain Unicode or sparse branches (use Maps or Radix compression).'
+  },
+  {
+    id: 'iq-daa-bfs-vs-dfs',
+    trackId: 'daa',
+    difficulty: 'Fresher',
+    tags: ['Graphs', 'BFS/DFS'],
+    q: 'Compare BFS and DFS on graphs—when is BFS mandatory, and what JS bug ruins BFS runtime?',
+    hint: 'Unweighted shortest paths, multi-source grids, and O(n) `Array.shift()`.',
+    a: 'Both run in O(V + E) with an adjacency list. **BFS** explores level by level, so it is mandatory for **shortest path in unweighted graphs/grids** and multi-source spread (e.g., Rotting Oranges). **DFS** suits connectivity, topological ordering, cycle detection, and backtracking. In JavaScript, using `queue.shift()` costs O(n) per dequeue and degrades BFS to O(V²)—always use a `head++` index pointer or ring-buffer queue.',
+    followUp: 'How does space complexity compare between BFS and DFS on a wide vs deep tree?',
+    pitfall: 'Marking a node `visited` when **popping** from the BFS queue instead of when **pushing** (causes duplicate enqueues!).'
+  },
+  {
+    id: 'iq-daa-cycle-detection-graphs',
+    trackId: 'daa',
+    difficulty: 'Mid-Level',
+    tags: ['Graphs', 'DFS'],
+    q: 'Why does undirected cycle detection fail on directed graphs, and how does 3-color DFS fix it?',
+    hint: 'Shared diamond DAGs look like a "revisited" node without being a cycle.',
+    a: 'In an undirected graph, seeing any visited neighbor other than your immediate `parent` proves a cycle. In a directed graph, two paths `A -> B -> D` and `A -> C -> D` visit `D` twice with **no cycle**. 3-color DFS distinguishes `0 = unvisited`, `1 = visiting (on active recursion stack)`, and `2 = done`. Only an edge to a state-**1** node is a back-edge proving a directed cycle.',
+    followUp: 'Can you also detect cycles in a directed graph using Kahn’s BFS algorithm?',
+    pitfall: 'Using a single boolean `visited` array for directed cycle detection.'
+  },
+  {
+    id: 'iq-daa-topological-sort',
+    trackId: 'daa',
+    difficulty: 'Mid-Level',
+    tags: ['Graphs', 'Topological Sort'],
+    q: 'What is Topological Sort, and how does Kahn’s Algorithm detect a cycle automatically?',
+    hint: 'Track in-degrees; nodes stuck in a cycle never hit in-degree 0.',
+    a: 'Topological sort orders vertices of a **DAG** so every directed edge `u -> v` puts `u` before `v` (used in build systems, package managers, course prerequisites). Kahn’s BFS pushes all nodes with `inDegree === 0`, pops each, and decrements neighbors’ in-degrees—pushing them once they hit 0. Time is O(V + E). If `output.length < V` when the queue empties, at least one directed cycle exists.',
+    followUp: 'Is topological order unique? When IS it unique?',
+    pitfall: 'Attempting topological sort on an undirected graph or assuming only one valid order exists.'
+  },
+  {
+    id: 'iq-daa-union-find',
+    trackId: 'daa',
+    difficulty: 'Mid-Level',
+    tags: ['Graphs', 'Union-Find'],
+    q: 'Explain Disjoint Set Union (Union-Find) optimizations and its amortized complexity.',
+    hint: 'Path compression + union by rank/size → inverse Ackermann α(n).',
+    a: 'DSU tracks dynamic connected components with `find(x)` and `union(a, b)`. Adding **path compression** (flattening visited nodes straight to the root in `find`) and **union by rank/size** (attaching the shorter/smaller tree under the taller/larger root) yields **O(α(n))** amortized per operation—where α(n) is the inverse Ackermann function (≤ 4 for any realistic input size). Ideal for Kruskal’s MST, redundant edges, and dynamic connectivity.',
+    followUp: 'Can standard DSU handle edge **deletions** efficiently?',
+    pitfall: 'Implementing only `find` without path compression or union by rank (degrades to O(n) chains).'
+  },
+  {
+    id: 'iq-daa-mst-kruskal-prim',
+    trackId: 'daa',
+    difficulty: 'Mid-Level',
+    tags: ['Graphs', 'MST'],
+    q: 'Compare Kruskal’s and Prim’s algorithms for Minimum Spanning Tree (MST).',
+    hint: 'Edge-sorted + DSU (sparse) vs min-heap frontier expansion (dense).',
+    a: 'Both are greedy and find an MST of a connected, undirected, weighted graph. **Kruskal’s** sorts all edges (O(E log E)) and adds each edge that connects two different DSU components—ideal for **sparse** graphs and edge-list inputs. **Prim’s** grows a single tree from one vertex using a min-heap of crossing edges (O((V + E) log V))—ideal for **dense** graphs.',
+    followUp: 'How is an MST different from Dijkstra’s Shortest Path Tree?',
+    pitfall: 'Thinking the MST minimizes the distance from a single source to every vertex (it minimizes TOTAL tree weight).'
+  },
+  {
     id: 'iq-daa-dijkstra',
     trackId: 'daa',
     difficulty: 'Mid-Level',
@@ -463,6 +705,39 @@ export const INTERVIEW_QS: InterviewQuestion[] = [
     a: 'With an adjacency list and binary min-heap, Dijkstra runs in O((V + E) log V) time because each edge relaxation can insert/decrease a key in the heap. Switch to Bellman-Ford (O(VE)) whenever the graph contains negative edge weights or when you must detect negative-weight cycles.',
     followUp: 'How does A* improve on Dijkstra in pathfinding maps?',
     pitfall: 'Assuming Dijkstra works on negative edges just by removing the visited set (it can loop infinitely on negative cycles).'
+  },
+  {
+    id: 'iq-daa-dp-greedy',
+    trackId: 'daa',
+    difficulty: 'Mid-Level',
+    tags: ['DP', 'Greedy'],
+    q: 'How do you decide between Greedy and Dynamic Programming?',
+    hint: 'Check optimal substructure + overlapping subproblems vs the greedy-choice property.',
+    a: 'Both require optimal substructure. Use Greedy only when you can prove the greedy-choice property (a locally optimal choice always leads to a globally optimal answer, e.g., fractional knapsack or Dijkstra with non-negative weights). Use Dynamic Programming when subproblems overlap and a local choice can block the global optimum (e.g., 0/1 knapsack, coin change with arbitrary denominations).',
+    followUp: 'Why does Dijkstra fail with negative edge weights?',
+    pitfall: 'Writing a greedy coin-change algorithm for coins {1, 3, 4} and target 6 (greedy picks 4+1+1 instead of 3+3).'
+  },
+  {
+    id: 'iq-daa-memo-vs-tab',
+    trackId: 'daa',
+    difficulty: 'Fresher',
+    tags: ['DP', 'Patterns'],
+    q: 'Compare top-down Memoization vs bottom-up Tabulation in Dynamic Programming.',
+    hint: 'Recursion stack & lazy state evaluation vs iterative loops & space optimization.',
+    a: '**Memoization (top-down)** keeps the natural recursive formula and caches results—great when only a sparse subset of states is actually reachable, though it uses call-stack memory and risks stack overflow for deep `n`. **Tabulation (bottom-up)** fills a DP table iteratively in topological order—zero recursion overhead and easy to space-optimize (e.g., compressing 2D `dp[i][w]` down to a 1D rolling array `dp[w]`).',
+    followUp: 'In 0/1 Knapsack with a 1D DP array, why must the inner capacity loop run **backwards** (`W → w[i]`)?',
+    pitfall: 'Looping capacity forwards in 0/1 Knapsack (accidentally turns it into Unbounded Knapsack!).'
+  },
+  {
+    id: 'iq-daa-p-np',
+    trackId: 'daa',
+    difficulty: 'Senior',
+    tags: ['Theory', 'Complexity'],
+    q: 'Explain P, NP, NP-Complete, and NP-Hard with classic exam examples.',
+    hint: 'Solvable in polynomial time vs verifiable in polynomial time vs reductions.',
+    a: '**P:** decision problems solvable in polynomial time (sorting, shortest path). **NP:** solutions verifiable in polynomial time (Sudoku, SAT). **NP-Hard:** at least as hard as every problem in NP (may not even be in NP, e.g., Halting Problem, TSP optimization). **NP-Complete:** both IN NP and NP-Hard—solving any one in polynomial time solves all of NP (3-SAT, Clique, Vertex Cover, Hamiltonian Cycle). In practice, handle NP-Hard tasks with heuristics, approximation algorithms, or small-n bitmask DP.',
+    followUp: 'What does "polynomial-time reduction A ≤_p B" imply if A is known to be NP-Complete and B ∈ NP?',
+    pitfall: 'Saying "NP stands for Non-Polynomial" (it stands for **Non-deterministic Polynomial**).'
   },
   /* ---------- SPRING BOOT ---------- */
   {

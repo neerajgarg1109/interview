@@ -1,0 +1,102 @@
+---
+title: "Graphs: BFS/DFS, Cycle Detection, Topological Sort & Union-Find"
+shortTitle: "Graphs & Union-Find"
+summary: "Adjacency lists vs matrices, unweighted shortest paths, directed 3-color cycle detection, Kahn's topological sort, Disjoint Set Union, and Kruskal/Prim MST."
+version: "2026 Ed."
+level: "Mid → Senior"
+updated: "Dec 2026"
+order: 6
+tags: ["dsa", "graphs", "bfs", "dfs", "topological-sort", "union-find"]
+---
+
+Real-world graphs (social networks, road maps, dependency graphs) are almost always **sparse** (`E ≪ V²`), so default to an **Adjacency List** (`O(V + E)` space) rather than an Adjacency Matrix (`O(V²)` space).
+
+## BFS vs DFS Decision Guide
+
+| Goal | Choose | Why |
+| --- | --- | --- |
+| Shortest path in an **unweighted** graph / grid | **BFS** | Expands layer-by-layer; first visit is guaranteed minimum hops |
+| Connected components, flood fill, backtracking paths | **DFS** | Simple recursion; low memory on deep sparse graphs |
+| Multi-source spread (rotting oranges, nearest exit) | **Multi-source BFS** | Push all starting cells into the queue at distance `0` |
+
+## Cycle Detection: Undirected vs Directed
+
+- **Undirected Graph:** Track `(node, parent)`. A cycle exists if you visit an already-seen neighbor that is **not** your immediate `parent`.
+- **Directed Graph (3-Color DFS):** Track states `0 = unvisited`, `1 = visiting (on current recursion stack)`, `2 = visited (fully explored)`. Encountering a neighbor in state **`1`** means a back-edge → **cycle**. (Seeing state `2` is fine—it is just a shared diamond DAG!)
+
+## Topological Sort (Course Schedule / Build Systems)
+
+Only exists for a **DAG** (Directed Acyclic Graph). **Kahn's Algorithm (BFS)** computes in-degrees and repeatedly removes 0-in-degree nodes:
+
+```js
+function topoSort(n, edges) {
+  const adj = Array.from({ length: n }, () => []);
+  const indeg = new Array(n).fill(0);
+  for (const [u, v] of edges) {
+    adj[u].push(v);
+    indeg[v]++;
+  }
+
+  const queue = [];
+  for (let i = 0; i < n; i++) if (indeg[i] === 0) queue.push(i);
+
+  const order = [];
+  let head = 0;
+  while (head < queue.length) {
+    const u = queue[head++];
+    order.push(u);
+    for (const v of adj[u]) {
+      if (--indeg[v] === 0) queue.push(v);
+    }
+  }
+  return order.length === n ? order : []; // empty => cycle detected!
+}
+```
+
+<Callout type="tip" title="Avoid Array.shift() in JS BFS">
+Calling `queue.shift()` in JavaScript costs `O(n)` per pop, turning BFS into `O(V²)`. Use a `head++` index pointer (as shown above) so dequeues stay `O(1)`.
+</Callout>
+
+## Disjoint Set Union (Union-Find)
+
+Maintains dynamic connected components in **`O(α(n))` amortized time** (inverse Ackermann—practically constant `≤ 4`) using **path compression** + **union by rank/size**:
+
+```js
+class DSU {
+  constructor(n) {
+    this.parent = Array.from({ length: n }, (_, i) => i);
+    this.rank = new Array(n).fill(0);
+  }
+  find(x) {
+    if (this.parent[x] !== x) {
+      this.parent[x] = this.find(this.parent[x]); // path compression
+    }
+    return this.parent[x];
+  }
+  union(a, b) {
+    let ra = this.find(a), rb = this.find(b);
+    if (ra === rb) return false; // already connected (cycle!)
+    if (this.rank[ra] < this.rank[rb]) [ra, rb] = [rb, ra];
+    this.parent[rb] = ra;
+    if (this.rank[ra] === this.rank[rb]) this.rank[ra]++;
+    return true;
+  }
+}
+```
+
+## Minimum Spanning Tree (MST): Kruskal vs Prim
+
+- **Kruskal's (`O(E log E)`):** Sort all edges by weight, add an edge if `dsu.union(u, v)` returns `true`. Best for **sparse** graphs.
+- **Prim's (`O((V + E) log V)`):** Grow one tree from a start node using a min-heap of frontier edges. Best for **dense** graphs.
+
+<Checkpoint
+  question="In Kahn's topological sort algorithm on a directed graph with V vertices, what does it mean if the final output list has fewer than V vertices?"
+  options={[
+    "The graph is disconnected",
+    "The graph contains at least one directed cycle",
+    "Every vertex has in-degree 0",
+    "The graph has negative edge weights"
+  ]}
+  answer={1}
+  explanation="Nodes belonging to (or reachable only from) a directed cycle never drop to in-degree 0, so fewer than V nodes are processed."
+/>
