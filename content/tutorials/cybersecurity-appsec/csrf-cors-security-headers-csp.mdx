@@ -1,0 +1,52 @@
+---
+title: "Browser Security: CSRF, CORS, Clickjacking & Security Headers (CSP)"
+shortTitle: "CSRF, CORS & CSP Headers"
+summary: "Defend browser apps properly: stop CSRF with SameSite + tokens, configure CORS safely without wildcards, prevent clickjacking, and ship strict CSP & HSTS headers."
+version: "2026 Ed."
+level: "Beginner → Mid"
+updated: "Dec 2026"
+order: 3
+tags: ["security", "csrf", "cors", "csp", "headers"]
+---
+
+## CSRF (Cross-Site Request Forgery)
+
+Because browsers **automatically attach cookies** to every request targeting `bank.com`, a malicious page at `evil.com` can submit a hidden `<form action="https://bank.com/transfer" method="POST">` forcing a logged-in victim's browser to send a transfer!
+
+### 3 Layered CSRF Defenses
+1. **`SameSite=Lax` (or `Strict`) cookies:** Stops browsers from sending cookies on cross-site `POST` requests! (`Lax` still allows top-level link navigations `GET`.)
+2. **Anti-CSRF Token (Synchronizer Token):** Server embeds an unpredictable secret token that the attacker's origin cannot read (due to Same-Origin Policy) and verifies it on every state-changing request.
+3. **Verify `Origin` / `Referer` header** (and require custom JSON headers where appropriate).
+
+*Note:* If you send Bearer JWTs via `Authorization` header (not cookies), browsers don't auto-attach them — eliminating classic CSRF (though XSS still threatens header tokens stored in JS!).
+
+## CORS vs Auth (Classic Misconception!)
+
+- **Same-Origin Policy (SOP):** Browser rule restricting JS on `https://a.com` from reading responses from `https://b.com`. *(Origin = scheme + host + port.)*
+- **CORS** is a **controlled relaxation** of SOP using server response headers (`Access-Control-Allow-Origin`).
+- **CORS does NOT protect your API from `curl`, Postman, or bots!** It only governs browser JS reads.
+- **Dangerous bug:** Blindly reflecting `req.headers.origin` + `Access-Control-Allow-Credentials: true` lets *every* site on the internet read your authenticated user APIs! Always match against an **exact allowlist**.
+
+## Essential Production HTTP Security Headers
+
+| Header | Protection | Recommended Value |
+| --- | --- | --- |
+| **`Strict-Transport-Security`** (HSTS) | Prevents HTTPS → HTTP downgrade / SSL stripping | `max-age=31536000; includeSubDomains` |
+| **`Content-Security-Policy`** (CSP) | Blocks XSS script injection & unauthorized origins | `default-src 'self'; frame-ancestors 'none'; object-src 'none'` |
+| **`X-Content-Type-Options`** | Stops MIME-sniffing executable uploads | `nosniff` |
+| **`Referrer-Policy`** | Prevents leaking sensitive URL paths/tokens externally | `strict-origin-when-cross-origin` |
+| **`Permissions-Policy`** | Disables unused camera/mic/geo APIs | `camera=(), microphone=(), geolocation=()` |
+
+*Clickjacking defense:* `Content-Security-Policy: frame-ancestors 'none'` (modern replacement for `X-Frame-Options: DENY`) stops evil pages from overlaying an invisible `<iframe>` of your app's "Delete Account" button!
+
+<Checkpoint
+  question="A developer copies `req.headers.origin` directly into `Access-Control-Allow-Origin` along with `Access-Control-Allow-Credentials: true`. What happens?"
+  options={[
+    "Nothing — browsers ignore Origin headers",
+    "Any malicious website can send credentialed cross-origin requests and READ authenticated user responses (total CORS bypass!)",
+    "It permanently encrypts all cookies",
+    "It enables HTTP/3 automatically"
+  ]}
+  answer={1}
+  explanation="Never reflect arbitrary Origins blindly with credentials enabled. Validate against an exact strict allowlist of trusted origins."
+/>

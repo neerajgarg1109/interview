@@ -1,0 +1,49 @@
+---
+title: "Authentication Deep Dive: OAuth 2.1, OIDC, PKCE, JWT vs Sessions"
+shortTitle: "OAuth 2.1, OIDC & JWT"
+summary: "Master OAuth 2.1 Authorization Code + PKCE, OIDC ID vs Access tokens, JWT vs server-side sessions, refresh token rotation, and safe cookie storage flags."
+version: "OAuth 2.1 / 2026"
+level: "Mid → Senior"
+updated: "Dec 2026"
+order: 2
+tags: ["security", "oauth", "oidc", "jwt", "sessions", "pkce"]
+---
+
+## OAuth 2.1 vs OIDC (Know This Cold!)
+
+- **OAuth 2.0 / 2.1** = **Authorization** (*delegated access* — *"Let this app read my Google Calendar without my password"*).
+- **OpenID Connect (OIDC)** = **Authentication layer on top of OAuth** (*identity* — adds `/userinfo` and a signed **`id_token` JWT** proving *who* signed in!).
+
+### Why OAuth 2.1 Requires **Authorization Code + PKCE**
+The old Implicit Flow (`response_type=token`) leaked access tokens right in browser URL fragments & history! **OAuth 2.1 mandates Authorization Code + PKCE** for SPAs, mobile apps, and even confidential clients:
+1. Client generates random **`code_verifier`**, hashes it into **`code_challenge = BASE64URL(SHA256(verifier))`**.
+2. Browser redirects to Auth Server with `code_challenge`.
+3. Auth Server returns short-lived one-time **`code`**.
+4. Client exchanges `code` **+ original `code_verifier`** — proving the *exact same app* that started login is exchanging the code (stops authorization-code interception!).
+
+## JWT vs Opaque Server-Side Sessions
+
+| Trait | Opaque Session Cookie (Redis/DB) | Stateless JWT (`header.payload.sig`) |
+| --- | --- | --- |
+| Instant logout / revoke? | **YES (`DEL sess:id` in 1ms!)** | Hard (valid until `exp` unless you add a denylist!) |
+| DB/Redis lookup per request? | Yes (tiny sub-ms Redis read) | No (verify signature locally via secret/JWKS) |
+| Payload privacy | Stored strictly server-side | **Signed, NOT encrypted!** Anyone can Base64-decode payload! |
+| Best For | Standard web apps & SaaS dashboards | Short-lived (5–15m) access tokens across microservices |
+
+### Golden JWT Production Rules
+1. **Short-lived Access Token (5–15 min)** + **rotating Refresh Token** stored in an **`HttpOnly; Secure; SameSite=Lax`** cookie (with **reuse detection**: if an old rotated refresh token is replayed, revoke the entire token family!).
+2. **NEVER store sensitive secrets/passwords inside a JWT payload** (it is Base64URL-encoded plain text!).
+3. **NEVER trust `alg: "none"`** — explicitly allowlist expected signing algorithms (`RS256` / `ES256` / `EdDSA`) and validate `iss`, `aud`, and `exp`!
+4. **Never store session/refresh tokens in `localStorage`** if you can use `HttpOnly` cookies — any single XSS script can exfiltrate `localStorage` instantly!
+
+<Checkpoint
+  question="A developer stores user credit card last-4, phone number, and internal role flags inside a standard signed JWT and assumes users cannot read it. What is wrong?"
+  options={[
+    "JWTs automatically expire in 2 seconds",
+    "Standard JWS JWTs are signed for integrity, NOT encrypted — anyone can Base64URL-decode the payload and read every claim",
+    "Browsers block JWT headers on HTTPS",
+    "JWT signatures always require MySQL"
+  ]}
+  answer={1}
+  explanation="Never put secrets or unnecessary PII in a signed JWT (JWS). Use JWE only if encrypted payloads are truly required, or keep sensitive data server-side."
+/>

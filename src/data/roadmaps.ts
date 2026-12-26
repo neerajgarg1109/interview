@@ -664,5 +664,31 @@ export const ROADMAPS: Roadmap[] = [
         ]
       }
     ]
+  },
+  {
+    id: 'cybersecurity-appsec-mastery',
+    title: 'Cybersecurity, Web AppSec & Auth (2 Weeks)',
+    subtitle: 'Full-stack security prep: OWASP Top 10 (SQLi/XSS/SSRF/IDOR), OAuth 2.1 PKCE/OIDC, JWT vs Sessions, CSRF/CORS/CSP/HSTS, Argon2id/AES-GCM/TLS 1.3, Passkeys & Zero Trust.',
+    weeks: [
+      {
+        week: 'Week 1',
+        focus: 'OWASP Attacks, Auth & Browser Defenses',
+        tasks: [
+          { id: 'sec-1', label: 'OWASP Top 10: SQLi, XSS, SSRF, IDOR & Cmd Injection', href: '/tutorials/cybersecurity-appsec/owasp-top-10-sqli-xss-ssrf-idor', kind: 'Lesson' },
+          { id: 'sec-2', label: 'Auth Deep Dive: OAuth 2.1, OIDC, PKCE & JWT vs Sessions', href: '/tutorials/cybersecurity-appsec/oauth21-oidc-jwt-vs-sessions', kind: 'Lesson' },
+          { id: 'sec-3', label: 'Browser Security: CSRF, CORS, Clickjacking & CSP Headers', href: '/tutorials/cybersecurity-appsec/csrf-cors-security-headers-csp', kind: 'Lesson' },
+          { id: 'sec-4', label: 'Drill 28 Cybersecurity & AppSec Flashcards', href: '/interview/cybersecurity-appsec', kind: 'Interview' }
+        ]
+      },
+      {
+        week: 'Week 2',
+        focus: 'Cryptography, AuthZ Models & Supply Chain',
+        tasks: [
+          { id: 'sec-5', label: 'Applied Crypto: Hashing, Encryption, TLS 1.3 & Timing', href: '/tutorials/cybersecurity-appsec/cryptography-hashing-tls-secrets', kind: 'Lesson' },
+          { id: 'sec-6', label: 'RBAC/ABAC/ReBAC, Passkeys, Supply Chain & Zero Trust', href: '/tutorials/cybersecurity-appsec/rbac-abac-supply-chain-zero-trust', kind: 'Lesson' },
+          { id: 'sec-7', label: 'Pass the 20-Question Cybersecurity & AppSec MCQ Sprint', href: '/quiz/cybersecurity-appsec', kind: 'Quiz' }
+        ]
+      }
+    ]
   }
 ];

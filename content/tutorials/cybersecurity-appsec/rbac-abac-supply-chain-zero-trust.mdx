@@ -1,0 +1,50 @@
+---
+title: "Authorization Models, Passkeys, Supply-Chain Security & Zero Trust"
+shortTitle: "RBAC/ABAC, Passkeys & Zero Trust"
+summary: "Choose RBAC vs ABAC vs ReBAC, adopt phishing-resistant Passkeys (WebAuthn), secure CI/CD supply chains with SBOM/lockfiles/SAST/DAST, and apply Zero Trust & Least Privilege."
+version: "2026 Ed."
+level: "Mid → Senior"
+updated: "Dec 2026"
+order: 5
+tags: ["security", "rbac", "passkeys", "supply-chain", "zero-trust"]
+---
+
+## Authorization Models: RBAC vs ABAC vs ReBAC
+
+| Model | How Access Is Decided | Best Example |
+| --- | --- | --- |
+| **RBAC** *(Role-Based)* | User → Role → Permissions (`admin`, `editor`, `viewer`) | Standard SaaS admin dashboards |
+| **ABAC** *(Attribute-Based)* | Policy evaluates user + resource + env attrs (`dept == doc.dept && time < 18:00`) | Enterprise compliance, healthcare, geo/IP policies |
+| **ReBAC** *(Relationship-Based)* | Graph traversal (`user` is member of `group` that owns `folder`) | Google Drive, GitHub orgs/teams, Notion (Zanzibar / OpenFGA) |
+
+*Rule:* **Default Deny + Least Privilege!** Every API endpoint and microservice role starts with **zero access** and explicitly grants only the minimum scope required.
+
+## MFA & Passkeys (WebAuthn / FIDO2)
+- **SMS OTP:** Better than nothing, vulnerable to **SIM swapping** & phishing proxies.
+- **TOTP Authenticator Apps:** Offline 30s HMAC code — strong, still phishable on real-time reverse-proxy sites.
+- **Passkeys (WebAuthn / FIDO2):** Hardware/OS-backed **asymmetric key pair** bound cryptographically to the exact origin (`https://techinterviewready.vercel.app`). **Immune to phishing** and credential-stuffing breaches!
+
+## Securing the Software Supply Chain (CI/CD)
+
+1. **Secret scanning** (pre-commit + GitHub Secret Scanning / gitleaks) — **rotate immediately** if a key ever hits Git!
+2. **Pin & commit lockfiles** (`package-lock.json`, `uv.lock`, `go.sum`) + install in CI with **`npm ci`** (never unpinned `npm install`).
+3. **SAST vs DAST vs SCA:**
+   - **SAST** *(Static, e.g., Semgrep, CodeQL):* Scans **source code** for vulnerable patterns pre-merge.
+   - **SCA** *(Software Composition Analysis, e.g., Dependabot, Snyk, Trivy):* Flags known **CVEs in dependencies & container OS packages**.
+   - **DAST** *(Dynamic, e.g., OWASP ZAP):* Probes the **running app** over HTTP like an external attacker.
+4. **Generate SBOMs** & sign container images (Cosign / Sigstore) in regulated pipelines.
+
+## Zero Trust Architecture
+Replace the brittle *"hard castle shell, soft trusted internal LAN"* VPN model with: ***"Never trust, always verify"*** — authenticate & authorize **every** request (even east-west service-to-service via **mTLS** / SPIFFE!), encrypt in transit + at rest, log tamper-evident audit trails, and assume breach to minimize blast radius!
+
+<Checkpoint
+  question="Which automated security scan inspects your `package-lock.json` and Docker base image layers for known third-party CVEs?"
+  options={[
+    "DAST (Dynamic Application Security Testing)",
+    "SCA (Software Composition Analysis — e.g., Trivy, Snyk, Dependabot)",
+    "CSS Linting",
+    "Clickjacking header"
+  ]}
+  answer={1}
+  explanation="SCA catches vulnerable open-source dependencies and base images; SAST analyzes your own source code; DAST probes the running HTTP app dynamically."
+/>

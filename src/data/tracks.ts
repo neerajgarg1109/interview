@@ -199,6 +199,16 @@ export const TRACKS: Track[] = [
     summary: 'Testing Pyramid vs Trophy, EP/BVA, Mocks/Stubs/Fakes & Testcontainers, Playwright vs Cypress vs Selenium 4, Pact contracts, k6 load/soak tests, Bug Lifecycle & CI gates.'
   },
   {
+    id: 'cybersecurity-appsec',
+    name: 'Cybersecurity, AppSec & Auth',
+    shortName: 'AppSec / Auth',
+    category: 'Backend & Frameworks',
+    version: 'OWASP / OAuth 2.1',
+    level: 'Beginner → Senior',
+    accentColor: 'var(--chart-5)',
+    summary: 'OWASP Top 10 (SQLi/XSS/SSRF/IDOR), OAuth 2.1 PKCE/OIDC/JWT vs Sessions, CSRF/CORS/CSP/HSTS, Argon2id/AES-GCM/TLS 1.3, RBAC/ABAC/ReBAC, Passkeys & Zero Trust.'
+  },
+  {
     id: 'java',
     name: 'Java 21 LTS',
     shortName: 'Java 21',

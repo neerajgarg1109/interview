@@ -1,0 +1,43 @@
+---
+title: "OWASP Top 10: SQLi, XSS, SSRF, IDOR & Command Injection"
+shortTitle: "OWASP Top 10 Attacks"
+summary: "Spot and eliminate the top real-world web vulnerabilities: SQL Injection, Stored/Reflected/DOM XSS, SSRF (cloud metadata theft), IDOR/BOLA, and Path Traversal."
+version: "OWASP 2025/2026"
+level: "Beginner → Senior"
+updated: "Dec 2026"
+order: 1
+tags: ["security", "owasp", "sqli", "xss", "ssrf", "idor"]
+---
+
+Nearly every major web breach boils down to **one core mistake: trusting untrusted input as code, commands, HTML, or authorization proof**.
+
+## Top 5 High-Frequency AppSec Vulnerabilities
+
+| Vulnerability | How It Breaks | Bulletproof Fix |
+| --- | --- | --- |
+| **SQL Injection (SQLi)** | String-concatenated query (`"WHERE id=" + id`) lets attacker inject `' OR 1=1--` | **Parameterized queries / Prepared statements** (`$1`, `?`) — never string concat! |
+| **XSS (Cross-Site Scripting)** | Unescaped user HTML/JS runs in victim's browser, stealing tokens/actions | Context-aware **output encoding** (React escapes `{x}` by default; ban raw `dangerouslySetInnerHTML`), sanitize with **DOMPurify**, enforce **CSP**! |
+| **IDOR / BOLA** *(Broken Object Level Auth)* | User A changes `/api/orders/101` → `102` and reads User B's invoice | **Verify ownership/tenant on EVERY query** (`WHERE id = $1 AND tenant_id = $2`) — never rely on hidden UI buttons or UUID obscurity alone! |
+| **SSRF** *(Server-Side Request Forgery)* | Feature fetches user-supplied URL (`http://169.254.169.254/latest/meta-data/`) stealing AWS IAM creds! | **Allowlist schemes/domains**, resolve DNS & block private/link-local IPs (`10.*`, `127.*`, `169.254.*`), and enforce **IMDSv2** on AWS! |
+| **Path Traversal / Cmd Injection** | `../../etc/passwd` or ``exec(`ping ${host}`)`` | Normalize & verify path stays inside root dir (`path.resolve`); use **`execFile(cmd, [args])`** with no shell! |
+
+## 3 Flavors of XSS
+1. **Stored (Persistent):** Malicious `<script>` saved in DB (e.g., comment/profile bio) — hits *every* viewer!
+2. **Reflected:** Payload arrives in URL query string (`?q=<script>...`) and is echoed straight into HTML.
+3. **DOM-based:** Vulnerable client-side JS writes untrusted `location.hash` into `innerHTML` / `eval()` without hitting the server.
+
+<Callout type="warning" title="Don't Rely on Blocklists or Regex Sanitization!">
+Attack payloads bypass hand-rolled regexes (`replace("<script>", "")` → `<scr<script>ipt>` or `<img onerror=...>`). Always use **structural separation** (prepared statements, safe DOM APIs, `execFile` arg arrays) and battle-tested sanitizers like **DOMPurify**.
+</Callout>
+
+<Checkpoint
+  question="Your backend exposes a 'Preview URL' endpoint that fetches whatever URL a user submits. An attacker passes `http://169.254.169.254/latest/meta-data/iam/security-credentials/`. Which vulnerability is this?"
+  options={[
+    "CSRF (Cross-Site Request Forgery)",
+    "SSRF (Server-Side Request Forgery)",
+    "Clickjacking",
+    "Weak Password Hashing"
+  ]}
+  answer={1}
+  explanation="SSRF tricks your server into making internal requests it shouldn't allow—defend with strict allowlists, blocking private/link-local IP ranges post-DNS-resolution, and AWS IMDSv2."
+/>
