@@ -24,6 +24,12 @@ These three building blocks—**caching, async queues, and rate limiters**—tur
 2. **Cache Penetration:** Requests query non-existent IDs (`id = -1`), bypassing cache every time. **Fix:** cache null/empty tombstones with short TTL or check a **Bloom Filter** first.
 3. **Cache Avalanche:** Thousands of keys share the exact same TTL and expire together. **Fix:** add random jitter (`ttl + random(0, 120s)`).
 
+### Interactive Lab: Consistent Hashing Ring
+
+When scaling Redis/Memcached clusters horizontally, naive `hash(key) % N` remaps nearly every key whenever a node joins or crashes. Toggle node counts and virtual nodes below to compare remapped keys on a consistent hash ring:
+
+<ConsistentHashingVisualizer />
+
 ## Message Queues: RabbitMQ vs Apache Kafka
 
 | Trait | RabbitMQ (Traditional Broker) | Apache Kafka (Distributed Log) |

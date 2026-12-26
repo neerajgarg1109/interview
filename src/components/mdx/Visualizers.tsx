@@ -460,3 +460,363 @@ export function BinarySearchVisualizer() {
     </div>
   );
 }
+
+/* ============================================================================
+   6. CONSISTENT HASHING RING VISUALIZER
+============================================================================ */
+const CH_KEYS = [
+  { key: 'user:101', pos: 24 },
+  { key: 'cart:88', pos: 72 },
+  { key: 'sess:4f', pos: 118 },
+  { key: 'feed:9', pos: 162 },
+  { key: 'order:55', pos: 214 },
+  { key: 'tok:aa', pos: 268 },
+  { key: 'img:77', pos: 309 },
+  { key: 'cfg:12', pos: 344 }
+];
+
+const CH_COLORS = ['var(--chart-1)', 'var(--chart-2)', 'var(--chart-3)', 'var(--chart-5)'];
+
+export function ConsistentHashingVisualizer() {
+  const [nodeCount, setNodeCount] = useState(3);
+  const [vnodes, setVnodes] = useState(2);
+
+  const ringPoints = Array.from({ length: nodeCount }, (_, ni) =>
+    Array.from({ length: vnodes }, (_, vi) => ({
+      node: ni,
+      label: `N${ni + 1}`,
+      pos: (ni * 97 + vi * 149 + 35) % 360
+    }))
+  )
+    .flat()
+    .sort((a, b) => a.pos - b.pos);
+
+  const assignConsistent = (pos: number, count: number) => {
+    const pts = Array.from({ length: count }, (_, ni) =>
+      Array.from({ length: vnodes }, (_, vi) => ({
+        node: ni,
+        pos: (ni * 97 + vi * 149 + 35) % 360
+      }))
+    )
+      .flat()
+      .sort((a, b) => a.pos - b.pos);
+    return (pts.find((p) => p.pos >= pos) || pts[0]).node;
+  };
+
+  const baseCount = 3;
+  let movedConsistent = 0;
+  let movedModulo = 0;
+  const assignments = CH_KEYS.map((k, idx) => {
+    const curC = assignConsistent(k.pos, nodeCount);
+    const baseC = assignConsistent(k.pos, baseCount);
+    const curM = idx % nodeCount;
+    const baseM = idx % baseCount;
+    if (curC !== baseC) movedConsistent += 1;
+    if (curM !== baseM) movedModulo += 1;
+    return { ...k, node: curC, moved: curC !== baseC };
+  });
+
+  const cx = 110;
+  const cy = 110;
+  const r = 82;
+  const pt = (deg: number, radius = r) => {
+    const rad = ((deg - 90) * Math.PI) / 180;
+    return { x: cx + radius * Math.cos(rad), y: cy + radius * Math.sin(rad) };
+  };
+
+  return (
+    <div className="viz-box">
+      <div className="viz-head">
+        <span className="viz-kicker">Consistent Hashing Ring</span>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.4rem', alignItems: 'center' }}>
+          {[2, 3, 4].map((n) => (
+            <button key={n} className={`btn btn-sm ${nodeCount === n ? 'btn-primary' : 'btn-outline'}`} onClick={() => setNodeCount(n)}>
+              {n} nodes
+            </button>
+          ))}
+          <button
+            className={`btn btn-sm ${vnodes === 2 ? 'btn-primary-soft' : 'btn-outline'}`}
+            onClick={() => setVnodes((v) => (v === 1 ? 2 : 1))}
+          >
+            VNodes: {vnodes}×
+          </button>
+        </div>
+      </div>
+      <div style={{ display: 'grid', gridTemplateColumns: 'minmax(210px, 230px) 1fr', gap: '1rem', alignItems: 'center' }}>
+        <svg viewBox="0 0 220 220" style={{ width: '100%', maxWidth: 220, height: 'auto', margin: '0 auto', display: 'block' }} aria-label="Consistent hashing ring">
+          <circle cx={cx} cy={cy} r={r} fill="none" stroke="var(--border)" strokeWidth="3" />
+          <text x={cx} y={cy - 4} textAnchor="middle" fontSize="11" fontWeight="700" fill="var(--foreground)">0° – 360°</text>
+          <text x={cx} y={cy + 12} textAnchor="middle" fontSize="9.5" fill="var(--muted-foreground)">clockwise lookup</text>
+          {assignments.map((k) => {
+            const p = pt(k.pos, r - 14);
+            return (
+              <g key={k.key}>
+                <circle cx={p.x} cy={p.y} r="4.5" fill={CH_COLORS[k.node]} opacity={k.moved ? 1 : 0.72} />
+                {k.moved && <circle cx={p.x} cy={p.y} r="7.5" fill="none" stroke="var(--warning)" strokeWidth="1.5" />}
+              </g>
+            );
+          })}
+          {ringPoints.map((np, i) => {
+            const p = pt(np.pos, r);
+            const lp = pt(np.pos, r + 15);
+            return (
+              <g key={`${np.label}-${i}`}>
+                <circle cx={p.x} cy={p.y} r="7" fill={CH_COLORS[np.node]} stroke="var(--card)" strokeWidth="2" />
+                <text x={lp.x} y={lp.y + 3} textAnchor="middle" fontSize="9" fontWeight="700" fill="var(--foreground)">{np.label}</text>
+              </g>
+            );
+          })}
+        </svg>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem', fontSize: '0.8rem' }}>
+            <span className="badge badge-success tnum">Consistent remapped: {movedConsistent}/{CH_KEYS.length}</span>
+            <span className="badge badge-warning tnum">Modulo (hash % N) remapped: {movedModulo}/{CH_KEYS.length}</span>
+          </div>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(128px, 1fr))', gap: '0.35rem' }}>
+            {assignments.map((k) => (
+              <div
+                key={k.key}
+                className="code-font tnum"
+                style={{
+                  fontSize: '0.73rem',
+                  padding: '0.32rem 0.5rem',
+                  borderRadius: 6,
+                  border: `1px solid ${k.moved ? 'var(--warning)' : 'var(--border)'}`,
+                  background: 'var(--card)',
+                  display: 'flex',
+                  justifyContent: 'space-between',
+                  gap: '0.3rem'
+                }}
+              >
+                <span>{k.key}</span>
+                <strong style={{ color: CH_COLORS[k.node] }}>N{k.node + 1}</strong>
+              </div>
+            ))}
+          </div>
+          <div style={{ fontSize: '0.77rem', color: 'var(--muted-foreground)' }}>
+            Baseline comparison vs <strong>3 nodes</strong>: moving to {nodeCount} nodes only reshuffles ~1/N keys on a consistent hash ring instead of nearly every key under modulo hashing.
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ============================================================================
+   7. RAG HYBRID SEARCH & RRF PIPELINE VISUALIZER
+============================================================================ */
+const RAG_DOCS = [
+  { id: 'D1', title: 'Error E-4012: Refresh Token Skew', bm25Rank: 1, denseRank: 4, rerankScore: 0.96, snippet: 'Exact code match E-4012: clock skew > 30s rejects JWT.' },
+  { id: 'D2', title: 'OAuth Session Expiry & Clock Drift', bm25Rank: 4, denseRank: 1, rerankScore: 0.91, snippet: 'Semantic match: NTP drift breaks auth verification.' },
+  { id: 'D3', title: 'Auth Middleware Retry Guide', bm25Rank: 2, denseRank: 2, rerankScore: 0.88, snippet: 'Balances both keyword and meaning across auth flows.' },
+  { id: 'D4', title: 'API Rate-Limit Headers (429)', bm25Rank: 3, denseRank: 5, rerankScore: 0.34, snippet: 'Mentions "error code" frequently but wrong failure mode.' }
+];
+
+export function RagPipelineVisualizer() {
+  const [mode, setMode] = useState<'bm25' | 'dense' | 'rrf' | 'rerank'>('rrf');
+  const k = 60;
+
+  const ranked = [...RAG_DOCS]
+    .map((d) => {
+      const rrf = 1 / (k + d.bm25Rank) + 1 / (k + d.denseRank);
+      const score =
+        mode === 'bm25'
+          ? `Rank #${d.bm25Rank}`
+          : mode === 'dense'
+            ? `Rank #${d.denseRank}`
+            : mode === 'rrf'
+              ? rrf.toFixed(4)
+              : d.rerankScore.toFixed(2);
+      const sortVal =
+        mode === 'bm25' ? -d.bm25Rank : mode === 'dense' ? -d.denseRank : mode === 'rrf' ? rrf : d.rerankScore;
+      return { ...d, rrf, score, sortVal };
+    })
+    .sort((a, b) => b.sortVal - a.sortVal);
+
+  const note: Record<typeof mode, string> = {
+    bm25: 'BM25 excels at exact identifiers (E-4012) but misses paraphrases like "clock drift".',
+    dense: 'Dense vector (HNSW) captures semantic meaning ("clock drift") but can dilute exact error codes.',
+    rrf: 'Reciprocal Rank Fusion merges both lists with 1/(60 + rank) — no score calibration needed!',
+    rerank: 'Cross-encoder jointly attends over query + doc text, pushing the true fix to #1 and demoting noise (D4).'
+  };
+
+  return (
+    <div className="viz-box">
+      <div className="viz-head">
+        <span className="viz-kicker">RAG Hybrid Retrieval</span>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.35rem' }}>
+          {([
+            ['bm25', '1. BM25'],
+            ['dense', '2. Dense Vector'],
+            ['rrf', '3. RRF Fusion'],
+            ['rerank', '4. Reranker']
+          ] as const).map(([m, label]) => (
+            <button key={m} className={`btn btn-sm ${mode === m ? 'btn-primary' : 'btn-outline'}`} onClick={() => setMode(m)}>
+              {label}
+            </button>
+          ))}
+        </div>
+      </div>
+      <div className="code-font" style={{ fontSize: '0.76rem', marginBottom: '0.6rem', color: 'var(--muted-foreground)' }}>
+        Query: <strong style={{ color: 'var(--foreground)' }}>&quot;Why does E-4012 happen during token refresh?&quot;</strong>
+      </div>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: '0.4rem' }}>
+        {ranked.map((d, idx) => (
+          <div key={d.id} className={`viz-mono-row ${idx === 0 ? 'highlight' : ''}`}>
+            <span className="code-font tnum" style={{ fontWeight: 700, color: idx === 0 ? 'var(--primary)' : 'var(--muted-foreground)' }}>
+              #{idx + 1} · {d.score}
+            </span>
+            <div style={{ minWidth: 0 }}>
+              <div style={{ fontWeight: 700 }}>{d.id}: {d.title}</div>
+              <div style={{ fontSize: '0.73rem', color: 'var(--muted-foreground)' }}>{d.snippet}</div>
+            </div>
+          </div>
+        ))}
+      </div>
+      <div style={{ marginTop: '0.6rem', fontSize: '0.78rem', color: 'var(--muted-foreground)' }}>
+        {note[mode]}
+      </div>
+    </div>
+  );
+}
+
+/* ============================================================================
+   8. TCP 3-WAY HANDSHAKE & FIN TEARDOWN VISUALIZER
+============================================================================ */
+const TCP_STEPS = [
+  { label: 'SYN', dir: '→', client: 'SYN_SENT', server: 'LISTEN', detail: 'Client picks ISN seq=100, asks to open a connection.' },
+  { label: 'SYN-ACK', dir: '←', client: 'SYN_SENT', server: 'SYN_RECEIVED', detail: 'Server picks ISN seq=300 and acknowledges ack=101 (seq+1).' },
+  { label: 'ACK', dir: '→', client: 'ESTABLISHED', server: 'ESTABLISHED', detail: 'Client sends ack=301. Full-duplex data transfer can now start!' },
+  { label: 'FIN', dir: '→', client: 'FIN_WAIT_1', server: 'ESTABLISHED', detail: 'Client finishes sending and sends FIN (seq=101).' },
+  { label: 'ACK', dir: '←', client: 'FIN_WAIT_2', server: 'CLOSE_WAIT', detail: 'Server acknowledges client FIN (ack=102); may finish pending writes.' },
+  { label: 'FIN', dir: '←', client: 'FIN_WAIT_2', server: 'LAST_ACK', detail: 'Server sends its own FIN (seq=301) to close the reverse half.' },
+  { label: 'ACK (TIME_WAIT)', dir: '→', client: 'TIME_WAIT (2×MSL)', server: 'CLOSED', detail: 'Client waits 2×MSL so delayed duplicate packets never corrupt a new socket.' }
+];
+
+export function TcpHandshakeVisualizer() {
+  const [step, setStep] = useState(0);
+  const cur = TCP_STEPS[step];
+
+  return (
+    <div className="viz-box">
+      <div className="viz-head">
+        <span className="viz-kicker">TCP State Machine</span>
+        <div style={{ display: 'flex', gap: '0.4rem' }}>
+          <button className="btn btn-sm btn-outline" disabled={step === 0} onClick={() => setStep((s) => Math.max(0, s - 1))}>← Prev</button>
+          <button className="btn btn-sm btn-primary" disabled={step === TCP_STEPS.length - 1} onClick={() => setStep((s) => Math.min(TCP_STEPS.length - 1, s + 1))}>Next Packet →</button>
+          <button className="btn btn-sm btn-outline" onClick={() => setStep(0)}>Reset</button>
+        </div>
+      </div>
+      <div style={{ display: 'grid', gridTemplateColumns: '1fr auto 1fr', gap: '0.65rem', alignItems: 'center', marginBottom: '0.7rem' }}>
+        <div className="viz-node active" style={{ textAlign: 'center' }}>
+          <div style={{ fontSize: '0.7rem', color: 'var(--muted-foreground)' }}>Client</div>
+          <strong className="code-font" style={{ fontSize: '0.82rem' }}>{cur.client}</strong>
+        </div>
+        <div style={{ textAlign: 'center', padding: '0.35rem 0.7rem', borderRadius: 999, border: '1.5px solid var(--primary)', background: 'color-mix(in srgb, var(--primary) 12%, transparent)', fontSize: '0.78rem', fontWeight: 750 }} className="code-font">
+          {cur.dir === '→' ? `${cur.label} ──►` : `◄── ${cur.label}`}
+        </div>
+        <div className="viz-node active" style={{ textAlign: 'center' }}>
+          <div style={{ fontSize: '0.7rem', color: 'var(--muted-foreground)' }}>Server</div>
+          <strong className="code-font" style={{ fontSize: '0.82rem' }}>{cur.server}</strong>
+        </div>
+      </div>
+      <div className="viz-flow" style={{ marginBottom: '0.55rem' }}>
+        {TCP_STEPS.map((t, i) => (
+          <button
+            key={i}
+            className={`btn btn-sm ${i === step ? 'btn-primary' : i < step ? 'btn-success-soft' : 'btn-outline'}`}
+            onClick={() => setStep(i)}
+            style={{ fontSize: '0.7rem', padding: '0.24rem 0.5rem' }}
+          >
+            {i + 1}. {t.label.split(' ')[0]}
+          </button>
+        ))}
+      </div>
+      <div style={{ fontSize: '0.8rem', color: 'var(--muted-foreground)' }}>
+        <strong style={{ color: 'var(--foreground)' }}>Step {step + 1}/{TCP_STEPS.length}:</strong> {cur.detail}
+      </div>
+    </div>
+  );
+}
+
+/* ============================================================================
+   9. GIT MERGE VS REBASE VS SQUASH VISUALIZER
+============================================================================ */
+export function GitBranchingVisualizer() {
+  const [strategy, setStrategy] = useState<'merge' | 'rebase' | 'squash'>('merge');
+
+  const meta = {
+    merge: {
+      title: '3-Way Merge (git merge --no-ff)',
+      desc: 'Preserves full branch topology and original commit SHAs with a new merge commit (M). Never rewrites history — safe on shared branches.'
+    },
+    rebase: {
+      title: 'Rebase (git rebase main)',
+      desc: 'Replays feature commits as brand-new SHAs (F1′, F2′) onto main for a strictly linear history. Never rebase commits already pushed to a shared branch!'
+    },
+    squash: {
+      title: 'Squash Merge (git merge --squash)',
+      desc: 'Collapses all feature commits into one clean commit (S) on main. Ideal for noisy PRs while keeping main easy to bisect and revert.'
+    }
+  }[strategy];
+
+  return (
+    <div className="viz-box">
+      <div className="viz-head">
+        <span className="viz-kicker">Git History Strategies</span>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.35rem' }}>
+          {(['merge', 'rebase', 'squash'] as const).map((s) => (
+            <button key={s} className={`btn btn-sm ${strategy === s ? 'btn-primary' : 'btn-outline'}`} onClick={() => setStrategy(s)}>
+              {s === 'merge' ? 'Merge (--no-ff)' : s === 'rebase' ? 'Rebase' : 'Squash'}
+            </button>
+          ))}
+        </div>
+      </div>
+      <svg viewBox="0 0 460 110" style={{ width: '100%', maxWidth: 520, height: 'auto', display: 'block', margin: '0.25rem 0 0.65rem' }} aria-label="Git commit graph">
+        {/* Main line */}
+        <line x1="40" y1="35" x2="120" y2="35" stroke="var(--chart-1)" strokeWidth="3" />
+        <line x1="120" y1="35" x2="220" y2="35" stroke="var(--chart-1)" strokeWidth="3" />
+        {strategy === 'merge' && (
+          <>
+            <line x1="220" y1="35" x2="360" y2="35" stroke="var(--chart-1)" strokeWidth="3" />
+            <path d="M120 35 C150 35, 150 78, 180 78 L280 78 C315 78, 330 35, 360 35" fill="none" stroke="var(--chart-3)" strokeWidth="2.5" />
+            <circle cx="180" cy="78" r="11" fill="var(--card)" stroke="var(--chart-3)" strokeWidth="2.5" />
+            <text x="180" y="82" textAnchor="middle" fontSize="9.5" fontWeight="700" fill="var(--foreground)">F1</text>
+            <circle cx="280" cy="78" r="11" fill="var(--card)" stroke="var(--chart-3)" strokeWidth="2.5" />
+            <text x="280" y="82" textAnchor="middle" fontSize="9.5" fontWeight="700" fill="var(--foreground)">F2</text>
+            <circle cx="360" cy="35" r="13" fill="var(--primary)" />
+            <text x="360" y="39" textAnchor="middle" fontSize="10" fontWeight="700" fill="var(--primary-foreground)">M</text>
+          </>
+        )}
+        {strategy === 'rebase' && (
+          <>
+            <line x1="220" y1="35" x2="390" y2="35" stroke="var(--chart-3)" strokeWidth="3" />
+            <circle cx="305" cy="35" r="12" fill="var(--card)" stroke="var(--chart-3)" strokeWidth="2.5" />
+            <text x="305" y="39" textAnchor="middle" fontSize="9" fontWeight="700" fill="var(--foreground)">F1&apos;</text>
+            <circle cx="390" cy="35" r="12" fill="var(--primary)" />
+            <text x="390" y="39" textAnchor="middle" fontSize="9" fontWeight="700" fill="var(--primary-foreground)">F2&apos;</text>
+            <text x="347" y="75" textAnchor="middle" fontSize="10" fill="var(--muted-foreground)">new SHAs • linear main</text>
+          </>
+        )}
+        {strategy === 'squash' && (
+          <>
+            <line x1="220" y1="35" x2="330" y2="35" stroke="var(--primary)" strokeWidth="3" />
+            <circle cx="330" cy="35" r="13" fill="var(--primary)" />
+            <text x="330" y="39" textAnchor="middle" fontSize="10" fontWeight="700" fill="var(--primary-foreground)">S</text>
+            <text x="330" y="72" textAnchor="middle" fontSize="10" fill="var(--muted-foreground)">F1 + F2 collapsed into 1 commit</text>
+          </>
+        )}
+        <circle cx="40" cy="35" r="11" fill="var(--card)" stroke="var(--chart-1)" strokeWidth="2.5" />
+        <text x="40" y="39" textAnchor="middle" fontSize="9.5" fontWeight="700" fill="var(--foreground)">A</text>
+        <circle cx="120" cy="35" r="11" fill="var(--card)" stroke="var(--chart-1)" strokeWidth="2.5" />
+        <text x="120" y="39" textAnchor="middle" fontSize="9.5" fontWeight="700" fill="var(--foreground)">B</text>
+        <circle cx="220" cy="35" r="11" fill="var(--card)" stroke="var(--chart-1)" strokeWidth="2.5" />
+        <text x="220" y="39" textAnchor="middle" fontSize="9.5" fontWeight="700" fill="var(--foreground)">C</text>
+        <text x="40" y="16" textAnchor="middle" fontSize="9.5" fill="var(--muted-foreground)">main</text>
+      </svg>
+      <div style={{ fontSize: '0.8rem', color: 'var(--muted-foreground)' }}>
+        <strong style={{ color: 'var(--foreground)' }}>{meta.title}:</strong> {meta.desc}
+      </div>
+    </div>
+  );
+}

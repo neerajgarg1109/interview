@@ -456,5 +456,31 @@ export const ROADMAPS: Roadmap[] = [
         ]
       }
     ]
+  },
+  {
+    id: 'git-linux-mastery',
+    title: 'Git & Linux Mastery Plan (2 Weeks)',
+    subtitle: 'Essential developer & SRE toolkit: Git object internals, merge vs rebase, reflog/bisect, inodes, permissions, signals, grep/awk/sed, ss/dig/curl, and bash troubleshooting.',
+    weeks: [
+      {
+        week: 'Week 1',
+        focus: 'Git Internals, Workflows & Safe Recovery',
+        tasks: [
+          { id: 'gl-1', label: 'Git Internals, Branching Strategies & Merge vs Rebase', href: '/tutorials/git-linux/git-internals-branching-rebase', kind: 'Lesson' },
+          { id: 'gl-2', label: 'Git Undo, Recovery, Reflog, Bisect & Team Workflows', href: '/tutorials/git-linux/git-undo-recovery-workflows', kind: 'Lesson' },
+          { id: 'gl-3', label: 'Linux Core: Inodes, Permissions, Processes & Signals', href: '/tutorials/git-linux/linux-filesystem-permissions-processes', kind: 'Lesson' },
+          { id: 'gl-4', label: 'Drill 28 Git & Linux Interview Flashcards', href: '/interview/git-linux', kind: 'Interview' }
+        ]
+      },
+      {
+        week: 'Week 2',
+        focus: 'CLI Pipelines, Networking & Incident Playbooks',
+        tasks: [
+          { id: 'gl-5', label: 'Linux Pipes, Text Processing & Networking Diagnostics', href: '/tutorials/git-linux/linux-networking-pipes-text-tools', kind: 'Lesson' },
+          { id: 'gl-6', label: 'Production Shell Scripting, Load Average & SRE Playbooks', href: '/tutorials/git-linux/shell-scripting-troubleshooting-scenarios', kind: 'Lesson' },
+          { id: 'gl-7', label: 'Pass the 20-Question Git & Linux MCQ Sprint', href: '/quiz/git-linux', kind: 'Quiz' }
+        ]
+      }
+    ]
   }
 ];

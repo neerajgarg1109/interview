@@ -1,0 +1,74 @@
+---
+title: "Linux Pipes, Text Processing & Networking Diagnostics"
+shortTitle: "Pipes, awk & Networking"
+summary: "Compose stdin/stdout/stderr redirections, grep/awk/sed/sort/uniq/xargs one-liners, and diagnose outages fast with ss, dig, curl, traceroute & tcpdump."
+version: "Linux 6.x"
+level: "Beginner → Mid"
+updated: "Dec 2026"
+order: 4
+tags: ["linux", "grep", "awk", "sed", "networking"]
+---
+
+In Linux interviews and on-call incidents alike, engineers combine small single-purpose tools with **pipes (`|`)** to turn gigabytes of logs into answers in seconds.
+
+## File Descriptors & Redirection
+
+Every process starts with three FDs: **`0` = stdin**, **`1` = stdout**, **`2` = stderr**.
+
+```bash
+cmd > out.log 2>&1      # send BOTH stdout and stderr into out.log (order matters!)
+cmd 2>/dev/null         # silence only stderr noise
+cmd | tee run.log       # print to terminal AND save to file
+```
+
+*Interview trap:* `cmd 2>&1 > out.log` sends **stderr to the original terminal**, then redirects only stdout to `out.log`! Always put `> out.log` **first**, then `2>&1`.
+
+## Essential Log-Triage Pipeline
+
+Find the **top 10 client IPs causing HTTP 500s** in an Nginx access log:
+
+```bash
+grep ' 500 ' /var/log/nginx/access.log \
+  | awk '{print $1}' \
+  | sort \
+  | uniq -c \
+  | sort -nr \
+  | head -n 10
+```
+
+- **`grep -E` / `rg`:** Regex filtering (`-v` invert, `-i` ignore case, `-n` line number, `-C 3` context).
+- **`awk`:** Column-oriented processing (`-F,` for CSV, `END {print sum}` for totals).
+- **`sed`:** Stream edits (`sed -i 's/old/new/g' file.txt`).
+- **`find` + `xargs`:** Safe handling of filenames with spaces:
+  ```bash
+  find ./logs -name '*.log' -mtime +7 -print0 | xargs -0 rm -f
+  ```
+- *Note:* `uniq` only collapses **adjacent** duplicate lines—always `sort` first!
+
+## Linux Networking Diagnostics Toolkit
+
+| Tool | Modern Replacement / Purpose | Quick Example |
+| --- | --- | --- |
+| `ss` | Replaces `netstat` (reads kernel netlink fast) | `ss -tulpn` *(listening TCP/UDP + PIDs)* |
+| `ip` | Replaces `ifconfig`/`route` | `ip addr show`, `ip route get 8.8.8.8` |
+| `dig` | Inspect DNS records, TTLs, and authoritative NS | `dig +short api.example.com A` |
+| `curl` | Trace timing breakdown (`DNS`, `TCP`, `TLS`, `TTFB`) | `curl -svI https://example.com` |
+| `mtr` / `traceroute` | Hop-by-hop latency & packet loss | `mtr -rw 1.1.1.1` |
+| `tcpdump` | Live packet capture on an interface | `sudo tcpdump -i eth0 port 443 -c 50` |
+
+```bash
+# Quick DNS/TLS/TTFB breakdown with curl:
+curl -o /dev/null -s -w "dns=%{time_namelookup}s tcp=%{time_connect}s tls=%{time_appconnect}s ttfb=%{time_starttransfer}s total=%{time_total}s\n" https://techinterviewready.vercel.app/
+```
+
+<Checkpoint
+  question="Why does `grep ERROR app.log | uniq -c` sometimes output duplicate error lines with separate counts?"
+  options={[
+    "grep disables uniq counting on files over 1 MB",
+    "uniq only collapses adjacent identical lines, so the input must be sorted first",
+    "uniq requires root privileges to deduplicate globally",
+    "Pipes drop buffering every 64 KB"
+  ]}
+  answer={1}
+  explanation="uniq compares each line only against the immediately previous line. Pipe through `sort` before `uniq -c` to aggregate all occurrences globally."
+/>

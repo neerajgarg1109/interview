@@ -1,0 +1,75 @@
+---
+title: "Git Undo, Recovery, Reflog, Bisect & Team Workflows"
+shortTitle: "Git Undo & Reflog"
+summary: "Contrast reset (soft/mixed/hard) vs revert, rescue lost commits with git reflog, hunt regressions in O(log N) with git bisect, and compare Trunk-Based vs GitFlow."
+version: "Git 2.48"
+level: "Mid → Senior"
+updated: "Dec 2026"
+order: 2
+tags: ["git", "reflog", "reset", "revert", "bisect"]
+---
+
+Interviews love testing **how you recover when things go wrong in Git**—because knowing `reset`, `revert`, `reflog`, and `bisect` separates calm senior engineers from panic re-cloners.
+
+## The 3 Trees of Git & `git reset`
+
+Git tracks changes across three areas: **HEAD (last commit)** → **Index / Staging Area** → **Working Directory**.
+
+| Command | Moves `HEAD`? | Resets Staging (Index)? | Wipes Working Tree? |
+| --- | --- | --- | --- |
+| `git reset --soft HEAD~1` | Yes | No (changes stay staged!) | No |
+| `git reset --mixed HEAD~1` *(default)* | Yes | Yes (unstaged) | No |
+| `git reset --hard HEAD~1` | Yes | Yes | **Yes (destructive!)** |
+| `git restore --staged <file>` | No | Unstages file only | No |
+
+### `git reset` vs `git revert`
+- **`git reset`:** Moves the branch pointer backwards, **rewriting history**. Use only for *unpushed local commits*.
+- **`git revert <sha>`:** Creates a **brand-new commit** that applies the inverse patch. Safe for **shared/pushed branches** like `main`!
+
+## Rescuing "Lost" Commits with `git reflog`
+
+Accidentally ran `git reset --hard HEAD~3` or deleted a branch? Git keeps a local journal (`reflog`) of every `HEAD` movement for ~30–90 days until garbage collection (`git gc`) runs.
+
+```bash
+git reflog
+# 9a4f2c1 HEAD@{0}: reset: moving to HEAD~3
+# 7d81b04 HEAD@{1}: commit: feat: add payment webhook retry
+
+# Restore your lost work safely to a recovery branch:
+git switch -c recover-webhook 7d81b04
+```
+
+## Debugging Regressions in `O(log N)` with `git bisect`
+
+When a bug appeared sometime in the last 512 commits, binary search finds the exact culprit commit in just **9 steps**:
+
+```bash
+git bisect start
+git bisect bad HEAD            # currently broken
+git bisect good v2.4.0         # known working tag
+# Run automated test automatically across steps:
+git bisect run npm test
+git bisect reset               # exit back to original branch
+```
+
+## Power Tools: `cherry-pick`, `stash`, `worktree`
+
+- `git cherry-pick <sha>`: Copy one hotfix commit onto `release/v2` without merging the whole branch.
+- `git stash push -u -m "wip auth"`: Temporarily park modified + untracked files (`-u`).
+- `git worktree add ../hotfix-dir main`: Check out a **second branch simultaneously** in another folder without stashing or re-cloning!
+
+<Callout type="tip" title="Revert of a Merge Commit Needs -m 1">
+When reverting a merge commit, Git doesn't know which parent represents the mainline. Always run `git revert -m 1 <merge-sha>` (parent `1` is normally the branch you merged *into*, e.g. `main`).
+</Callout>
+
+<Checkpoint
+  question="A bad commit was pushed to main and 15 teammates have already pulled it. What is the safest way to undo it?"
+  options={[
+    "git reset --hard HEAD~1 && git push --force",
+    "git revert <bad-sha> && git push",
+    "Delete the main branch on GitHub and recreate it",
+    "git rebase -i HEAD~2 && git push --force"
+  ]}
+  answer={1}
+  explanation="git revert creates a new inverse commit without rewriting shared history, so teammates can pull cleanly with zero divergence."
+/>

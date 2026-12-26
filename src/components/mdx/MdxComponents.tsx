@@ -3,10 +3,14 @@ import { CodeBlock } from './CodeBlock';
 import { Checkpoint } from './Checkpoint';
 import {
   BinarySearchVisualizer,
+  ConsistentHashingVisualizer,
   CpuSchedulerVisualizer,
   EventLoopVisualizer,
+  GitBranchingVisualizer,
   HashMapVisualizer,
-  SqlJoinsVisualizer
+  RagPipelineVisualizer,
+  SqlJoinsVisualizer,
+  TcpHandshakeVisualizer
 } from './Visualizers';
 
 export function Callout({
@@ -62,6 +66,10 @@ export const mdxComponents = {
   SqlJoinsVisualizer,
   CpuSchedulerVisualizer,
   BinarySearchVisualizer,
+  ConsistentHashingVisualizer,
+  RagPipelineVisualizer,
+  TcpHandshakeVisualizer,
+  GitBranchingVisualizer,
   pre: (props: { children?: React.ReactElement<CodeElementProps> }) => {
     const child = props.children;
     if (!child || typeof child !== 'object') return <pre>{props.children}</pre>;

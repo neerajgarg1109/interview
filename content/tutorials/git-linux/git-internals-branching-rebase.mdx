@@ -1,0 +1,58 @@
+---
+title: "Git Internals, Branching Strategies & Merge vs Rebase"
+shortTitle: "Git Internals & Rebase"
+summary: "Understand blobs, trees, commits, and HEAD; pick between fast-forward, 3-way merge, rebase, and squash; and learn the Golden Rule of Rebasing."
+version: "Git 2.48"
+level: "Beginner → Mid"
+updated: "Dec 2026"
+order: 1
+tags: ["git", "internals", "rebase", "merge", "squash"]
+---
+
+Most developers memorize Git commands without knowing the tiny **content-addressed object store** underneath. Once you see the DAG (Directed Acyclic Graph), every branch, merge, and rebase makes instant sense.
+
+## The 4 Git Object Types (`.git/objects`)
+
+Git hashes every object with SHA-1/SHA-256 and stores it compressed:
+- **Blob:** Raw file contents (no filename!). Two identical files share one blob.
+- **Tree:** Directory listing mapping filenames + permissions (`100644`, `100755`) → blobs or sub-trees.
+- **Commit:** Pointer to a root tree, parent commit SHA(s), author/committer metadata, and message.
+- **Annotated Tag:** Named immutable pointer to a commit with tagger message/signature.
+
+A **branch** is literally a 41-byte text file in `.git/refs/heads/<name>` holding a single commit SHA. `HEAD` is a symbolic ref pointing to the active branch (or directly to a commit SHA in **detached HEAD** state).
+
+## Interactive Lab: Merge vs Rebase vs Squash
+
+Compare how each integration strategy transforms commit history and SHAs:
+
+<GitBranchingVisualizer />
+
+## Quick Comparison
+
+| Strategy | Rewrites History? | Commit Graph | Best For |
+| --- | --- | --- | --- |
+| **Fast-Forward** | No | Linear (no merge commit) | Small clean PRs when `main` hasn't moved |
+| **`git merge --no-ff`** | No | Preserves feature branch fork + `M` | Shared/long-lived branches, audit trails |
+| **`git rebase`** | **Yes (new SHAs!)** | Strictly linear | Updating your *local* feature branch before PR |
+| **`git merge --squash`** | No | Single clean commit on `main` | Noisy WIP commits collapsed on merge |
+
+<Callout type="warning" title="Golden Rule of Rebasing">
+**Never rebase commits that other engineers have already pulled from a shared branch** (like `main` or `release`). Rebasing generates brand-new commit SHAs, forcing everyone else into painful divergent histories. Use `git push --force-with-lease`—never bare `--force`—when updating your own PR branch after an interactive rebase.
+</Callout>
+
+## Fetching vs Pulling
+
+- `git fetch origin`: Safely downloads new objects & updates remote-tracking refs (`origin/main`) **without touching your working tree**.
+- `git pull`: Equivalent to `git fetch` + `git merge` (or `git pull --rebase` for linear history).
+
+<Checkpoint
+  question="What is a Git branch internally inside the .git directory?"
+  options={[
+    "A complete duplicated copy of the entire repository folder",
+    "A tiny file in .git/refs/heads/ storing a single commit SHA pointer",
+    "A compressed zip archive of changed files only",
+    "A database row locked on the remote GitHub server"
+  ]}
+  answer={1}
+  explanation="Branches in Git are extraordinarily cheap because they are just 41-byte text pointers to a commit SHA; commits themselves form the immutable DAG."
+/>

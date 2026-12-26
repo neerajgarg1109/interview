@@ -1,0 +1,63 @@
+---
+title: "Linux Core: Inodes, Permissions, Processes & Signals"
+shortTitle: "Linux Inodes & Processes"
+summary: "Master inodes, hard vs soft links, chmod/SUID/SGID/sticky bit, ps/top/lsof, SIGTERM vs SIGKILL, zombie vs orphan processes, and systemd."
+version: "Linux 6.x"
+level: "Beginner → Mid"
+updated: "Dec 2026"
+order: 3
+tags: ["linux", "inodes", "permissions", "processes", "signals"]
+---
+
+Every Docker container, Kubernetes pod, and EC2 box is ultimately a **Linux process with permissions, open file descriptors, and an inode table**.
+
+## Inodes, Hard Links vs Symbolic (Soft) Links
+
+An **inode** stores metadata (owner, permissions, size, timestamps, pointers to disk blocks)—**never the filename**. Directories simply map `filename → inode #`.
+
+| Feature | Hard Link (`ln src dst`) | Soft / Symbolic Link (`ln -s src dst`) |
+| --- | --- | --- |
+| Inode # | **Same inode** as target | **Different inode** storing target path string |
+| Original deleted? | File **survives** (ref count drops by 1) | **Broken / dangling symlink** |
+| Cross filesystems? | No (inode numbers are per-filesystem) | **Yes** |
+| Link directories? | Disallowed (prevents FS cycles) | **Yes** |
+
+*Classic prod bug:* `df -h` shows **100% disk full**, yet `du -sh /*` only adds up to 40 GB. Why? A running process still holds an open file descriptor to a **deleted** huge log file! Find it with `lsof +L1` and restart/truncate the FD.
+
+## Permissions & Special Bits (`chmod`)
+
+Each triad is **User / Group / Other** with `r=4`, `w=2`, `x=1`:
+- On a **directory**, `r` lists names (`ls`), `w` creates/deletes entries, and `x` lets you **enter/traverse (`cd`)** into it!
+- **`755` (`rwxr-xr-x`):** Standard for executables & directories.
+- **`644` (`rw-r--r--`):** Standard for regular files (`600` for SSH keys like `~/.ssh/id_ed25519`).
+- **Special bits:** **SUID (`4xxx`)** runs binary as file owner (e.g., `/usr/bin/passwd`); **SGID (`2xxx`)** inherits directory group on new files; **Sticky bit (`1xxx`)** on `/tmp` lets only the file's owner delete their file.
+
+## Processes, Zombies, Orphans & Signals
+
+- **Orphan process:** Parent exited while child still runs; adopted by **PID 1 (`systemd`/init)** which reaps it properly.
+- **Zombie (`Z` / `<defunct>`):** Child already finished, **waiting for parent to call `wait()`** to read its exit code. Consumes a PID table slot (not RAM/CPU). You **cannot `kill -9` a zombie**—you must fix or restart its *parent*!
+
+| Signal | Number | Catchable? | Use Case |
+| --- | --- | --- | --- |
+| `SIGINT` | `2` | Yes | `Ctrl+C` interactive interrupt |
+| `SIGTERM` | `15` | **Yes** | **Graceful shutdown** (flush DB, drain HTTP) — sent first by K8s/Docker! |
+| `SIGKILL` | `9` | **No** | Kernel kills immediately — last resort (skips cleanup/flushes) |
+| `SIGHUP` | `1` | Yes | Reload config (Nginx, sshd) without dropping connections |
+
+```bash
+systemctl status nginx          # unit state, PID, cgroup, recent logs
+journalctl -u nginx -n 100 -f   # tail last 100 systemd logs live
+lsof -i :8080                   # who is bound to port 8080?
+```
+
+<Checkpoint
+  question="df -h reports /var is 100% full, but du -sh /var/* shows only 12 GB used on a 100 GB disk. What is the most likely cause?"
+  options={[
+    "CPU throttling hid the files from du",
+    "A running process still holds an open file descriptor to a deleted file",
+    "The SSH daemon compressed the partition",
+    "Too many symbolic links are pointing to /tmp"
+  ]}
+  answer={1}
+  explanation="Unlinking a file removes its directory entry, but Linux only frees disk blocks when both link count AND open file descriptors reach 0. Use `lsof +L1` to find the holding process."
+/>

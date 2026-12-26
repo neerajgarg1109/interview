@@ -20,6 +20,8 @@ Client                         Server
   | --- ACK (ack = y+1) --------> |   (Client confirms y -> ESTABLISHED)
 ```
 
+<TcpHandshakeVisualizer />
+
 ## Flow Control vs Congestion Control
 
 - **Flow Control (`rwnd`):** Protects the **receiver** from overflowing its socket buffer via TCP's advertised receive window.

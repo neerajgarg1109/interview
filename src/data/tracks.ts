@@ -129,6 +129,16 @@ export const TRACKS: Track[] = [
     summary: 'Shared Responsibility, IAM/STS & VPC networking, EC2/Lambda/ECS/ALB, S3/EBS/EFS/RDS/DynamoDB, SQS/SNS/EventBridge/Step Functions, KMS, Route 53 & DR.'
   },
   {
+    id: 'git-linux',
+    name: 'Git & Linux Mastery',
+    shortName: 'Git & Linux',
+    category: 'Backend & Frameworks',
+    version: 'Git 2.48 / Linux 6',
+    level: 'Beginner → Senior',
+    accentColor: 'var(--chart-5)',
+    summary: 'Git object DAG, merge vs rebase vs squash, reflog & bisect, inodes & hard/soft links, chmod/signals/zombies, grep/awk/sed, ss/dig/curl & bash SRE playbooks.'
+  },
+  {
     id: 'java',
     name: 'Java 21 LTS',
     shortName: 'Java 21',

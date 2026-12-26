@@ -29,7 +29,7 @@ export function Header({ totalLessons }: { totalLessons: number }) {
           <span className="brand-mark"><Terminal size={17} strokeWidth={2.5} /></span>
           <span className="brand-text">
             <span className="brand-title">TechInterviewReady</span>
-            <span className="brand-sub">Modern CS &amp; MDX Docs</span>
+            <span className="brand-sub">CS, Cloud &amp; AI Prep</span>
           </span>
         </Link>
 
@@ -69,6 +69,11 @@ export function Header({ totalLessons }: { totalLessons: number }) {
         {NAV.map((n) => (
           <Link key={n.href} href={n.href} className={`nav-pill ${isActive(n.href) ? 'active' : ''}`}>
             {n.label}
+            {n.href === '/quiz' && hydrated && state.mistakes.length > 0 && (
+              <span className="badge badge-error tnum" style={{ padding: '0 0.34rem', fontSize: '0.66rem' }}>
+                {state.mistakes.length}
+              </span>
+            )}
           </Link>
         ))}
       </nav>

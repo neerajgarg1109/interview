@@ -47,6 +47,8 @@ Dense embeddings capture **meaning** (*"cancel subscription"* ≈ *"end my plan"
 - **RRF (Reciprocal Rank Fusion):** Combines ranked lists cleanly without fragile score scaling: `score = Σ 1 / (k + rank_i)` (typically `k = 60`).
 - **Cross-Encoder Reranker:** Reads `(query, chunk)` **together** with full token-to-token attention (far more accurate than bi-encoder embeddings, too slow for 1M docs—ideal for re-scoring the top 50 down to top 5!).
 
+<RagPipelineVisualizer />
+
 <Callout type="warning" title="ACL Filtering MUST Happen Before Generation">
 Never ask the LLM *"only use docs the user is allowed to see."* Enforce tenant/role filters (`WHERE tenant_id = ? AND role IN (...)`) directly inside the retrieval query **before** chunks ever enter the prompt!
 </Callout>

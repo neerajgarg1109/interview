@@ -1,0 +1,75 @@
+---
+title: "Production Shell Scripting, Load Average & Incident Playbooks"
+shortTitle: "Shell Scripting & SRE"
+summary: "Write bug-resistant bash scripts with set -euo pipefail, traps, and safe quoting; decode Linux load average vs CPU%; and walk through 4 classic outage scenarios."
+version: "Bash 5.2"
+level: "Mid → Senior"
+updated: "Dec 2026"
+order: 5
+tags: ["bash", "shell", "linux", "troubleshooting", "sre"]
+---
+
+Production shell scripts break silently because Bash's defaults are dangerously forgiving. Start every serious automation script with strict flags and defensive quoting.
+
+## Safe Bash Script Boilerplate
+
+```bash
+#!/usr/bin/env bash
+set -euo pipefail
+IFS=$'\n\t'
+
+TMPDIR="$(mktemp -d)"
+cleanup() {
+  rm -rf "$TMPDIR"
+}
+trap cleanup EXIT
+
+deploy_env="${1:-staging}"
+echo "Deploying safely to ${deploy_env}"
+```
+
+- **`-e`:** Exit immediately when a command returns non-zero (watch out inside `if`/`||`).
+- **`-u`:** Treat unset variables as errors instead of expanding to `""`.
+- **`-o pipefail`:** Fail a pipeline if *any* stage fails (not just the last command!).
+- **`trap cleanup EXIT`:** Guarantees temp files & locks are removed even on error or `Ctrl+C`.
+- **Always quote `"$var"`** and prefer `[[ ... ]]` over legacy `[ ... ]` to prevent word-splitting and globbing bugs.
+
+## Decoding Load Average vs CPU Utilization
+
+`uptime` shows 3 numbers: **1-min, 5-min, 15-min load averages**. On Linux, load average counts threads that are:
+1. Actively running on CPU (**`R`** state), **OR**
+2. **Uninterruptible sleep (`D` state)** — usually waiting on **disk I/O or NFS**!
+
+*Classic interview trap:* A 4-core server shows **load average = 18.0**, yet CPU utilization is only **8%**. Diagnosis: NOT a CPU bottleneck—processes are stalled in **`D` state waiting on slow disk/storage I/O**! Check `iostat -xz 1` and `vmstat 1`.
+
+## The USE Method for First 60 Seconds on a Slow Box
+
+| Command | Checks What? |
+| --- | --- |
+| `uptime` | Load average trend (`1m` vs `5m` vs `15m`) |
+| `dmesg -T \| tail -n 30` | **OOM-Killer events**, disk errors, kernel panics |
+| `vmstat 1` | Run queue (`r`), blocked I/O (`b`), swap thrashing (`si`/`so`), `us`/`sy`/`id`/`wa` |
+| `iostat -xz 1` | Disk `%util`, queue depth, `await` latency |
+| `free -h` | Check **`available`** memory (not `free` — Linux caches aggressively in `buff/cache`!) |
+| `ss -s` | Socket counts (`TIME_WAIT`, `CLOSE_WAIT` leaks) |
+
+## Cron vs `systemd` Timers
+
+- **`cron`:** Simple 5-field syntax (`*/5 * * * *`), minimal default `$PATH` (classic failure: works interactively, fails in cron because `/usr/local/bin` isn't on `$PATH`).
+- **`systemd` timers:** Integrated logging via `journalctl`, dependency ordering, jitter (`RandomizedDelaySec`), missed-run catchup (`Persistent=true`), and resource caps via cgroups.
+
+<Callout type="tip" title="Cron Debugging Golden Rule">
+Always use **absolute paths** (`/usr/bin/python3 /opt/job.py`), redirect output (`>> /var/log/job.log 2>&1`), and remember `cron` does **not** load `.bashrc`.
+</Callout>
+
+<Checkpoint
+  question="Your 4-core Linux database server has a load average of 22.0, yet top shows only 12% CPU busy and 78% iowait. What is the bottleneck?"
+  options={[
+    "Not enough HTTP worker threads — double the thread pool immediately",
+    "Disk/storage I/O saturation leaving processes stuck in uninterruptible sleep (D state)",
+    "DNS TTL expiration on localhost",
+    "Bash word splitting in cron"
+  ]}
+  answer={1}
+  explanation="On Linux, load average includes both runnable (R) and uninterruptible I/O-wait (D) tasks. High load + low CPU + high iowait points squarely at slow or saturated storage I/O."
+/>
