@@ -1,0 +1,64 @@
+---
+title: "Exception Handling & Collections Framework Mastery"
+shortTitle: "Exceptions & Collections"
+summary: "Checked vs unchecked, try-with-resources, ArrayList vs LinkedList, HashSet vs TreeSet, ConcurrentHashMap, and fail-fast iterators."
+version: "Java 21 LTS"
+level: "Beginner → Senior"
+updated: "Dec 2026"
+order: 4
+tags: ["java", "exceptions", "collections", "concurrenthashmap"]
+---
+
+## Exception Hierarchy & Modern Cleanup
+
+```text
+Throwable
+ ├── Error                  (OutOfMemoryError, StackOverflowError — usually unrecoverable)
+ └── Exception
+      ├── Checked           (IOException, SQLException — compiler enforces catch/throws)
+      └── RuntimeException  (NullPointerException, IllegalArgumentException — unchecked)
+```
+
+<LegacyVsModern
+  title="Never Close Resources in finalize()"
+  legacy="Using finalize() or verbose nested finally blocks with null checks to close streams and DB connections."
+  modern="finalize() is deprecated for removal since Java 18. Always use try-with-resources with AutoCloseable for deterministic, exception-safe cleanup."
+/>
+
+```java
+try (var reader = Files.newBufferedReader(Path.of("data.txt"))) {
+  return reader.readLine();
+} catch (IOException ex) {
+  throw new IllegalStateException("Failed to read file", ex);
+}
+```
+
+## Collections Framework Cheat Sheet
+
+| Structure | Ordering | Duplicates | Nulls | Lookup | Best For |
+| --- | --- | --- | --- | --- | --- |
+| `ArrayList` | Insertion | Yes | Yes | `O(1)` by index | Default list (cache-friendly!) |
+| `LinkedList` | Insertion | Yes | Yes | `O(n)` by index | Frequent head/tail queue ops (prefer `ArrayDeque`) |
+| `HashSet` | Unordered | No | 1 `null` | `O(1)` avg | Fast uniqueness checks |
+| `LinkedHashSet` | Insertion | No | 1 `null` | `O(1)` avg | Unique items preserving order |
+| `TreeSet` | Sorted | No | No | `O(log n)` | Range queries & sorted sets |
+| `ConcurrentHashMap` | Unordered | Unique keys | **No** null key/val | `O(1)` avg | High-concurrency thread-safe maps |
+
+## Fail-Fast vs Fail-Safe Iterators
+
+- **Fail-Fast** (`ArrayList`, `HashMap`): Tracks `modCount`; modifying the collection directly during iteration throws `ConcurrentModificationException` (use `Iterator.remove()` or `removeIf()` safely).
+- **Fail-Safe / Weakly Consistent** (`CopyOnWriteArrayList`, `ConcurrentHashMap`): Iterates over a snapshot or tolerates concurrent updates without throwing.
+
+## Quick Checkpoint
+
+<Checkpoint
+  question="Which map allows high-concurrency reads/writes across threads AND forbids null keys and null values?"
+  options={[
+    "HashMap",
+    "LinkedHashMap",
+    "ConcurrentHashMap",
+    "TreeMap"
+  ]}
+  answer={2}
+  explanation="ConcurrentHashMap forbids null keys and values to avoid ambiguity between 'key absent' and 'key mapped to null' in concurrent lookups."
+/>

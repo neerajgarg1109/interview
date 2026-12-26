@@ -45,7 +45,7 @@ export function LessonActions({
         <CheckCircle2 size={16} />
         {isDone ? 'Completed — Undo' : 'Mark Lesson Complete'}
       </button>
-      <Link href={`/interview?track=${trackId}`} style={{ fontSize: '0.84rem', fontWeight: 600, color: 'var(--link)' }}>
+      <Link href={`/interview/${trackId}`} style={{ fontSize: '0.84rem', fontWeight: 600, color: 'var(--link)' }}>
         Practice {trackName} interview Qs →
       </Link>
     </div>

@@ -1,0 +1,101 @@
+import { Suspense } from 'react';
+import Link from 'next/link';
+import { notFound } from 'next/navigation';
+import type { Metadata } from 'next';
+import { getTrack, TRACKS } from '@/data/tracks';
+import { INTERVIEW_QS } from '@/data/interview';
+import { getLessonsByTrack } from '@/lib/content';
+import { InterviewClient } from '@/components/InterviewClient';
+
+interface Props {
+  params: Promise<{ track: string }>;
+}
+
+export async function generateStaticParams() {
+  return TRACKS.map((t) => ({ track: t.id }));
+}
+
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const { track: trackId } = await params;
+  const track = getTrack(trackId);
+  if (!track) return { title: 'Interview Questions' };
+  const count = INTERVIEW_QS.filter((q) => q.trackId === trackId).length;
+  return {
+    title: `${track.name} Interview Questions & Answers (${count} Qs, 2026)`,
+    description: `Crack ${track.name} technical interviews with ${count} active-recall flashcards covering fresher to senior rounds, modern ${track.version} answers, code examples, follow-up traps, and pitfalls.`
+  };
+}
+
+export default async function TrackInterviewPage({ params }: Props) {
+  const { track: trackId } = await params;
+  const track = getTrack(trackId);
+  if (!track) notFound();
+
+  const questions = INTERVIEW_QS.filter((q) => q.trackId === trackId);
+  const lessons = getLessonsByTrack(trackId);
+
+  const faqSchema = {
+    '@context': 'https://schema.org',
+    '@type': 'FAQPage',
+    mainEntity: questions.map((q) => ({
+      '@type': 'Question',
+      name: q.q,
+      acceptedAnswer: {
+        '@type': 'Answer',
+        text: q.a
+      }
+    }))
+  };
+
+  return (
+    <div className="page-wrap" style={{ maxWidth: 980 }}>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(faqSchema) }}
+      />
+
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.4rem', fontSize: '0.78rem', color: 'var(--muted-foreground)', marginBottom: '0.6rem' }}>
+        <Link href="/">Home</Link>
+        <span>/</span>
+        <Link href="/interview">Interview Prep</Link>
+        <span>/</span>
+        <span>{track.name}</span>
+      </div>
+
+      <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '0.65rem', marginBottom: '0.4rem' }}>
+        <h1 style={{ margin: 0, fontSize: 'clamp(1.65rem, 3vw, 2.15rem)', fontWeight: 800, letterSpacing: '-0.025em' }}>
+          {track.name} Interview Questions &amp; Answers
+        </h1>
+        <span className="badge badge-primary code-font">{track.version}</span>
+      </div>
+      <p style={{ margin: '0 0 1.25rem', color: 'var(--muted-foreground)', maxWidth: '68ch', lineHeight: 1.6 }}>
+        {questions.length} curated active-recall questions for fresher to senior rounds—complete with hints, follow-up traps, and common pitfalls instead of passive walls of text.
+      </p>
+
+      {/* Related Track Lessons & Quiz Strip */}
+      {lessons.length > 0 && (
+        <div className="card" style={{ padding: '1rem 1.15rem', marginBottom: '1.25rem' }}>
+          <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem', marginBottom: '0.6rem' }}>
+            <strong style={{ fontSize: '0.82rem', textTransform: 'uppercase', letterSpacing: '0.04em', color: 'var(--muted-foreground)' }}>
+              Related {track.shortName} Guides
+            </strong>
+            <Link href="/quiz" style={{ fontSize: '0.8rem', fontWeight: 600, color: 'var(--link)' }}>
+              Take {track.shortName} MCQ Quiz →
+            </Link>
+          </div>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.45rem' }}>
+            {lessons.map((l) => (
+              <Link key={l.href} href={l.href} className="btn btn-sm btn-outline">
+                {l.shortTitle}
+              </Link>
+            ))}
+          </div>
+        </div>
+      )}
+
+      <Suspense fallback={<div>Loading flashcards...</div>}>
+        <InterviewClient initialTrack={trackId} />
+      </Suspense>
+    </div>
+  );
+}

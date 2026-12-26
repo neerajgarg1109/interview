@@ -1,0 +1,76 @@
+---
+title: "Java 8–21 Streams, Lambdas, Multithreading & GC"
+shortTitle: "Streams, Threads & GC"
+summary: "Master Stream API coding questions, Optional best practices, volatile vs synchronized, CompletableFuture, and modern G1/ZGC collectors."
+version: "Java 21 LTS"
+level: "Mid → Senior"
+updated: "Dec 2026"
+order: 6
+tags: ["java", "streams", "multithreading", "gc", "completablefuture"]
+---
+
+## Stream API Interview Coding Patterns
+
+Streams are **lazy**—intermediate operations (`filter`, `map`, `distinct`) do zero work until a terminal operation (`toList`, `collect`, `count`, `findFirst`) runs. A stream can only be consumed **once**.
+
+```java
+// 1. Frequency count of characters (classic Indian interview favorite!)
+Map<Character, Long> freq = "interview".chars()
+    .mapToObj(c -> (char) c)
+    .collect(Collectors.groupingBy(Function.identity(), LinkedHashMap::new, Collectors.counting()));
+
+// 2. First non-repeating character
+Character firstUnique = freq.entrySet().stream()
+    .filter(e -> e.getValue() == 1)
+    .map(Map.Entry::getKey)
+    .findFirst()
+    .orElse(null);
+
+// 3. Second highest distinct salary
+Optional<Integer> secondMax = salaries.stream()
+    .distinct()
+    .sorted(Comparator.reverseOrder())
+    .skip(1)
+    .findFirst();
+```
+
+## Concurrency Keywords You Must Distinguish
+
+| Mechanism | Visibility | Atomicity | Blocking | Best For |
+| --- | --- | --- | --- | --- |
+| `volatile` | Yes | **No** (`count++` is NOT atomic!) | No | Stop flags & status booleans |
+| `synchronized` | Yes | Yes | Yes (monitor lock) | Short critical sections |
+| `AtomicInteger` | Yes | Yes (lock-free CAS) | No | High-contention counters |
+| `ReentrantLock` | Yes | Yes | Optional (`tryLock`) | Timeouts, fairness, Java 21 I/O safety |
+
+## `CompletableFuture` Async Composition
+
+```java
+CompletableFuture<String> profile = CompletableFuture.supplyAsync(() -> fetchUser(id));
+CompletableFuture<String> orders  = CompletableFuture.supplyAsync(() -> fetchOrders(id));
+
+String dashboard = profile.thenCombine(orders, (u, o) -> u + " | " + o)
+    .exceptionally(ex -> "Fallback response")
+    .join();
+```
+
+## Modern JVM Memory & Garbage Collectors
+
+- **Stack (per thread):** Method frames, local primitives, object references.
+- **Heap (shared):** All object instances, divided into Young/Old regions.
+- **Metaspace (native):** Loaded class metadata (replaced Java 7 `PermGen` in Java 8).
+- **Collectors:** **G1GC** is the balanced default in Java 21; **ZGC** (Generational ZGC `-XX:+UseZGC -XX:+ZGenerational`) targets sub-millisecond pause times on huge heaps.
+
+## Quick Checkpoint
+
+<Checkpoint
+  question="Is declaring `private volatile int count = 0;` enough to make `count++` thread-safe?"
+  options={[
+    "Yes, volatile locks the entire CPU cache",
+    "No—count++ is a read-modify-write (3 steps); volatile guarantees visibility only, not atomicity",
+    "Yes, as long as there are fewer than 4 threads",
+    "Only inside a static field"
+  ]}
+  answer={1}
+  explanation="Two threads can read the same value of count simultaneously and overwrite each other. Use AtomicInteger.incrementAndGet() or synchronization."
+/>

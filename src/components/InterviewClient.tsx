@@ -1,30 +1,41 @@
 'use client';
 
 import React, { useMemo, useState } from 'react';
+import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { INTERVIEW_QS, type InterviewQuestion } from '@/data/interview';
 import { getTrack, TRACKS } from '@/data/tracks';
 import { useApp } from './AppProvider';
 import { CodeBlock } from './mdx/CodeBlock';
 
-export function InterviewClient() {
+export function InterviewClient({ initialTrack }: { initialTrack?: string }) {
   const params = useSearchParams();
   const { state, hydrated, gradeInterview, toggleBookmark } = useApp();
 
-  const [track, setTrack] = useState(params.get('track') || 'all');
+  const [track, setTrack] = useState(initialTrack || params.get('track') || 'all');
   const [diff, setDiff] = useState('all');
   const [status, setStatus] = useState('all');
+  const [activeTag, setActiveTag] = useState('all');
   const [search, setSearch] = useState('');
   const [mode, setMode] = useState<'study' | 'list'>('study');
   const [studyIdx, setStudyIdx] = useState(0);
   const [revealed, setRevealed] = useState<Record<string, boolean>>({});
   const [hints, setHints] = useState<Record<string, boolean>>({});
 
+  const availableTags = useMemo(() => {
+    const counts = new Map<string, number>();
+    INTERVIEW_QS.filter((q) => track === 'all' || q.trackId === track).forEach((q) => {
+      q.tags.forEach((tag) => counts.set(tag, (counts.get(tag) || 0) + 1));
+    });
+    return [...counts.entries()].sort((a, b) => b[1] - a[1]).slice(0, 10).map(([tag]) => tag);
+  }, [track]);
+
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
     return INTERVIEW_QS.filter((item) => {
       if (track !== 'all' && item.trackId !== track) return false;
       if (diff !== 'all' && item.difficulty !== diff) return false;
+      if (activeTag !== 'all' && !item.tags.includes(activeTag)) return false;
       const st = hydrated ? state.iqStatus[item.id] || 'unseen' : 'unseen';
       if (status === 'due' && st === 'mastered') return false;
       if (status === 'again' && st !== 'again') return false;
@@ -35,10 +46,14 @@ export function InterviewClient() {
       }
       return true;
     });
-  }, [track, diff, status, search, state, hydrated]);
+  }, [track, diff, status, activeTag, search, state, hydrated]);
 
-  const masteredCount = hydrated ? Object.values(state.iqStatus).filter((s) => s === 'mastered').length : 0;
-  const reviewCount = hydrated ? Object.values(state.iqStatus).filter((s) => s === 'again').length : 0;
+  const scopePool = useMemo(
+    () => INTERVIEW_QS.filter((q) => track === 'all' || q.trackId === track),
+    [track]
+  );
+  const masteredCount = hydrated ? scopePool.filter((q) => state.iqStatus[q.id] === 'mastered').length : 0;
+  const reviewCount = hydrated ? scopePool.filter((q) => state.iqStatus[q.id] === 'again').length : 0;
 
   const badgeFor = (id: string) => {
     const s = hydrated ? state.iqStatus[id] : undefined;
@@ -77,27 +92,39 @@ export function InterviewClient() {
   const activeCard = filtered[safeIdx];
 
   return (
-    <div className="page-wrap" style={{ maxWidth: 980 }}>
-      <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'flex-end', justifyContent: 'space-between', gap: '1rem', marginBottom: '1.25rem' }}>
-        <div>
-          <h1 style={{ margin: 0, fontSize: '1.9rem', fontWeight: 800, letterSpacing: '-0.02em' }}>Interview Prep Deck</h1>
-          <p style={{ margin: '0.3rem 0 0', color: 'var(--muted-foreground)' }}>
-            Active-recall flashcards spanning DBMS, OS, CN, Compiler Design, DAA, Spring Boot, Java 21, JS &amp; Python.
-          </p>
+    <div>
+      {!initialTrack && (
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.45rem', marginBottom: '1rem' }}>
+          {TRACKS.map((t) => {
+            const cnt = INTERVIEW_QS.filter((q) => q.trackId === t.id).length;
+            return (
+              <Link key={t.id} href={`/interview/${t.id}`} className="badge" style={{ padding: '0.3rem 0.65rem' }}>
+                {t.shortName} ({cnt})
+              </Link>
+            );
+          })}
         </div>
+      )}
+
+      <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: '0.75rem', marginBottom: '0.9rem' }}>
         <div style={{ display: 'flex', gap: '0.5rem' }} className="tnum">
-          <span className="badge badge-success">{masteredCount}/{INTERVIEW_QS.length} Mastered</span>
+          <span className="badge badge-success">{masteredCount}/{scopePool.length} Mastered</span>
           <span className="badge badge-error">{reviewCount} To Review</span>
         </div>
+        <span style={{ fontSize: '0.78rem', color: 'var(--muted-foreground)' }} className="tnum">
+          Showing {filtered.length} question{filtered.length === 1 ? '' : 's'}
+        </span>
       </div>
 
       {/* Filters */}
-      <div className="card" style={{ padding: '0.8rem', display: 'flex', flexWrap: 'wrap', gap: '0.5rem', alignItems: 'center', marginBottom: '1.25rem' }}>
+      <div className="card" style={{ padding: '0.8rem', display: 'flex', flexWrap: 'wrap', gap: '0.5rem', alignItems: 'center', marginBottom: '0.8rem' }}>
         <input className="input" style={{ flex: 1, minWidth: 160 }} placeholder="Search questions or tags..." value={search} onChange={(e) => { setSearch(e.target.value); setStudyIdx(0); }} />
-        <select className="select" value={track} onChange={(e) => { setTrack(e.target.value); setStudyIdx(0); }}>
-          <option value="all">All Tracks</option>
-          {TRACKS.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
-        </select>
+        {!initialTrack && (
+          <select className="select" value={track} onChange={(e) => { setTrack(e.target.value); setActiveTag('all'); setStudyIdx(0); }}>
+            <option value="all">All Tracks</option>
+            {TRACKS.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
+          </select>
+        )}
         <select className="select" value={diff} onChange={(e) => { setDiff(e.target.value); setStudyIdx(0); }}>
           <option value="all">All Levels</option>
           <option value="Fresher">Fresher</option>
@@ -117,6 +144,29 @@ export function InterviewClient() {
         </div>
       </div>
 
+      {/* Sub-topic Tag Chips */}
+      {availableTags.length > 0 && (
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.4rem', marginBottom: '1.1rem' }}>
+          <button
+            onClick={() => { setActiveTag('all'); setStudyIdx(0); }}
+            className={`badge ${activeTag === 'all' ? 'badge-primary' : ''}`}
+            style={{ cursor: 'pointer', padding: '0.25rem 0.6rem' }}
+          >
+            All Topics
+          </button>
+          {availableTags.map((tg) => (
+            <button
+              key={tg}
+              onClick={() => { setActiveTag(tg); setStudyIdx(0); }}
+              className={`badge ${activeTag === tg ? 'badge-primary' : ''}`}
+              style={{ cursor: 'pointer', padding: '0.25rem 0.6rem' }}
+            >
+              {tg}
+            </button>
+          ))}
+        </div>
+      )}
+
       {filtered.length === 0 ? (
         <div className="card" style={{ padding: '2.5rem', textAlign: 'center', color: 'var(--muted-foreground)' }}>
           No questions match the current filters.
@@ -135,13 +185,14 @@ export function InterviewClient() {
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.4rem' }}>
                 <span className="badge">{getTrack(activeCard.trackId)?.shortName}</span>
                 <span className="badge">{activeCard.difficulty}</span>
+                {activeCard.tags.map((tg) => <span key={tg} className="badge">{tg}</span>)}
                 {badgeFor(activeCard.id)}
               </div>
               <button className="btn btn-sm btn-outline" onClick={() => toggleBookmark(activeCard.id)}>
                 {hydrated && state.bookmarks.includes(activeCard.id) ? '★ Saved' : '☆ Save'}
               </button>
             </div>
-            <h2 style={{ margin: '0 0 1rem', fontSize: '1.35rem', lineHeight: 1.35 }}>{activeCard.q}</h2>
+            <h2 style={{ margin: '0 0 1rem', fontSize: '1.3rem', lineHeight: 1.38 }}>{activeCard.q}</h2>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem' }}>
               <button className={`btn ${revealed[activeCard.id] ? 'btn-outline' : 'btn-primary'}`} onClick={() => setRevealed((r) => ({ ...r, [activeCard.id]: !r[activeCard.id] }))}>
                 {revealed[activeCard.id] ? 'Hide Answer' : 'Reveal Answer'}
@@ -167,6 +218,7 @@ export function InterviewClient() {
                   <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.4rem', marginBottom: '0.4rem' }}>
                     <span className="badge">{getTrack(item.trackId)?.shortName}</span>
                     <span className="badge">{item.difficulty}</span>
+                    {item.tags.map((tg) => <span key={tg} className="badge">{tg}</span>)}
                     {badgeFor(item.id)}
                   </div>
                   <h3 style={{ margin: 0, fontSize: '1.02rem' }}>{item.q}</h3>

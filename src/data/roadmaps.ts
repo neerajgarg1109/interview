@@ -66,26 +66,38 @@ export const ROADMAPS: Roadmap[] = [
   },
   {
     id: 'spring-java-backend',
-    title: 'Java 21 & Spring Boot 3.4 Backend Path',
-    subtitle: 'Modern production backend prep—no stale Java 8 boilerplate or raw JDBC memorization.',
+    title: 'Java 21 & Spring Boot 3.4 Mastery Path',
+    subtitle: 'Complete Core Java 21 fresher-to-senior prep plus modern Spring Boot 3.4 production architecture.',
     weeks: [
       {
         week: 'Week 1',
-        focus: 'Modern Core Java 21',
+        focus: 'Core Java Fundamentals, OOP & Strings',
         tasks: [
           { id: 'sj-1', label: 'JVM, JRE & JDK with Tiered JIT', href: '/tutorials/java/jvm-jre-jdk', kind: 'Lesson' },
-          { id: 'sj-2', label: 'Simulate Collisions in HashMap Internals', href: '/tutorials/java/hashmap-internals', kind: 'Lesson' },
-          { id: 'sj-3', label: 'Records, Sealed Types & Virtual Threads', href: '/tutorials/java/virtual-threads-records', kind: 'Lesson' }
+          { id: 'sj-1b', label: 'OOP Pillars, Abstract vs Interface & SOLID', href: '/tutorials/java/oops-pillars-design', kind: 'Lesson' },
+          { id: 'sj-1c', label: 'Strings, Immutability, Pool & Compact Strings', href: '/tutorials/java/strings-immutability-pool', kind: 'Lesson' },
+          { id: 'sj-1d', label: 'Drill 28 Core Java Interview Flashcards', href: '/interview/java', kind: 'Interview' }
         ]
       },
       {
         week: 'Week 2',
+        focus: 'Collections, Streams, Concurrency & Java 21',
+        tasks: [
+          { id: 'sj-2a', label: 'Exceptions, Collections & ConcurrentHashMap', href: '/tutorials/java/exceptions-collections-guide', kind: 'Lesson' },
+          { id: 'sj-2', label: 'Simulate Collisions in HashMap Internals', href: '/tutorials/java/hashmap-internals', kind: 'Lesson' },
+          { id: 'sj-2b', label: 'Java 8–21 Streams, Multithreading & GC', href: '/tutorials/java/java-8-to-21-streams-concurrency', kind: 'Lesson' },
+          { id: 'sj-3', label: 'Records, Sealed Types & Virtual Threads', href: '/tutorials/java/virtual-threads-records', kind: 'Lesson' },
+          { id: 'sj-3b', label: 'Pass the 20-Question Java MCQ Sprint', href: '/quiz', kind: 'Quiz' }
+        ]
+      },
+      {
+        week: 'Week 3',
         focus: 'Spring Boot 3.4 Architecture',
         tasks: [
           { id: 'sj-4', label: 'IoC Container, Bean Lifecycle & Constructor DI', href: '/tutorials/spring-boot/ioc-di-lifecycle', kind: 'Lesson' },
           { id: 'sj-5', label: 'REST APIs, Spring Data JPA & N+1 Prevention', href: '/tutorials/spring-boot/rest-api-jpa', kind: 'Lesson' },
           { id: 'sj-6', label: 'Stateless JWT Security & Slice Testing', href: '/tutorials/spring-boot/security-jwt-testing', kind: 'Lesson' },
-          { id: 'sj-7', label: 'Master Spring Boot Interview Deck', href: '/interview?track=spring-boot', kind: 'Interview' }
+          { id: 'sj-7', label: 'Master Spring Boot Interview Deck', href: '/interview/spring-boot', kind: 'Interview' }
         ]
       }
     ]

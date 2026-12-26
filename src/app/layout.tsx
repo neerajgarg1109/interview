@@ -37,7 +37,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       type: 'Interview Q' as const,
       title: q.q,
       subtitle: `${getTrack(q.trackId)?.shortName || q.trackId} • ${q.difficulty}`,
-      href: `/interview?track=${q.trackId}`,
+      href: `/interview/${q.trackId}`,
       keywords: `${q.q} ${q.a} ${q.tags.join(' ')}`
     })),
     ...Object.entries(PLAYGROUND_PRESETS).map(([key, p]) => ({

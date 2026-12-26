@@ -1,0 +1,76 @@
+---
+title: "OOP Pillars, Abstract Class vs Interface & SOLID"
+shortTitle: "OOP & SOLID Design"
+summary: "Master Encapsulation, Inheritance, Polymorphism, Abstraction, overloading vs overriding, and composition over inheritance with modern Java 21 examples."
+version: "Java 21 LTS"
+level: "Beginner → Mid"
+updated: "Dec 2026"
+order: 2
+tags: ["java", "oops", "solid", "interface", "abstract-class"]
+---
+
+## The Four Pillars with One Real-World Example
+
+Think of a **Payments service** rather than abstract `Animal`/`Dog` clichés when explaining OOP in interviews:
+
+| Pillar | Purpose | Payments Example |
+| --- | --- | --- |
+| **Encapsulation** | Bundle state + invariants; hide raw fields | `BankAccount` keeps `balance` `private` and validates withdrawals |
+| **Abstraction** | Expose essential contract; hide implementation | `PaymentGateway.charge(amount)` hides Stripe/UPI HTTP calls |
+| **Inheritance** | Reuse/extend behavior (`IS-A`) | `PremiumAccount extends Account` (use sparingly!) |
+| **Polymorphism** | One call, multiple runtime behaviors | `List<PaymentGateway>` calls `charge()` differently per provider |
+
+## Overloading vs Overriding
+
+| Feature | Method Overloading | Method Overriding |
+| --- | --- | --- |
+| **Binding time** | Compile-time (static) | Runtime (dynamic dispatch) |
+| **Parameters** | Must differ (count or types) | Must match exactly |
+| **Return type alone** | Cannot overload by return type | Supports covariant return types |
+| **Static / private / final** | Can be overloaded | Cannot be overridden (`static` is *hidden*, not overridden) |
+
+## Abstract Class vs Interface (Java 21)
+
+<LegacyVsModern
+  title="Java 7 vs. Modern Java Interfaces"
+  legacy="Interfaces can only contain public abstract methods; use abstract classes whenever you want method bodies."
+  modern="Since Java 8–9, interfaces support default, static, and private helper methods. Use interfaces for capabilities (multiple allowed) and abstract classes only when related classes share mutable state or a common constructor."
+/>
+
+```java
+// Capability interface — unrelated classes can implement it
+public interface Refundable {
+  boolean refund(String txId, long cents);
+
+  default void auditRefund(String txId) {
+    System.out.println("Auditing refund for " + txId);
+  }
+}
+
+// Prefer composition over fragile deep inheritance
+public final class CheckoutService {
+  private final Refundable paymentProvider;
+
+  public CheckoutService(Refundable paymentProvider) {
+    this.paymentProvider = paymentProvider;
+  }
+}
+```
+
+## Why Java Is Not 100% Pure Object-Oriented
+
+Java has **8 primitive types** (`byte`, `short`, `int`, `long`, `float`, `double`, `char`, `boolean`) for performance and stack-friendly memory density, plus `static` methods callable without an object instance.
+
+## Quick Checkpoint
+
+<Checkpoint
+  question="Can you override a static method from a superclass in Java?"
+  options={[
+    "Yes, JVM uses runtime polymorphism on static methods",
+    "No—declaring the same static signature in a subclass is method hiding, resolved by reference type at compile time",
+    "Only if marked with @Override",
+    "Only inside abstract classes"
+  ]}
+  answer={1}
+  explanation="Static methods belong to the class, not an instance. Declaring the same signature in a subclass hides the parent method rather than overriding it."
+/>

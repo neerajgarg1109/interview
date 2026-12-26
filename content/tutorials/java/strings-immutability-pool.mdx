@@ -1,0 +1,59 @@
+---
+title: "Strings, Immutability, String Pool & Text Blocks"
+shortTitle: "Strings & Memory Pool"
+summary: "Master == vs equals(), String Pool interning, Compact Strings, StringBuilder vs StringBuffer, and classic Java output traps."
+version: "Java 21 LTS"
+level: "Beginner → Mid"
+updated: "Dec 2026"
+order: 3
+tags: ["java", "strings", "string-pool", "immutability"]
+---
+
+## Why Strings Are Immutable
+
+Four classic interview reasons—mention all four concisely:
+
+1. **String Pool sharing:** Literals like `"java"` are safely reused across the entire JVM without aliasing bugs.
+2. **Thread safety:** Immutable objects can be shared across threads with zero synchronization.
+3. **Cached `hashCode()`:** Computed once and reused—making `String` fast and reliable as a `HashMap` key.
+4. **Security:** Validated paths, class names, hostnames, and JDBC URLs cannot be mutated behind a check.
+
+## `==` vs `equals()` & String Pool Trap
+
+```java
+String s1 = "tech";                  // Stored in String Pool
+String s2 = "tech";                  // Points to SAME pooled object
+String s3 = new String("tech");      // Allocates NEW object on the Heap
+String s4 = s3.intern();             // Returns pooled reference
+
+System.out.println(s1 == s2);        // true
+System.out.println(s1 == s3);        // false (different references!)
+System.out.println(s1.equals(s3));   // true  (same characters)
+System.out.println(s1 == s4);        // true
+```
+
+## String vs StringBuilder vs StringBuffer
+
+| Class | Mutable? | Thread-Safe? | Performance | When to Use |
+| --- | --- | --- | --- | --- |
+| `String` | No | Yes (immutable) | Copies on every `+` in loops | Fixed text, keys, APIs |
+| `StringBuilder` | Yes | No | Fastest | Building strings inside loops/methods (default!) |
+| `StringBuffer` | Yes | Yes (`synchronized`) | Slower (lock overhead) | Legacy shared mutable buffers |
+
+<Callout type="tip" title="Modern Java String Helpers (Java 11–21)">
+  Prefer `str.isBlank()` over `str.trim().isEmpty()`, `str.strip()` (Unicode-aware trim), `str.repeat(3)`, `str.lines()`, and **Text Blocks** (`"""..."""`) for readable SQL/JSON literals. Since Java 9, **Compact Strings** store ASCII/Latin-1 text in `byte[]` instead of `char[]`, cutting memory usage nearly in half.
+</Callout>
+
+## Quick Checkpoint
+
+<Checkpoint
+  question="What does the following print? String a = new String(&quot;hi&quot;); String b = new String(&quot;hi&quot;); System.out.println((a == b) + &quot;,&quot; + a.equals(b));"
+  options={[
+    "true,true",
+    "false,true",
+    "true,false",
+    "false,false"
+  ]}
+  answer={1}
+  explanation="new String(...) creates two distinct Heap instances, so reference comparison (==) is false while logical character comparison (equals) is true."
+/>
