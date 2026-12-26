@@ -1,0 +1,50 @@
+---
+title: "Scaling Node.js: Worker Threads, Event-Loop Lag, Profiling & Security"
+shortTitle: "Scaling, Workers & Perf"
+summary: "Scale CPU-bound Node.js work with worker_threads, compare cluster vs child_process, monitor event-loop lag, hunt memory leaks, and log cleanly with Pino & OpenTelemetry."
+version: "Node.js 22 LTS"
+level: "Senior"
+updated: "Dec 2026"
+order: 5
+tags: ["nodejs", "worker-threads", "performance", "memory-leaks", "pino"]
+---
+
+One `JSON.parse()` on a 50 MB blob or an un-bounded regex (`(a+)+b` — **ReDoS!**) freezes the Node.js Event Loop for **every connected user simultaneously**.
+
+## `worker_threads` vs `cluster` vs `child_process`
+
+| Tool | Memory Model | Best Use Case |
+| --- | --- | --- |
+| **`worker_threads`** | Separate V8 isolates in **one process**; supports `SharedArrayBuffer` | **CPU-bound JS work** (image processing, PDF gen, crypto, heavy parsing) |
+| **`cluster` / K8s replicas** | Multiple OS processes sharing a port | Scaling **HTTP servers across all CPU cores** *(prefer K8s pods in cloud!)* |
+| **`child_process`** (`spawn`) | Separate OS process & executable | Running **non-JS binaries** (`ffmpeg`, `python3`, `git`) safely |
+
+*Important:* For **I/O-bound** work (DB queries, Redis, HTTP fetches), `async/await` on the single main thread already wins—don't wrap `fetch()` inside `worker_threads`!
+
+## Catching Event-Loop Lag & Memory Leaks
+
+- **Event-loop lag:** Measure with `monitorEventLoopDelay()` from `node:perf_hooks`. If `p99 > 50ms`, synchronous JS or heavy GC pauses are starving incoming HTTP requests!
+- **Top 4 Node.js memory leak culprits:**
+  1. Unbounded in-memory caches (`Map`/`{}` without LRU + TTL).
+  2. EventEmitter listeners attached repeatedly without `removeListener` / `once` (`MaxListenersExceededWarning`).
+  3. Closures retaining huge buffers/request objects.
+  4. Uncleared `setInterval` timers.
+- **Debugging workflow:** Capture two Chrome DevTools **Heap Snapshots** (`--inspect` or `v8.writeHeapSnapshot()`) before and after load → compare **Retained Size** growth in the Comparison view!
+
+## Observability & Production Hardening
+
+- **Avoid `console.log` in high-throughput APIs:** Synchronous writes can bottleneck stdout. Use **`pino`** (ultra-fast structured JSON logger with redaction for `password`/`authorization` headers!).
+- **Propagate `trace_id` with `AsyncLocalStorage`:** Built into `node:async_hooks` — carries request IDs and user context automatically across `await` boundaries without passing `req` into every helper function!
+- **Never block startup or crash silently:** Handle `unhandledRejection` / `uncaughtException` by logging fatally, flushing telemetry, and letting Kubernetes restart a clean process—don't try to limp along with corrupted state!
+
+<Checkpoint
+  question="A single API route computes CPU-heavy PDF invoices synchronously in JavaScript, spiking p99 latency on unrelated `/health` and `/users` endpoints from 5ms to 4s. What is the cleanest fix?"
+  options={[
+    "Increase Express JSON body limit to 500 MB",
+    "Offload CPU-heavy work to a bounded `worker_threads` pool (or an async background job queue) so the main Event Loop stays free",
+    "Replace `async/await` with nested callbacks",
+    "Switch from `pino` to `console.log`"
+  ]}
+  answer={1}
+  explanation="Because Node executes JS on one main Event Loop thread, synchronous CPU work blocks every other route. Offload to worker threads or a queue (BullMQ/SQS)."
+/>

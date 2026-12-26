@@ -560,5 +560,31 @@ export const ROADMAPS: Roadmap[] = [
         ]
       }
     ]
+  },
+  {
+    id: 'nodejs-apis-mastery',
+    title: 'Node.js, Express & REST/GraphQL APIs (2 Weeks)',
+    subtitle: 'Full-stack & backend API prep: libuv Event Loop & Streams, Express 5 async errors & Zod, REST idempotency/ETags, GraphQL DataLoader, worker_threads, Pino, CORS & webhooks.',
+    weeks: [
+      {
+        week: 'Week 1',
+        focus: 'Node Internals, Express 5 & REST Design',
+        tasks: [
+          { id: 'node-1', label: 'Node.js Internals: Event Loop, libuv Phases & Streams', href: '/tutorials/nodejs-apis/node-event-loop-libuv-streams', kind: 'Lesson' },
+          { id: 'node-2', label: 'Express 5, Middleware Pipeline, Validation & Shutdown', href: '/tutorials/nodejs-apis/express-middleware-error-handling', kind: 'Lesson' },
+          { id: 'node-3', label: 'REST API Design: Status Codes, Idempotency & ETags', href: '/tutorials/nodejs-apis/rest-api-design-pagination-idempotency', kind: 'Lesson' },
+          { id: 'node-4', label: 'Drill 28 Node.js & API Interview Flashcards', href: '/interview/nodejs-apis', kind: 'Interview' }
+        ]
+      },
+      {
+        week: 'Week 2',
+        focus: 'GraphQL, Scaling & Production Security',
+        tasks: [
+          { id: 'node-5', label: 'GraphQL Deep Dive: REST vs GraphQL vs tRPC & DataLoader', href: '/tutorials/nodejs-apis/graphql-federation-n-plus-one-dataloader', kind: 'Lesson' },
+          { id: 'node-6', label: 'Scaling Node.js: Worker Threads, Lag, Profiling & Pino', href: '/tutorials/nodejs-apis/scaling-worker-threads-observability-security', kind: 'Lesson' },
+          { id: 'node-7', label: 'Pass the 20-Question Node.js & APIs MCQ Sprint', href: '/quiz/nodejs-apis', kind: 'Quiz' }
+        ]
+      }
+    ]
   }
 ];

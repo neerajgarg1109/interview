@@ -5908,5 +5908,339 @@ export const INTERVIEW_QS: InterviewQuestion[] = [
     a: '**Shadow Mode** scores live prod traffic silently alongside the old model (zero user impact; verifies latency, errors, and prediction distribution!). **Canary Rollout** shifts a tiny slice (`1% → 10% → 100%`) watching system health. **Online A/B Test** randomly splits users across Control vs Challenger to measure **true causal business KPI lift** (CTR, revenue, retention) before full rollout.',
     followUp: 'Why doesn’t Shadow Mode prove business lift by itself?',
     pitfall: 'Jumping straight from offline notebook AUC to 100% live user traffic.'
+  },
+
+  /* ==================== SPRING BOOT TOP-UP (2 Q&As → 28/28) ==================== */
+  {
+    id: 'iq-sb-problem-detail-rfc',
+    trackId: 'spring-boot',
+    difficulty: 'Mid-Level',
+    tags: ['REST', 'Error Handling'],
+    q: 'How does Spring Boot 3 standardize API error responses using RFC 9457 (`ProblemDetail`)?',
+    hint: '`spring.mvc.problemdetails.enabled=true` + `@RestControllerAdvice`.',
+    a: 'Spring Boot 3 ships first-class **RFC 7807 / 9457 `ProblemDetail`** support returning uniform JSON (`type`, `title`, `status`, `detail`, `instance`) with `Content-Type: application/problem+json`. Extend `ResponseEntityExceptionHandler` in `@RestControllerAdvice` or return `ProblemDetail.forStatusAndDetail(...)` from exception handlers so every client parses errors identically.',
+    followUp: 'How do you attach custom validation field errors to `ProblemDetail`?',
+    pitfall: 'Returning raw Whitelabel error pages or exposing Java stack traces in production JSON.'
+  },
+  {
+    id: 'iq-sb-virtual-threads-pinning',
+    trackId: 'spring-boot',
+    difficulty: 'Senior',
+    tags: ['Java 21', 'Concurrency'],
+    q: 'What happens when you enable `spring.threads.virtual.enabled=true` in Spring Boot 3.2+ with Tomcat and JDBC?',
+    hint: 'One virtual thread per HTTP request; watch carrier-thread pinning & DB pool sizing.',
+    a: 'Tomcat swaps its bounded ~200 platform-thread pool for **virtual threads** (millions of cheap I/O-waiting threads!). Throughput spikes for I/O-heavy microservices—*provided* you size **HikariCP DB pools** realistically (don’t slam Postgres with 10,000 queries!) and watch for **carrier-thread pinning** inside `synchronized` blocks on Java 21 (resolved in Java 24!).',
+    followUp: 'How do you detect virtual-thread pinning in production logs?',
+    pitfall: 'Enabling virtual threads while keeping a tiny `maximum-pool-size=10` bottlenecked JDBC pool without monitoring wait times.'
+  },
+
+  /* ==================== NODE.JS, EXPRESS & REST/GRAPHQL APIS (28 Q&As) ==================== */
+  {
+    id: 'iq-node-event-loop-phases',
+    trackId: 'nodejs-apis',
+    difficulty: 'Mid-Level',
+    tags: ['Node.js', 'Event Loop'],
+    q: 'Name the 6 phases of the Node.js (libuv) Event Loop and explain microtask priority.',
+    hint: 'Timers → Pending → Idle/Prepare → Poll → Check → Close; `nextTick` before Promises.',
+    a: 'The 6 phases are: **Timers** (`setTimeout`/`setInterval`), **Pending Callbacks**, **Idle/Prepare**, **Poll** (I/O callbacks), **Check** (`setImmediate`), and **Close Callbacks**. Between phases (and after every callback in Node 11+), Node drains **`process.nextTick()` FIRST**, then **Promise microtasks** (`Promise.then`/`queueMicrotask`).',
+    followUp: 'Why can recursive `process.nextTick()` starve the Event Loop completely?',
+    pitfall: 'Confusing browser Event Loop terminology with libuv’s 6-phase loop.'
+  },
+  {
+    id: 'iq-node-setimmediate-vs-timeout',
+    trackId: 'nodejs-apis',
+    difficulty: 'Mid-Level',
+    tags: ['Node.js', 'Event Loop'],
+    q: 'Inside an `fs.readFile` callback, which executes first: `setTimeout(fn, 0)` or `setImmediate(fn)`?',
+    hint: 'Poll phase transitions directly into Check before looping back to Timers.',
+    a: 'Inside an I/O callback (Poll phase), **`setImmediate` ALWAYS fires before `setTimeout(fn, 0)`** because libuv moves straight from **Poll → Check** (`setImmediate`) before looping back around to **Timers** (`setTimeout`). At top-level module scope, their order is non-deterministic (depends on process startup latency).',
+    followUp: 'Where does a resolved `Promise.then()` inside `fs.readFile` run relative to both?',
+    pitfall: 'Assuming `setTimeout(fn, 0)` always runs before `setImmediate(fn)` everywhere.'
+  },
+  {
+    id: 'iq-node-libuv-threadpool',
+    trackId: 'nodejs-apis',
+    difficulty: 'Senior',
+    tags: ['Node.js', 'libuv'],
+    q: 'Which Node.js operations use the libuv thread pool (`UV_THREADPOOL_SIZE=4`), and which do NOT?',
+    hint: 'Network sockets use OS epoll/kqueue; disk/crypto/zlib/`dns.lookup` use the pool.',
+    a: '**TCP/HTTP network sockets do NOT use the thread pool**—they use OS async multiplexing (**epoll / kqueue / IOCP**). Operations that **DO** use the 4-thread libuv pool: **`fs.*` file I/O**, **`crypto.pbkdf2`/`scrypt`**, **`zlib` compression**, and **`dns.lookup()`** (whereas `dns.resolve*()` uses the network directly!).',
+    followUp: 'How can 4 slow `crypto.pbkdf2` calls hurt `fs.readFile` latency?',
+    pitfall: 'Assuming Node.js is 100% single-threaded internally (libuv maintains worker threads for non-epoll ops).'
+  },
+  {
+    id: 'iq-node-streams-backpressure',
+    trackId: 'nodejs-apis',
+    difficulty: 'Mid-Level',
+    tags: ['Node.js', 'Streams'],
+    q: 'Explain **backpressure** in Node.js Streams and why `pipeline()` beats `.pipe()`.',
+    hint: '`.write()` returns `false` → wait for `\'drain\'`; `.pipe()` leaks on errors.',
+    a: 'When a fast Readable (e.g., 2 GB file) feeds a slow Writable (slow HTTP client), buffering chunks in RAM causes OOM crashes. **Backpressure** pauses the source whenever `writable.write()` returns **`false`** and resumes on the **`\'drain\'`** event, keeping memory flat (~64 KB). Always use **`stream/promises` `pipeline()`** instead of `.pipe()`, because `.pipe()` doesn’t forward errors or clean up open FDs automatically!',
+    followUp: 'Compare the 4 stream types: Readable, Writable, Duplex, Transform.',
+    pitfall: 'Reading gigabyte CSVs/uploads with `fs.readFile()` in API servers.'
+  },
+  {
+    id: 'iq-node-buffer-vs-string',
+    trackId: 'nodejs-apis',
+    difficulty: 'Fresher',
+    tags: ['Node.js', 'Memory'],
+    q: 'What is a Node.js `Buffer`, and why does it matter for binary uploads/crypto?',
+    hint: 'Raw bytes allocated outside the V8 JS heap.',
+    a: '`Buffer` (subclass of `Uint8Array`) stores **raw fixed-size binary data** allocated off the V8 JavaScript heap. It avoids costly UTF-8 string decoding when streaming images, PDFs, hashes, or TCP packets. Always use **`Buffer.alloc(size)`** (zero-filled!) instead of legacy unsafe `Buffer.allocUnsafe` unless immediately overwriting every byte (prevents leaking prior process memory!).',
+    followUp: 'What security risk did deprecated `new Buffer(num)` carry?',
+    pitfall: 'Slicing binary data as UTF-8 strings and corrupting multi-byte characters.'
+  },
+  {
+    id: 'iq-node-express-error-4args',
+    trackId: 'nodejs-apis',
+    difficulty: 'Fresher',
+    tags: ['Express', 'Middleware'],
+    q: 'Why MUST an Express error-handling middleware have **4 arguments** `(err, req, res, next)`, and what changed for `async` routes in Express 5?',
+    hint: '`fn.length === 4` detection; native rejected Promise forwarding.',
+    a: 'Express checks **`fn.length === 4`** at runtime to distinguish error handlers from regular `(req, res, next)` middleware—dropping `next` causes Express to skip the handler completely! In Express 4, rejected `async` handlers hung or crashed unless wrapped in `try/catch`; **Express 5 catches rejected Promises natively** and routes them to `next(err)`.',
+    followUp: 'Why must error middleware be registered AFTER all route definitions?',
+    pitfall: 'Sending `res.json(...)` after headers were already sent without checking `if (res.headersSent) return next(err);`.'
+  },
+  {
+    id: 'iq-node-middleware-onion',
+    trackId: 'nodejs-apis',
+    difficulty: 'Fresher',
+    tags: ['Express', 'Middleware'],
+    q: 'In what order do Express middlewares execute, and what happens if you forget `next()` or `res.send()`?',
+    hint: 'Strict registration order; hanging HTTP request until client timeout.',
+    a: 'Middleware runs top-to-bottom strictly in `app.use()` registration order. Each middleware either terminates the request (`res.json`/`res.end`) or passes control forward via **`next()`** (or `next(err)` to jump to error middleware). Calling neither **leaves the HTTP request hanging forever** until timeout!',
+    followUp: 'Why should `helmet()`, request logging, and rate limiting run *before* heavy body parsing?',
+    pitfall: 'Registering `express.json()` with no size limit (exposes API to huge payload RAM DoS).'
+  },
+  {
+    id: 'iq-node-input-validation-zod',
+    trackId: 'nodejs-apis',
+    difficulty: 'Fresher',
+    tags: ['Security', 'APIs'],
+    q: 'Why validate `req.body` with a schema library like Zod instead of passing it straight to your ORM?',
+    hint: 'Mass assignment (`role: "admin"`), runtime type guarantees, clean 422 errors.',
+    a: 'Passing raw `req.body` into `db.users.create(req.body)` enables **Mass Assignment** attacks (e.g., an attacker sends `{"role": "admin", "credits": 99999}`!). Schema validation (**Zod / Joi / Valibot**) strictly type-checks inputs, **strips unknown fields**, and returns structured `400`/`422` errors before touching business logic or SQL.',
+    followUp: 'Why isn’t TypeScript alone enough to validate HTTP request bodies?',
+    pitfall: 'Trusting TS interfaces at runtime—TypeScript types are completely erased during compilation!'
+  },
+  {
+    id: 'iq-node-graceful-shutdown-unref',
+    trackId: 'nodejs-apis',
+    difficulty: 'Mid-Level',
+    tags: ['Node.js', 'Production'],
+    q: 'How do you implement graceful shutdown in Node.js on `SIGTERM`, and why call `.unref()` on the force-exit timer?',
+    hint: '`server.close()` → close DB/Redis → fallback timer with `.unref()`.',
+    a: 'On `SIGTERM`, stop accepting new connections via **`server.close(cb)`**, wait for in-flight HTTP requests to finish, then close DB/Redis pools cleanly and exit `0`. Pair with a 10s fallback `setTimeout(() => process.exit(1), 10_000).unref()`—calling **`.unref()`** prevents that timer from keeping Node alive after everything finishes draining in 300 ms!',
+    followUp: 'What happens to open HTTP keep-alive sockets during `server.close()` in Node 18+?',
+    pitfall: 'Letting Node exit immediately on `SIGTERM` and dropping active payment/checkout requests.'
+  },
+  {
+    id: 'iq-node-http-safe-idempotent',
+    trackId: 'nodejs-apis',
+    difficulty: 'Fresher',
+    tags: ['REST', 'HTTP'],
+    q: 'Define **Safe** vs **Idempotent** HTTP methods and classify `GET`, `POST`, `PUT`, `PATCH`, and `DELETE`.',
+    hint: 'No state mutation vs N calls = same state as 1 call.',
+    a: '**Safe** means zero server-state mutation (`GET`, `HEAD`, `OPTIONS`). **Idempotent** means calling it once or 10 times leaves the exact same server state (`GET`, `PUT`, `DELETE`). **`POST`** is **neither safe nor idempotent** (retrying risks duplicate creations!). **`PATCH`** is not guaranteed idempotent (e.g., `increment_balance` mutates on every call).',
+    followUp: 'Is returning `404` on a second `DELETE /items/5` still considered idempotent?',
+    pitfall: 'Yes! Idempotency refers to **resulting server state**, not identical status codes.'
+  },
+  {
+    id: 'iq-node-idempotency-key',
+    trackId: 'nodejs-apis',
+    difficulty: 'Mid-Level',
+    tags: ['REST', 'Payments'],
+    q: 'How does an **`Idempotency-Key`** header prevent double-charges on `POST /payments` retries?',
+    hint: 'Client UUID + atomic DB UNIQUE key storing status/response.',
+    a: 'Clients attach a unique UUID per logical action (`Idempotency-Key: <uuid>`). The server stores `(user_id, key)` with a **UNIQUE constraint** (in Postgres/Redis) alongside the resulting response payload. On network timeout retries carrying the same key, the server **returns the saved original response** instead of charging the card twice! Reject concurrent in-flight duplicates with `409`.',
+    followUp: 'Why include `user_id` alongside the key and expire keys after ~24 hours?',
+    pitfall: 'Checking key existence in Redis without atomic `SET NX` / DB unique constraint (race condition!).'
+  },
+  {
+    id: 'iq-node-401-vs-403-409-422',
+    trackId: 'nodejs-apis',
+    difficulty: 'Fresher',
+    tags: ['REST', 'HTTP'],
+    q: 'Distinguish `401` vs `403`, and `400` vs `409` vs `422` in REST APIs.',
+    hint: 'AuthN vs AuthZ; syntax vs state conflict vs domain validation.',
+    a: '**`401 Unauthorized`**: missing/invalid credentials (*"Who are you?"* — really means unauthenticated). **`403 Forbidden`**: authenticated, lacking permission. **`400 Bad Request`**: malformed syntax/JSON. **`409 Conflict`**: conflicts with current server state (duplicate email, stale version). **`422 Unprocessable Entity`**: valid JSON failing semantic rules (`endDate < startDate`).',
+    followUp: 'When should a rate limiter return `429`, and which header helps clients back off?',
+    pitfall: 'Returning `200 OK` with `{ success: false, error: "..." }` (breaks HTTP clients, caches, and monitoring!).'
+  },
+  {
+    id: 'iq-node-etag-optimistic-lock',
+    trackId: 'nodejs-apis',
+    difficulty: 'Mid-Level',
+    tags: ['REST', 'Concurrency'],
+    q: 'How do `ETag` and `If-Match` enable both caching and optimistic concurrency control in REST?',
+    hint: '`304 Not Modified` on reads vs `412 Precondition Failed` on stale writes.',
+    a: 'Server attaches a version/hash `ETag: "v7"` on `GET`. For **caching**, clients resend `If-None-Match: "v7"` → unchanged returns **`304 Not Modified`** (0 body bytes!). For **optimistic locking**, clients send `PUT` with `If-Match: "v7"` → if another user already saved `"v8"`, server rejects with **`412 Precondition Failed`** instead of silently clobbering their edit.',
+    followUp: 'Compare Strong vs Weak (`W/"..."`) ETags.',
+    pitfall: 'Forgetting CORS `exposedHeaders: ["ETag"]` so browser JS can’t read the `ETag` header.'
+  },
+  {
+    id: 'iq-node-rest-versioning',
+    trackId: 'nodejs-apis',
+    difficulty: 'Fresher',
+    tags: ['REST', 'API Design'],
+    q: 'Compare URI, Header, and Query API versioning—and how do you evolve APIs without breaking clients?',
+    hint: 'Additive backward-compatible changes first; `/v1/` clarity for public APIs.',
+    a: '**URI (`/v1/orders`)** is easiest to read, route, and cache (industry default for public APIs). **Header (`Accept` / `X-API-Version`)** keeps URLs clean but complicates browser/CDN caching. Best practice: prefer **backward-compatible additive changes** (add optional fields, never remove/rename/retype existing fields), publish deprecation headers (`Sunset`), and only bump versions for breaking changes.',
+    followUp: 'What is the Expand-and-Contract pattern for changing an API field safely?',
+    pitfall: 'Changing an integer ID field to a string or removing a field overnight.'
+  },
+  {
+    id: 'iq-node-rest-vs-graphql-trpc-grpc',
+    trackId: 'nodejs-apis',
+    difficulty: 'Mid-Level',
+    tags: ['APIs', 'Architecture'],
+    q: 'When should you choose **REST**, **GraphQL**, **tRPC**, or **gRPC**?',
+    hint: 'Public/CDN CRUD vs flexible UI graphs vs TS monorepo vs internal microservices.',
+    a: '**REST:** Public APIs, CRUD, CDN-friendly HTTP caching. **GraphQL:** Complex multi-client UIs needing exact nested fields in 1 round-trip. **tRPC:** Full-stack **TypeScript monorepos** (Next.js + Node) with zero codegen and end-to-end type safety. **gRPC:** High-throughput **internal service-to-service** calls using binary Protobuf & HTTP/2 streaming.',
+    followUp: 'Why isn’t gRPC used directly by standard web browsers without a proxy?',
+    pitfall: 'Picking GraphQL for a simple 5-endpoint CRUD service and taking on caching + N+1 complexity unnecessarily.'
+  },
+  {
+    id: 'iq-node-graphql-n-plus-one',
+    trackId: 'nodejs-apis',
+    difficulty: 'Mid-Level',
+    tags: ['GraphQL', 'Performance'],
+    q: 'Explain the GraphQL **N+1 problem** and exactly how **`DataLoader`** solves it.',
+    hint: 'Batch all `.load(id)` calls in one event-loop tick; return ordered results.',
+    a: 'Fetching 50 orders + each order’s `customer { name }` triggers **1** query for orders + **50** individual `SELECT * FROM users WHERE id=?` calls = **51 queries**. **`DataLoader`** collects all `.load(id)` calls within a single event-loop tick, deduplicates IDs, and fires **ONE batched query** (`WHERE id = ANY($1)`). Crucially, the batch function **MUST return an array of identical length and exact order as the input keys**!',
+    followUp: 'Why must `DataLoader` ALWAYS be instantiated per HTTP request?',
+    pitfall: 'Sharing a global `DataLoader` singleton—leaks private records and serves stale cached data across users!'
+  },
+  {
+    id: 'iq-node-graphql-security-caching',
+    trackId: 'nodejs-apis',
+    difficulty: 'Senior',
+    tags: ['GraphQL', 'Security'],
+    q: 'How do you protect a public GraphQL server against deep nested query DoS, and why is CDN caching harder?',
+    hint: 'Depth/complexity limits, persisted queries, `POST` vs `GET` URLs.',
+    a: 'Defend with **max query depth**, **query cost/complexity budgets**, rate limiting by complexity (not just request count!), **persisted queries** (allowlisting approved queries in prod), and disabling introspection if private. CDN caching is harder because GraphQL sends `POST /graphql`—solve with **APQ (Automatic Persisted Queries over `GET`)**, response caching plugins, or normalized client caches (Apollo/Relay).',
+    followUp: 'Why can HTTP `5xx` error-rate dashboards completely miss GraphQL failures?',
+    pitfall: 'GraphQL often returns **`200 OK`** with `{ errors: [...] }` inside the JSON body!'
+  },
+  {
+    id: 'iq-node-worker-vs-cluster-vs-child',
+    trackId: 'nodejs-apis',
+    difficulty: 'Mid-Level',
+    tags: ['Node.js', 'Scaling'],
+    q: 'Compare **`worker_threads`**, **`cluster`**, and **`child_process`** in Node.js.',
+    hint: 'One process / V8 isolates vs multi-process HTTP port share vs external binaries.',
+    a: '**`worker_threads`:** Separate V8 isolates in *one* process, lightweight messaging & `SharedArrayBuffer` — best for **CPU-bound JS** (crypto, image/PDF, parsing). **`cluster`:** Forks multiple Node OS processes sharing one port to use all CPU cores (often replaced by Kubernetes pods in prod). **`child_process` (`spawn`)**: Runs **non-JS binaries** (`ffmpeg`, `python3`, `git`) safely.',
+    followUp: 'Should you put `await fetch(...)` or DB queries inside `worker_threads`?',
+    pitfall: 'Using `worker_threads` for I/O-bound calls (adds overhead with zero benefit over async Event Loop!).'
+  },
+  {
+    id: 'iq-node-event-loop-lag-redos',
+    trackId: 'nodejs-apis',
+    difficulty: 'Senior',
+    tags: ['Node.js', 'Performance'],
+    q: 'How do you detect Event Loop lag in production, and what is a **ReDoS** attack?',
+    hint: '`monitorEventLoopDelay()` (`perf_hooks`); catastrophic regex backtracking.',
+    a: 'Track p99 lag via **`monitorEventLoopDelay()`** from `node:perf_hooks`—spikes above ~50 ms mean synchronous JS or heavy GC pauses are freezing all users! **ReDoS (Regular Expression Denial of Service)** uses crafted input against evil backtracking regexes like `/^(a+)+$/`, hanging the single Event Loop thread at **100% CPU**. Fix with linear-time engines (`re2`), safe non-nested regexes, and input length caps.',
+    followUp: 'Why does `JSON.parse()` on a 50 MB string also spike Event Loop lag?',
+    pitfall: 'Blindly trusting user-supplied regex patterns or unvalidated megabyte payloads.'
+  },
+  {
+    id: 'iq-node-memory-leaks',
+    trackId: 'nodejs-apis',
+    difficulty: 'Senior',
+    tags: ['Node.js', 'Debugging'],
+    q: 'Name 4 common causes of Node.js memory leaks and how you diagnose them.',
+    hint: 'Unbounded cache, EventEmitter listeners, closures, timers; heap snapshots.',
+    a: 'Top 4: **(1)** unbounded in-memory `Map`/`{}` caches (no LRU/TTL), **(2)** EventEmitter listeners never removed (`MaxListenersExceededWarning`), **(3)** closures trapping huge Buffers/request objects, **(4)** uncleared `setInterval` timers. Diagnose by taking **two V8 Heap Snapshots** (`--inspect` or `v8.writeHeapSnapshot()`) before and after load and inspecting growing **Retained Size** objects in Chrome DevTools Comparison view.',
+    followUp: 'Why does RSS sometimes stay high even after GC frees JS heap objects?',
+    pitfall: 'Fixing memory leaks solely by bumping `--max-old-space-size` instead of inspecting retained objects.'
+  },
+  {
+    id: 'iq-node-async-local-storage',
+    trackId: 'nodejs-apis',
+    difficulty: 'Mid-Level',
+    tags: ['Node.js', 'Observability'],
+    q: 'How does `AsyncLocalStorage` simplify request tracing & logging across `await` calls?',
+    hint: 'Node’s implicit async context propagation (`node:async_hooks`).',
+    a: '**`AsyncLocalStorage`** attaches a request-scoped store (e.g., `traceId`, `userId`, `tenantId`) at the entry middleware and makes it accessible anywhere downstream across `await`/Promises/timers—**without prop-drilling `req` into every service/repository helper**! Powers Pino child loggers and OpenTelemetry trace propagation automatically.',
+    followUp: 'Name one edge case where async context can be dropped in Node.',
+    pitfall: 'Using a single module-level global variable `let currentUser` (catastrophic cross-user race condition under concurrent requests!).'
+  },
+  {
+    id: 'iq-node-pino-vs-console',
+    trackId: 'nodejs-apis',
+    difficulty: 'Fresher',
+    tags: ['Observability', 'Node.js'],
+    q: 'Why do high-traffic Node.js APIs use **Pino** instead of `console.log`?',
+    hint: 'Structured JSON, low CPU overhead, automatic secret redaction.',
+    a: '`console.log` outputs unstructured strings and can add synchronous overhead under heavy stdout pressure. **Pino** emits **structured JSON** logs (fast serialization, minimal allocations) with log levels, `trace_id`, latency, and built-in **redaction** (`redact: [\'req.headers.authorization\', \'body.password\']`) so secrets never leak to Datadog/CloudWatch.',
+    followUp: 'Why shouldn’t you log full `req.body` unconditionally in production?',
+    pitfall: 'Accidentally logging bearer tokens, passwords, or PII in error handlers.'
+  },
+  {
+    id: 'iq-node-esm-vs-cjs',
+    trackId: 'nodejs-apis',
+    difficulty: 'Fresher',
+    tags: ['Node.js', 'Modules'],
+    q: 'Contrast CommonJS (`require`) vs ES Modules (`import`/`export`) in Node.js.',
+    hint: 'Sync dynamic runtime load vs async static graph + top-level `await`.',
+    a: '**CommonJS (`require`)** loads modules **synchronously at runtime**, exports value copies, works inside `if` blocks, and lacks tree-shaking. **ESM (`import`)** parses **statically and asynchronously**, exports **live bindings**, enables **tree-shaking**, and supports **top-level `await`**. Node 22 even supports `require(esm)` for smoother interoperability!',
+    followUp: 'What are `import.meta.url` / `import.meta.dirname` replacements for `__dirname` in ESM?',
+    pitfall: 'Mixing `__dirname` inside `"type": "module"` files without `import.meta.dirname`.'
+  },
+  {
+    id: 'iq-node-cors-preflight',
+    trackId: 'nodejs-apis',
+    difficulty: 'Fresher',
+    tags: ['Security', 'HTTP'],
+    q: 'What triggers a CORS **preflight (`OPTIONS`)** request, and why is `*` forbidden with credentials?',
+    hint: 'Non-simple headers/methods (`Authorization`, `Content-Type: application/json`, `PUT`).',
+    a: 'Browsers send an automatic **`OPTIONS` preflight** for cross-origin requests with non-simple methods (`PUT`, `PATCH`, `DELETE`) or headers (`Authorization`, `Content-Type: application/json`). Server must respond with `Access-Control-Allow-Origin`, `-Methods`, `-Headers`. Using wildcard **`*`** together with **`Access-Control-Allow-Credentials: true`** is blocked by browsers—echo back an **explicit allowlisted origin** instead!',
+    followUp: 'Does CORS stop `curl` or a malicious backend script from calling your API?',
+    pitfall: 'Thinking CORS is an authentication mechanism (it is strictly a browser same-origin policy!).'
+  },
+  {
+    id: 'iq-node-webhook-security',
+    trackId: 'nodejs-apis',
+    difficulty: 'Mid-Level',
+    tags: ['APIs', 'Security'],
+    q: 'How do you implement and consume **webhooks** reliably and securely?',
+    hint: 'HMAC signature on raw body, timestamp anti-replay, fast `200`, async queue, idempotent.',
+    a: '1) **Verify HMAC-SHA256 signature** against the **raw unparsed request body** using **`crypto.timingSafeEqual`** (stops spoofing & timing attacks!). 2) Reject stale timestamps (> 5 min) against replay attacks. 3) Return **`200 OK` fast** and enqueue processing asynchronously (don’t block webhook senders!). 4) Deduplicate by `event_id` because providers guarantee **at-least-once** delivery.',
+    followUp: 'Why does calling `express.json()` *before* webhook HMAC verification often break signatures?',
+    pitfall: 'Re-serializing `JSON.stringify(req.body)` changes whitespace/key order so HMAC verification fails!'
+  },
+  {
+    id: 'iq-node-unhandled-rejection',
+    trackId: 'nodejs-apis',
+    difficulty: 'Fresher',
+    tags: ['Node.js', 'Reliability'],
+    q: 'What should a Node.js server do on `uncaughtException` or `unhandledRejection`?',
+    hint: 'Fail fast, log fatally, let orchestrator restart cleanly.',
+    a: 'Since Node 15+, unhandled Promise rejections crash the process by default. On `uncaughtException` / `unhandledRejection`, **log the error fatally, flush telemetry/metrics, close the server best-effort with a short timeout, and `process.exit(1)`** so Kubernetes/PM2 restarts a healthy fresh instance. Never swallow them and keep running with corrupted memory/state!',
+    followUp: 'What’s the difference between programmer bugs and operational errors?',
+    pitfall: 'Adding an empty `process.on(\'uncaughtException\', () => {})` handler—silently corrupts live state!'
+  },
+  {
+    id: 'iq-node-rate-limiting-headers',
+    trackId: 'nodejs-apis',
+    difficulty: 'Mid-Level',
+    tags: ['REST', 'Scaling'],
+    q: 'How do you rate-limit a multi-instance Express API consistently across 10 pods?',
+    hint: 'Shared Redis Lua Token Bucket / Sliding Window + `429` + `Retry-After`.',
+    a: 'In-memory Express limiters reset on deploy and allow `10×` the limit across 10 pods! Use a **shared Redis store** executing Token Bucket or Sliding Window Counter inside an **atomic Lua script** (or `ioredis` + `rate-limiter-flexible`). Key by authenticated `user_id` / API key (fall back to IP), return **`429 Too Many Requests`**, and set `Retry-After` + `RateLimit-*` headers.',
+    followUp: 'Why must you set `app.set(\'trust proxy\', 1)` behind Nginx/ALB/Cloudflare?',
+    pitfall: 'Forgetting `trust proxy` so `req.ip` is the load balancer’s IP—one abusive user blocks ALL users!'
+  },
+  {
+    id: 'iq-node-node22-builtin',
+    trackId: 'nodejs-apis',
+    difficulty: 'Fresher',
+    tags: ['Node.js', 'Modern'],
+    q: 'Name 4 built-in features in modern Node.js 22 LTS that replaced popular npm packages.',
+    hint: '`node:test`, `--watch`, `--env-file`, `fetch`, `WebSocket`, `node:sqlite`.',
+    a: 'Modern Node 22 includes: **(1)** built-in **`fetch`** & **`WebSocket`** client, **(2)** **`node:test`** runner + `node:assert`, **(3)** **`node --watch`** (replaces nodemon in many apps), **(4)** **`node --env-file=.env`** (replaces dotenv), plus **`crypto.randomUUID()`** and native TypeScript stripping (`--experimental-strip-types` / Node 23.6+ default).',
+    followUp: 'Why does reducing unnecessary dependencies also improve supply-chain security?',
+    pitfall: 'Installing heavy npm packages for one-line helpers already built into Node 22 LTS.'
   }
 ];

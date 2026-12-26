@@ -1,0 +1,62 @@
+---
+title: "Node.js Internals: Event Loop, libuv Phases, Streams & Backpressure"
+shortTitle: "Event Loop, libuv & Streams"
+summary: "Trace all 6 libuv Event Loop phases, microtask priority, the libuv thread pool, worker threads, and how Node.js Streams handle gigabytes with backpressure."
+version: "Node.js 22 LTS"
+level: "Mid → Senior"
+updated: "Dec 2026"
+order: 1
+tags: ["nodejs", "event-loop", "libuv", "streams", "backpressure"]
+---
+
+Node.js runs your JavaScript on a **single main thread** yet handles tens of thousands of concurrent sockets. Interviews test whether you truly know **how libuv delegates I/O, why blocking JS starves everyone, and how Streams prevent OOM crashes**.
+
+## The 6 Phases of the Node.js (libuv) Event Loop
+
+1. **Timers:** Executes expired `setTimeout()` and `setInterval()` callbacks.
+2. **Pending Callbacks:** Deferred system/TCP errors (e.g., `ECONNREFUSED`).
+3. **Idle / Prepare:** Internal libuv housekeeping.
+4. **Poll:** Waits for & executes I/O callbacks (sockets, HTTP, completed `fs` callbacks).
+5. **Check:** Executes `setImmediate()` callbacks.
+6. **Close Callbacks:** Executes `socket.on('close', ...)` cleanup handlers.
+
+*Microtask priority:* Between **every phase** (and after every callback in Node 11+), Node drains **`process.nextTick()` queue FIRST**, then **Promise microtasks (`Promise.then` / `queueMicrotask`)**! Recursive `process.nextTick()` calls can **starve I/O permanently**!
+
+### Classic Interview Output Question
+Inside an `fs.readFile` callback (Poll phase), **`setImmediate` ALWAYS fires before `setTimeout(fn, 0)`** because Poll moves directly into **Check** before looping back to **Timers**. At the top-level main module, the order is non-deterministic.
+
+## What Uses the libuv Thread Pool (`UV_THREADPOOL_SIZE`, default `4`)?
+
+- **Does NOT use thread pool:** Network TCP/HTTP sockets (handled directly by OS **epoll / kqueue / IOCP**!).
+- **DOES use thread pool:** **`fs.*` file I/O**, **`crypto.pbkdf2` / `scrypt`**, **`zlib` compression**, and **`dns.lookup()`** (note: `dns.resolve*()` uses the network directly!).
+
+## Streams, Buffers & Backpressure
+
+Reading a 2 GB CSV with `fs.readFile()` loads all 2 GB into V8 RAM and crashes (`ERR_STRING_TOO_LONG` / OOM). Use **Streams** + **`pipeline()`** from `node:stream/promises`:
+
+```js
+import { createReadStream, createWriteStream } from 'node:fs';
+import { createGzip } from 'node:zlib';
+import { pipeline } from 'node:stream/promises';
+
+await pipeline(
+  createReadStream('huge.log'),
+  createGzip(),
+  createWriteStream('huge.log.gz')
+);
+```
+
+- **Backpressure:** When the disk/socket destination writes slower than the source reads, `.write()` returns `false`. Streams automatically pause the producer until the consumer emits `'drain'`, keeping RAM flat (~64 KB chunks).
+- **Prefer `pipeline()` over `.pipe()`:** `.pipe()` leaks file descriptors and leaves zombie streams on error unless you manually attach `'error'` listeners to every stage!
+
+<Checkpoint
+  question="Inside an `fs.readFile()` callback, which runs first: `setTimeout(() => console.log('T'), 0)` or `setImmediate(() => console.log('I'))`?"
+  options={[
+    "setTimeout always runs first",
+    "setImmediate always runs first because the Poll phase transitions directly to the Check phase",
+    "Both run on separate V8 main threads",
+    "Promise.resolve() stops both forever"
+  ]}
+  answer={1}
+  explanation="Inside an I/O cycle (Poll phase), Node always advances to Check (`setImmediate`) before circling back to Timers (`setTimeout`)."
+/>

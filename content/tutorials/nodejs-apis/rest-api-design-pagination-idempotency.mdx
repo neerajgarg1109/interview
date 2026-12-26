@@ -1,0 +1,57 @@
+---
+title: "REST API Design: Status Codes, Idempotency, Pagination & ETags"
+shortTitle: "REST Design & Idempotency"
+summary: "Design clean, resilient REST APIs: HTTP method safety & idempotency, 401 vs 403 & 409 vs 422, cursor pagination, Idempotency-Key for payments, ETags, and versioning."
+version: "RFC 9110 / 2026"
+level: "Beginner → Senior"
+updated: "Dec 2026"
+order: 3
+tags: ["rest", "api-design", "http", "idempotency", "pagination"]
+---
+
+Clean REST API design is one of the highest-frequency backend interview topics across startups and FAANG alike.
+
+## HTTP Method Safety & Idempotency
+
+- **Safe** = does not mutate server state (`GET`, `HEAD`, `OPTIONS`).
+- **Idempotent** = calling it `1` time or `10` times produces the **same server state**.
+
+| Method | Safe? | Idempotent? | Typical Use |
+| --- | :---: | :---: | --- |
+| `GET` | Yes | Yes | Read resource(s) |
+| `POST` | No | **No** *(retry risks duplicates!)* | Create resource / trigger payment |
+| `PUT` | No | Yes | Full replacement of resource at known URI |
+| `PATCH` | No | Not guaranteed | Partial update (e.g., `increment` isn't idempotent!) |
+| `DELETE` | No | Yes | Delete resource (state after 1st or 2nd call: deleted) |
+
+### Fixing Double-Charges on Retries: `Idempotency-Key`
+If a mobile client sends `POST /payments` and loses cellular signal before receiving `200 OK`, retrying blindly charges the card twice!
+- Client sends a unique UUID header: `Idempotency-Key: 9f4c...`
+- Server stores `(user_id, key) → status + response_body` in Redis/PostgreSQL (UNIQUE constraint!).
+- Replays return the cached original response without re-running the charge!
+
+## Status Codes Interviewers Love Testing
+
+- **`401 Unauthorized`** vs **`403 Forbidden`**: `401` = **not authenticated** (missing/expired token — *"Who are you?"*). `403` = **authenticated but lacking permission** (*"I know you, you can't delete this org!"*).
+- **`409 Conflict`** vs **`422 Unprocessable Entity`**: `409` = state conflict (duplicate email, stale ETag version mismatch). `422` = syntactically valid JSON that fails semantic validation (`endDate < startDate`).
+- **`400 Bad Request`**: Malformed JSON / wrong field types.
+- **`429 Too Many Requests`**: Rate limited — always return `Retry-After` header!
+- **`202 Accepted`**: Accepted for async background processing (return job ID/status URL).
+
+## Caching, Concurrency (`ETag`) & Versioning
+
+- **Optimistic Locking via `ETag` + `If-Match`:** Client reads `ETag: "v7"`, then sends `PUT /docs/42` with `If-Match: "v7"`. If another user already saved `v8`, server returns **`412 Precondition Failed`** instead of silently overwriting!
+- **Pagination:** Prefer **cursor/keyset pagination** (`?limit=20&cursor=...`) over `page=5000` (`OFFSET`) on large live feeds.
+- **Versioning:** URI versioning (`/v1/orders`) is clearest for public APIs; keep changes **additive** (never rename/remove fields or change field types in place!).
+
+<Checkpoint
+  question="A logged-in standard user tries to call `DELETE /admin/users/42`. Which HTTP status code is semantically accurate?"
+  options={[
+    "401 Unauthorized",
+    "403 Forbidden",
+    "404 Not Found (always for every error)",
+    "502 Bad Gateway"
+  ]}
+  answer={1}
+  explanation="The user IS authenticated, so 401 is wrong. They lack permission to perform the action, which maps to 403 Forbidden (some APIs optionally return 404 only to avoid leaking resource existence)."
+/>

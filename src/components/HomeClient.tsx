@@ -76,7 +76,7 @@ export function HomeClient({ lessons }: { lessons: LessonSummary[] }) {
             CS fundamentals, cloud, AI/LLM &amp; system design—authored cleanly in MDX.
           </h1>
           <p className="hero-lead">
-            Zero-clutter interview prep across B.Tech/MCA core subjects (DBMS, OS, CN, Compiler Design, DAA), PostgreSQL 17, Spring Boot 3.4, React 19 &amp; Next.js 16, System Design, DevOps/K8s, AWS Cloud, AI/LLM &amp; RAG, Data Science &amp; ML, Git &amp; Linux, Java 21, Python 3.13, Go 1.24, C/C++23, and JS/TS—with interactive visualizers, flashcards, and timed quizzes.
+            Zero-clutter interview prep across B.Tech/MCA core subjects (DBMS, OS, CN, Compiler Design, DAA), PostgreSQL 17, Spring Boot 3.4, Node.js &amp; APIs, React 19 &amp; Next.js 16, System Design, DevOps/K8s, AWS Cloud, AI/LLM &amp; RAG, Data Science &amp; ML, Git &amp; Linux, Java 21, Python 3.13, Go 1.24, C/C++23, and JS/TS—with interactive visualizers, flashcards, and timed quizzes.
           </p>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.65rem' }}>
             <button

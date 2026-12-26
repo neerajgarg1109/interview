@@ -1,0 +1,69 @@
+---
+title: "GraphQL Deep Dive: REST vs GraphQL vs tRPC, N+1 & DataLoader"
+shortTitle: "GraphQL & DataLoader"
+summary: "Compare REST, GraphQL, and tRPC; crush the GraphQL N+1 resolver problem using DataLoader batching & caching; and protect endpoints with query depth & complexity limits."
+version: "2026 Ed."
+level: "Mid → Senior"
+updated: "Dec 2026"
+order: 4
+tags: ["graphql", "dataloader", "rest", "trpc", "api-design"]
+---
+
+## REST vs GraphQL vs tRPC vs gRPC
+
+| API Style | Best For | Key Strength | Main Trade-off |
+| --- | --- | --- | --- |
+| **REST** | Public APIs, CRUD, CDN-heavy reads | Native HTTP caching, tooling, simplicity | Over-fetching / under-fetching across nested screens |
+| **GraphQL** | Complex multi-client UIs (web/iOS/Android) | Exact field selection in **1 round-trip**, typed schema | Harder HTTP caching, N+1 queries, DoS via deep queries |
+| **tRPC** | TypeScript monorepos (Next.js + Node) | **Zero-codegen** end-to-end TS type safety | Requires TS client & server in same workspace |
+| **gRPC** | Internal microservice-to-microservice | Binary **Protobuf**, HTTP/2 streaming, ultra-fast | Not directly browser-native without gRPC-Web |
+
+## The GraphQL N+1 Problem (And `DataLoader`)
+
+Consider this query fetching 50 orders and each order's customer:
+
+```graphql
+query {
+  orders(limit: 50) {
+    id
+    customer { name }
+  }
+}
+```
+
+A naive `Order.customer` field resolver executes **1 query** for the 50 orders + **50 separate queries** (`SELECT * FROM users WHERE id = ?`) = **51 SQL round-trips!**
+
+### Fix: Request-Scoped `DataLoader`
+`DataLoader` collects all `.load(id)` calls triggered during a **single event-loop tick**, deduplicates IDs, and dispatches **ONE batched SQL query**:
+
+```js
+// MUST create a fresh DataLoader PER REQUEST (never globally — leaks user data/stale cache!)
+const createUserLoader = () =>
+  new DataLoader(async (ids) => {
+    const rows = await db.query('SELECT * FROM users WHERE id = ANY($1)', [ids]);
+    const map = new Map(rows.map((u) => [u.id, u]));
+    // Output array MUST match exact length and order of `ids`!
+    return ids.map((id) => map.get(id) ?? null);
+  });
+```
+
+Result: **51 queries collapse into 2 queries** (`SELECT orders` + `SELECT users WHERE id = ANY(...)`).
+
+## Securing & Caching GraphQL in Production
+
+1. **Query Depth & Complexity Limits:** Without limits, an attacker sends `{ user { friends { friends { friends { ... } } } } }` and melts your DB! Enforce `maxDepth`, cost budgets, and **Persisted Queries** in production.
+2. **Disable Introspection** in public production if you don't expose a public API catalog.
+3. **Always return `200 OK` trap:** GraphQL wraps resolver errors inside `{ data, errors }` even with HTTP `200`—monitor `errors.length` rates, not just HTTP `5xx` metrics!
+4. **Caching:** Because GraphQL usually sends `POST /graphql`, standard CDN URL caching doesn't work automatically—use **APQ (Automatic Persisted Queries over `GET`)**, response caching plugins, or normalized client caches (Apollo/Relay).
+
+<Checkpoint
+  question="Why must a `DataLoader` instance ALWAYS be created per HTTP request instead of shared as a module-level global singleton?"
+  options={[
+    "Node.js garbage collects global objects every 100ms",
+    "DataLoader memoizes loaded records in memory indefinitely — a global loader serves stale data AND leaks private records across different users/tenants",
+    "DataLoader only supports 10 total calls",
+    "Global loaders disable async/await"
+  ]}
+  answer={1}
+  explanation="Always instantiate DataLoaders inside the GraphQL `context` factory per request so batching and memoization stay scoped to a single request and user."
+/>

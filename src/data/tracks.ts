@@ -159,6 +159,16 @@ export const TRACKS: Track[] = [
     summary: 'Bayes & A/B testing (SRM/peeking), data leakage & CV splits, Lasso/Ridge & bias-variance, Random Forest vs XGBoost, clustering/PCA, PR-AUC, LayerNorm & MLOps drift.'
   },
   {
+    id: 'nodejs-apis',
+    name: 'Node.js, Express & APIs',
+    shortName: 'Node.js / APIs',
+    category: 'Backend & Frameworks',
+    version: 'Node 22 / Express 5',
+    level: 'Beginner → Senior',
+    accentColor: 'var(--chart-1)',
+    summary: 'libuv Event Loop & Streams/backpressure, Express 5 middleware & Zod validation, REST idempotency/ETags, GraphQL N+1 & DataLoader, worker_threads, Pino & webhooks.'
+  },
+  {
     id: 'java',
     name: 'Java 21 LTS',
     shortName: 'Java 21',
