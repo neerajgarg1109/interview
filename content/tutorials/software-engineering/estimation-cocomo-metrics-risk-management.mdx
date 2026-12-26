@@ -1,0 +1,78 @@
+---
+title: "Estimation, COCOMO, Cyclomatic Complexity, Risk & DORA"
+shortTitle: "COCOMO, Metrics & DORA"
+summary: "Compute Effort & Dev Time with Basic COCOMO, Cyclomatic Complexity V(G), Function Points, Risk Exposure (RMMM), and modern DORA 4 delivery metrics."
+version: "2026 Ed."
+level: "Fresher → Senior"
+updated: "Dec 2026"
+order: 4
+tags: ["software-engineering", "cocomo", "cyclomatic-complexity", "function-points", "risk", "dora"]
+---
+
+Software metrics turn gut-feel schedules into measurable engineering signals — covering **classic university numericals (COCOMO, Cyclomatic Complexity, FP)** alongside **modern SRE/DevOps DORA metrics**.
+
+## 1. Basic COCOMO-I (Boehm)
+
+Given **`KLOC`** (thousands of delivered lines of code):
+
+```text
+Effort (Person-Months) E = a × (KLOC)^b
+Dev Time (Months)      D = c × (E)^d
+Average Team Size      P = E / D
+```
+
+| Project Mode | Characteristics | `a` | `b` | `c` | `d` |
+| --- | --- | --- | --- | --- | --- |
+| **Organic** | Small team, familiar domain, simple apps (`2–50 KLOC`) | `2.4` | `1.05` | `2.5` | `0.38` |
+| **Semi-Detached** | Mixed experience, medium complexity (`50–300 KLOC`) | `3.0` | `1.12` | `2.5` | `0.35` |
+| **Embedded** | Tight HW/safety/real-time constraints (`avionics, nuclear`) | `3.6` | `1.20` | `2.5` | `0.32` |
+
+```text
+Worked Example — Organic project of 100 KLOC (approx illustration):
+  E = 2.4 × (100)^1.05 ≈ 2.4 × 125.9 ≈ 302 Person-Months
+  D = 2.5 × (302)^0.38 ≈ 2.5 × 8.76  ≈ 21.9 Months
+  P = 302 / 21.9       ≈ 14 Developers
+```
+
+- **Why not LOC alone?** LOC penalizes concise high-level languages (Python vs Java/C), ignores quality, and is unknown early in the project!
+- **Function Points (FP)** fix that by estimating from **requirements** (5 counts: External Inputs `EI`, Outputs `EO`, Inquiries `EQ`, Internal Logical Files `ILF`, External Interface Files `EIF`) × Complexity Adjustment Factor `CAF = 0.65 + 0.01 × ΣF_i`.
+- **COCOMO-II** updates this with Object/Application Points, Reuse, and 17 Cost Drivers.
+
+## 2. Cyclomatic Complexity `V(G)` (McCabe)
+
+Measures the **number of linearly independent paths** through a Control Flow Graph (CFG) — equals the **minimum branch-coverage test cases** needed:
+
+```text
+1. Graph formula:       V(G) = E − N + 2P      (E=edges, N=nodes, P=connected components; usually P=1)
+2. Decision shortcut:   V(G) = (Decision points) + 1
+3. Planar regions:      V(G) = Number of enclosed regions + 1
+```
+
+*Quick trick:* Count every `if`, `else if`, `for`, `while`, `case`, `&&`, `||` branch predicate and add **`1`**.
+- `V(G) ≤ 10`: simple, low-risk, easy to test.
+- `V(G) = 11–20`: moderate risk; consider splitting.
+- `V(G) > 20`: high-risk "spaghetti" function — refactor immediately!
+
+## 3. Risk Management & RMMM Plan
+
+**RMMM** = **R**isk **M**itigation (proactive steps to reduce probability), **M**onitoring (tracking risk triggers), and **M**anagement (contingency Plan B if it fires).
+
+```text
+Risk Exposure (RE) = Probability (P) × Cost / Impact (C)
+```
+*Example:* `30%` chance a vendor API slips by 4 weeks costing `₹10L` → `RE = 0.30 × ₹10L = ₹3L`. Prioritize risks by highest `RE`!
+
+*(**Brooks' Law:** "Adding manpower to a late software project makes it later" — due to onboarding ramp-up and communication channels growing as **`n(n − 1) / 2`**!)*
+
+## 4. Modern Delivery Metrics: DORA 4 Keys
+
+| Metric | Category | What It Measures | Elite Benchmark |
+| --- | --- | --- | --- |
+| **Deployment Frequency (DF)** | Throughput | How often code ships to prod | On-demand (multiple/day) |
+| **Lead Time for Changes (LT)** | Throughput | Commit → running in prod | `< 1 hour` to `< 1 day` |
+| **Change Failure Rate (CFR)** | Stability | `%` of deploys causing incident/rollback | `0–5%` |
+| **Failed Deployment Recovery Time (MTTR)** | Stability | Incident start → restored | `< 1 hour` |
+
+<Callout type="tip" title="Speed & Stability Move Together">
+DORA research proves high-performing teams do **NOT** trade stability for speed: smaller, automated deployments **lower** Change Failure Rate *and* dramatically speed up Lead Time and Recovery!
+</Callout>

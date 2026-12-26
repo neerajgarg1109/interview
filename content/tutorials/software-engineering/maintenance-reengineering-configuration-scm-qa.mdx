@@ -1,0 +1,82 @@
+---
+title: "Maintenance, V&V, SCM, CMMI & ISO 25010 Quality"
+shortTitle: "Maintenance, SCM & CMMI"
+summary: "Master the 4 software maintenance types, Refactoring vs Re-engineering, Verification vs Validation, SCM baselines & SemVer, CMMI Levels 1–5, and ISO 25010."
+version: "2026 Ed."
+level: "Fresher → Mid"
+updated: "Dec 2026"
+order: 5
+tags: ["software-engineering", "maintenance", "scm", "cmmi", "iso-25010", "verification-validation"]
+---
+
+Software spends **60–80% of its total lifetime cost after launch**. Understanding maintenance, change control, and process maturity is essential for both exams and engineering leadership interviews.
+
+## 1. The 4 Types of Software Maintenance
+
+| Type | Purpose | Typical Cost Share (Lientz–Swanson) | Example |
+| --- | --- | --- | --- |
+| **Corrective** | Fix bugs reported in production | `~21%` | Patching a null-pointer crash in checkout |
+| **Adaptive** | Keep running in a **new environment** | `~25%` | Migrating Java 17 → 21, PostgreSQL 14 → 17, or new GDPR law |
+| **Perfective** | Add new features / improve UX & perf | **`~50%` (Largest!)** | Faster search, new dashboard export |
+| **Preventive** | Refactor/clean up to **prevent future bugs** | `~4%` | Breaking up a 2,000-line God class, upgrading vulnerable deps |
+
+### Reverse Engineering vs Re-engineering vs Refactoring
+- **Reverse Engineering:** Code → extract design/specs (no code change; *understanding* legacy software).
+- **Forward Engineering:** High-level spec/design → build new code.
+- **Re-engineering:** `Reverse Engineering + Restructure + Forward Engineering` (modernize legacy system while keeping business behavior).
+- **Refactoring:** Improve **internal structure** (readability, modularity) **without changing external behavior** (protected by tests).
+
+## 2. Verification vs Validation (V&V) & Reviews
+
+- **Verification:** *"Are we building the product **right**?"* — static checks against specs/standards (**no code execution needed**: reviews, walkthroughs, inspections, static analysis).
+- **Validation:** *"Are we building the **right** product?"* — dynamic checks against real user needs (**executing software**: functional, system, UAT tests).
+
+### 3 Peer-Review Formalities (Least → Most Formal)
+1. **Walkthrough:** informal; **author** leads the team through code/doc to gather feedback.
+2. **Technical Review:** peer engineers evaluate alternatives & spec compliance; manager rarely attends.
+3. **Inspection (Fagan):** **most formal**; trained moderator, checklist, defined roles (reader, scribe, inspectors), logged defect metrics!
+
+## 3. Software Configuration Management (SCM)
+
+SCM controls change across code, configs, docs, and infra:
+
+- **Baseline:** an approved, tagged, read-only snapshot (e.g., `v2.4.0` release) — changes require a **Change Control Board (CCB)** or PR review.
+- **Configuration Audit:**
+  - *Physical:* are all required files/artifacts present?
+  - *Functional:* does the build actually meet the SRS/tests?
+- **Semantic Versioning (`MAJOR.MINOR.PATCH`):**
+  - `MAJOR`: **breaking** API changes (`2.0.0`)
+  - `MINOR`: backwards-compatible **features** (`1.5.0`)
+  - `PATCH`: backwards-compatible **bug fixes** (`1.4.3`)
+- **Reproducible builds:** commit lockfiles (`package-lock.json`, `go.sum`, pinned Docker digests) + GitOps manifests.
+
+## 4. CMMI Maturity Levels (1 → 5)
+
+| Level | Name | Key Trait |
+| --- | --- | --- |
+| **1** | **Initial** | Ad-hoc, chaotic, hero-dependent success |
+| **2** | **Managed** | Basic project planning, tracking & SCM repeated per project |
+| **3** | **Defined** | Standardized **org-wide** processes tailored per team |
+| **4** | **Quantitatively Managed** | Process metrics & statistical control (control charts, defect density) |
+| **5** | **Optimizing** | Continuous innovation & proactive root-cause defect prevention |
+
+*(Mnemonic: **I** **M**ust **D**eliver **Q**uality **O**utcomes!)*
+
+## 5. ISO/IEC 25010 Software Quality Model (8 Pillars)
+*(Modern successor to ISO 9126)*
+
+1. **Functional Suitability** — complete & correct features.
+2. **Performance Efficiency** — latency, throughput, resource usage.
+3. **Compatibility** — co-existence & interoperability (APIs, protocols).
+4. **Usability** — learnability, operability, accessibility.
+5. **Reliability** — fault tolerance, recoverability, availability (`MTBF / (MTBF + MTTR)`).
+6. **Security** — confidentiality, integrity, non-repudiation, authenticity.
+7. **Maintainability** — modularity, reusability, testability, modifiability.
+8. **Portability** — adaptability & installability across environments.
+
+<Callout type="tip" title="Reliability Formula (High-Frequency Exam Item)">
+```text
+Availability = MTBF / (MTBF + MTTR)
+```
+Where **MTBF** = Mean Time Between Failures (uptime between crashes) and **MTTR** = Mean Time To Repair. Notice that cutting **MTTR** (faster rollbacks/observability) raises availability just as powerfully as preventing crashes!
+</Callout>

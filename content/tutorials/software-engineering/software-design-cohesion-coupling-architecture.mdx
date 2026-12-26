@@ -1,0 +1,67 @@
+---
+title: "Software Design: Cohesion, Coupling, Architecture & Tech Debt"
+shortTitle: "Cohesion, Coupling & Arch"
+summary: "Master the complete Cohesion and Coupling hierarchies, modular design principles, Layered vs Hexagonal vs Event-Driven architectures, and Technical Debt."
+version: "2026 Ed."
+level: "Fresher → Senior"
+updated: "Dec 2026"
+order: 3
+tags: ["software-engineering", "cohesion", "coupling", "architecture", "hexagonal", "tech-debt"]
+---
+
+The golden law of software design — **High Cohesion, Low Coupling** — explains almost every refactoring, microservice boundary, and university exam question on modularity.
+
+## 1. Cohesion Spectrum (Strength *Inside* a Module)
+
+**Cohesion** measures how tightly the elements **inside one module** belong together toward a single responsibility. **Higher = Better!**
+
+| Level (Worst → Best) | Meaning | Example |
+| --- | --- | --- |
+| **1. Coincidental** *(Worst)* | Random grab-bag of unrelated functions | `MiscUtils.java` (`formatDate`, `parseCsv`, `sendEmail`) |
+| **2. Logical** | Grouped by *category*, selected via flag | `handleEvent(type)` doing login, billing, or logging |
+| **3. Temporal** | Grouped because they run at the **same time** | `initSystem()` opening DB, loading UI theme, checking updates |
+| **4. Procedural** | Run in a **specific sequence** | `validateUser(); logAttempt(); redirect()` |
+| **5. Communicational** | Operate on the **same data structure** | `updateCustomer()` & `printCustomerSummary()` |
+| **6. Sequential** | Output of step A feeds directly as **input to step B** | `parseJson() → transformSchema() → saveRecord()` |
+| **7. Functional** *(Best)* | Every line serves **one single well-defined task** | `calculateCompoundInterest(p, r, t)` |
+
+*(Mnemonic worst→best: **C**an **L**azy **T**urtles **P**ass **C**ars **S**o **F**ast?)*
+
+## 2. Coupling Spectrum (Interdependence *Between* Modules)
+
+**Coupling** measures how strongly **two different modules** depend on each other's internals. **Lower = Better!**
+
+| Level (Best → Worst) | Meaning | Impact |
+| --- | --- | --- |
+| **1. Data Coupling** *(Best)* | Share only minimal primitive/value parameters | Easiest to test, reuse, and refactor |
+| **2. Stamp Coupling** | Pass a whole composite struct/object when only 1 field is read | Unneeded dependency on object shape |
+| **3. Control Coupling** | Module A passes a **flag** telling Module B *what branch to take* | Leaks internal logic across boundaries |
+| **4. External Coupling** | Share external format, hardware, or protocol schema | Brittle to third-party changes |
+| **5. Common Coupling** | Share **mutable global variables / singletons** | Hidden side-effects & race conditions |
+| **6. Content Coupling** *(Worst)* | Module A jumps into / mutates **private internals** of B | Impossible to maintain independently |
+
+*(Mnemonic best→worst: **D**ogs **S**leep **C**almly **E**very **C**old **C**hristmas.)*
+
+## 3. Core Architecture Styles Compared
+
+| Style | Structure | Best For | Trade-Off |
+| --- | --- | --- | --- |
+| **Layered (N-Tier)** | Presentation → Service/Domain → Data Access | CRUD web apps, Spring/Express monoliths | Can drift into "sinkhole" pass-through layers |
+| **Hexagonal (Ports & Adapters)** | Pure Domain core surrounded by swappable adapters (REST, DB, Queue) | Long-lived business systems needing easy testing | Extra boilerplate interfaces/mappers |
+| **Event-Driven (EDA)** | Producers emit events onto broker (Kafka/SQS); consumers react | Async workflows, high scale, loose coupling | Eventual consistency, harder tracing |
+| **Pipe & Filter** | Stateless stages transforming streams | Compilers, ETL pipelines, media processing | Poor for interactive request/response |
+| **Microkernel (Plug-in)** | Minimal core host + extensible plugins | IDEs (VS Code), browsers, rule engines | Plugin API versioning & sandboxing |
+
+<Callout type="tip" title="Modular Monolith Before Microservices">
+Start with a **well-bounded Modular Monolith** (high cohesion per domain package, low coupling via narrow interfaces). Split into Microservices only when **independent deployment, scaling, or team ownership** truly justifies distributed transactions and network latency.
+</Callout>
+
+## 4. Technical Debt (Martin Fowler's Quadrant)
+
+| | **Reckless** | **Prudent** |
+| --- | --- | --- |
+| **Deliberate** | *"We don't have time for design"* | *"Ship MVP now; refactor auth before GA"* |
+| **Inadvertent** | *"What's layering?"* | *"Now we know how we should have modeled this"* |
+
+- **Healthy debt management:** Track interest (slower feature velocity, flaky builds), allocate ~`15–20%` capacity per Sprint for refactoring, and protect core paths with **automated tests before touching legacy code** (Characterization Tests).
+- **Conway's Law:** *"Organizations design systems whose structure mirrors their communication structure."* Use the **Inverse Conway Maneuver** (organize teams around bounded contexts!) to get clean architecture.

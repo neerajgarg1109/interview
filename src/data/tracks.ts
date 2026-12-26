@@ -80,6 +80,17 @@ export const TRACKS: Track[] = [
     summary: 'Numbers/cyclicity, %/profit-loss, Time & Work LCM, pipes/trains/boats, ratios/alligation, SI/CI, P&C/probability/Bayes, top puzzles, syllogisms, clocks, calendars & DI.'
   },
   {
+    id: 'software-engineering',
+    name: 'Software Engineering & SDLC',
+    shortName: 'Software Eng',
+    category: 'B.Tech & MCA Core',
+    version: '2026 Ed.',
+    level: 'Fresher → Senior',
+    accentColor: 'var(--chart-3)',
+    semesterHint: 'B.Tech Sem 5/6 / MCA',
+    summary: 'Waterfall/V-Model/Spiral/Scrum/Kanban, IEEE SRS & UML arrows, Cohesion & Coupling hierarchies, Hexagonal arch, COCOMO, Cyclomatic Complexity, RMMM, DORA, SCM, CMMI & ISO 25010.'
+  },
+  {
     id: 'spring-boot',
     name: 'Spring Boot',
     shortName: 'Spring Boot',

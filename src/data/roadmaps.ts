@@ -716,5 +716,31 @@ export const ROADMAPS: Roadmap[] = [
         ]
       }
     ]
+  },
+  {
+    id: 'software-engineering-mastery',
+    title: 'Software Engineering & SDLC Mastery (2 Weeks)',
+    subtitle: 'B.Tech/MCA exam & engineering leadership prep: SDLC/Agile/Scrum/Kanban, SRS & UML arrows, Cohesion & Coupling, COCOMO, Cyclomatic Complexity, DORA, SCM, CMMI & ISO 25010.',
+    weeks: [
+      {
+        week: 'Week 1',
+        focus: 'SDLC Models, Requirements, UML & Design',
+        tasks: [
+          { id: 'se-1', label: 'SDLC Models: Waterfall, V-Model, Spiral, Agile & Scrum', href: '/tutorials/software-engineering/sdlc-models-waterfall-spiral-agile-scrum', kind: 'Lesson' },
+          { id: 'se-2', label: 'Requirements Engineering, IEEE SRS & UML Diagrams', href: '/tutorials/software-engineering/requirements-engineering-srs-feasibility-uml', kind: 'Lesson' },
+          { id: 'se-3', label: 'Cohesion, Coupling, Architecture Styles & Tech Debt', href: '/tutorials/software-engineering/software-design-cohesion-coupling-architecture', kind: 'Lesson' },
+          { id: 'se-4', label: 'Drill 28 Software Engineering Interview Flashcards', href: '/interview/software-engineering', kind: 'Interview' }
+        ]
+      },
+      {
+        week: 'Week 2',
+        focus: 'Metrics, Maintenance, SCM & Process Quality',
+        tasks: [
+          { id: 'se-5', label: 'COCOMO, Cyclomatic Complexity, Risk (RMMM) & DORA', href: '/tutorials/software-engineering/estimation-cocomo-metrics-risk-management', kind: 'Lesson' },
+          { id: 'se-6', label: 'Maintenance Types, V&V, SCM, CMMI & ISO 25010', href: '/tutorials/software-engineering/maintenance-reengineering-configuration-scm-qa', kind: 'Lesson' },
+          { id: 'se-7', label: 'Pass the 20-Question Software Engineering MCQ Sprint', href: '/quiz/software-engineering', kind: 'Quiz' }
+        ]
+      }
+    ]
   }
 ];

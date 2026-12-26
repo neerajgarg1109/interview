@@ -1,0 +1,72 @@
+---
+title: "Requirements Engineering, SRS (IEEE) & UML Diagrams"
+shortTitle: "Requirements, SRS & UML"
+summary: "Master Functional vs Non-Functional Requirements, IEEE 830/29148 SRS quality traits, TELOS feasibility, and all key UML diagrams and class relationship arrows."
+version: "2026 Ed."
+level: "Fresher → Mid"
+updated: "Dec 2026"
+order: 2
+tags: ["software-engineering", "requirements", "srs", "uml", "feasibility", "nfr"]
+---
+
+Fixing a requirement bug during **Production** costs roughly **50–100× more** than catching it in the **SRS** phase. Good Requirements Engineering turns vague wishes into testable contracts.
+
+## 1. Functional vs Non-Functional Requirements (NFRs)
+
+- **Functional Requirements (FR):** *what* the system does — inputs, business rules, outputs (e.g., *"Users can reset passwords via a 15-minute signed email link"*).
+- **Non-Functional Requirements (NFR / Quality Attributes):** *how well* it performs — measurable constraints:
+  - **Performance:** `p95 API latency < 200 ms at 5,000 RPS`.
+  - **Availability / Reliability:** `99.95% uptime` (`~21.9 min/mo` downtime budget).
+  - **Security & Compliance:** TLS 1.3, Argon2id, GDPR/DPDP audit logs.
+  - **Scalability, Maintainability, Accessibility (WCAG 2.2 AA).**
+
+<Callout type="warning" title="Vague NFRs Fail Reviews">
+*"The app must be fast and user-friendly"* is **untestable**. Always rewrite as a **measurable criterion** (*"LCP ≤ 2.5s on 4G mobile; checkout completes in ≤ 3 clicks"*).
+</Callout>
+
+## 2. Requirements Engineering Process & Feasibility
+
+1. **Feasibility Study (TELOS):** **T**echnical, **E**conomic (ROI / NPV / Payback), **L**egal (GDPR, licensing), **O**perational (team readiness), **S**chedule.
+2. **Elicitation:** interviews, workshops, JAD sessions, observation/ethnography, questionnaires, prototypes.
+3. **Analysis & Negotiation:** spot contradictions, prioritize (**MoSCoW**: *Must, Should, Could, Won't*).
+4. **Specification:** document in **SRS (Software Requirements Specification — IEEE 830 / ISO/IEC/IEEE 29148)**.
+5. **Validation:** peer reviews, walkthroughs, traceability matrix (**RTM**: Requirement → Design → Code → Test Case).
+
+### 8 Traits of a Good SRS (IEEE 830)
+`Correct · Unambiguous · Complete · Consistent · Ranked (priority/stability) · Verifiable · Modifiable · Traceable`
+
+*(**Traceability:** **Forward** tracks Req → Test Case; **Backward** tracks Test/Code → Req to spot gold-plating!)*
+
+## 3. UML Diagrams Cheat Sheet
+
+UML 2.5 splits into **Structural (static)** and **Behavioral (dynamic)** diagrams:
+
+| Category | Diagram | Primary Purpose |
+| --- | --- | --- |
+| **Structural** | **Class** | Classes, attributes, methods & relationships |
+| **Structural** | **Component / Deployment** | Modules/APIs & physical nodes/containers |
+| **Structural** | **Object / Package** | Snapshot instances / namespace grouping |
+| **Behavioral** | **Use Case** | Actors (`stick figure`) & system goals (`ovals`) |
+| **Behavioral** | **Sequence** | Time-ordered messages across lifelines (`sync`, `async`, `return`) |
+| **Behavioral** | **Activity** | Workflows, decisions, parallel forks/joins |
+| **Behavioral** | **State Machine** | Entity lifecycle transitions (e.g., `Order: Placed → Paid → Shipped`) |
+
+### UML Class Relationship Arrows (High-Frequency Exam Table!)
+
+| Relationship | Notation | Strength / Meaning |
+| --- | --- | --- |
+| **Association** | `A ─── B` | Uses/knows about (`Customer` places `Order`) |
+| **Aggregation** *(weak "has-a")* | `Whole ◇── Part` | Part **survives** without Whole (`Department ◇── Professor`) |
+| **Composition** *(strong "owns-a")* | `Whole ◆── Part` | Part **dies** with Whole (`House ◆── Room`, `Order ◆── LineItem`) |
+| **Generalization** *("is-a")* | `Child ──▷ Parent` | Inheritance (`Car ──▷ Vehicle`) |
+| **Realization** *(implements)* | `Class - -▷ Interface` | Implements interface contract (`StripePay - -▷ PaymentGateway`) |
+| **Dependency** *(uses temporarily)* | `A - - > B` | Method parameter/local variable dependency |
+
+### Use Case: `<<include>>` vs `<<extend>>`
+- **`<<include>>` (Mandatory):** Base use case **always** calls included step (`Checkout ──<<include>>──> Authenticate`).
+- **`<<extend>>` (Optional/Conditional):** Extension **optionally** adds behavior at an extension point (`ApplyCoupon ──<<extend>>──> Checkout`).
+
+<Callout type="tip" title="Arrow Direction Memory Aid">
+- `Base ──<<include>>──> Required` (points **TO** the mandatory helper).
+- `Optional ──<<extend>>──> Base` (points **BACK TO** the base use case it enriches).
+</Callout>
