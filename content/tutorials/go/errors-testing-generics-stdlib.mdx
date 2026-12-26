@@ -1,0 +1,91 @@
+---
+title: "Error Wrapping, Table-Driven Testing, Generics & Modern Go 1.24"
+shortTitle: "Errors, Testing & Generics"
+summary: "Wrap and inspect errors with %w, errors.Is/As, and errors.Join; write idiomatic table-driven tests, benchmarks, and fuzzers; and apply generics & iterators cleanly."
+version: "Go 1.24"
+level: "Beginner → Senior"
+updated: "Dec 2026"
+order: 4
+tags: ["go", "errors", "testing", "generics", "fuzzing"]
+---
+
+## Idiomatic Error Handling & Wrapping
+
+Go treats errors as explicit values so failure paths remain visible right at the call site.
+
+```go
+var ErrNotFound = errors.New("record not found")
+
+func getUser(id string) (*User, error) {
+    // Wrap with %w to preserve the underlying error chain:
+    return nil, fmt.Errorf("load user %s: %w", id, ErrNotFound)
+}
+
+// Inspect wrapped chains cleanly:
+if errors.Is(err, ErrNotFound) {
+    // matches even through multiple %w layers!
+}
+var pathErr *os.PathError
+if errors.As(err, &pathErr) {
+    // extracts concrete typed error from chain
+}
+```
+
+- Use **`%w`** when callers should be able to inspect the wrapped cause; use **`%v`** when intentionally hiding internal implementation details!
+- Use **`errors.Join(err1, err2)`** to combine multiple errors (e.g., closing resources or parallel batch failures).
+- Reserve **`panic` / `recover`** strictly for truly unrecoverable programmer bugs (or top-level HTTP middleware recovering crashes into 500s)—never normal control flow.
+
+## Table-Driven Tests, Benchmarks & Fuzzing
+
+```go
+func TestAdd(t *testing.T) {
+    tests := []struct {
+        name string
+        a, b int
+        want int
+    }{
+        {"positive", 2, 3, 5},
+        {"negative", -1, -2, -3},
+    }
+    for _, tc := range tests {
+        t.Run(tc.name, func(t *testing.T) {
+            t.Parallel()
+            if got := tc.a + tc.b; got != tc.want {
+                t.Fatalf("got %d, want %d", got, tc.want)
+            }
+        })
+    }
+}
+```
+
+- **Interfaces at the consumer:** Define small interfaces (1–2 methods like `io.Reader`) in the **consuming package** to make unit testing and mocking effortless without heavy frameworks.
+- **Go 1.24 Benchmarks:** Use the new `for b.Loop() { ... }` instead of manual `for i := 0; i < b.N; i++` — cleaner and prevents dead-code elimination bugs!
+- **Built-in Fuzzing:** Write `func FuzzParse(f *testing.F)` and run `go test -fuzz=FuzzParse` to discover edge-case crashes automatically.
+
+## Generics (When to Use & When Not To)
+
+```go
+func Map[T any, R any](in []T, fn func(T) R) []R {
+    out := make([]R, len(in))
+    for i, v := range in {
+        out[i] = fn(v)
+    }
+    return out
+}
+```
+
+- **Use generics** for reusable data structures, slice/map helpers, and type-safe caches (`cmp.Ordered`, `comparable`).
+- **Don't overuse generics** when a plain interface (`io.Writer`, `fmt.Stringer`) already expresses the behavior more clearly.
+- **Range-over-func iterators (`iter.Seq` / `iter.Seq2`):** Added in Go 1.23+, enabling lazy zero-allocation sequences compatible directly with `for v := range seq`.
+
+<Checkpoint
+  question="When should you wrap an error with `%v` instead of `%w` in `fmt.Errorf`?"
+  options={[
+    "Whenever the function is recursive",
+    "When you want to include the error text for logging WITHOUT exposing the underlying error type/sentinel in the public API chain",
+    "Whenever using Go 1.24",
+    "%v and %w behave identically"
+  ]}
+  answer={1}
+  explanation="`%w` wraps the error so `errors.Is`/`errors.As` match through it; `%v` formats only the string and breaks the chain deliberately."
+/>

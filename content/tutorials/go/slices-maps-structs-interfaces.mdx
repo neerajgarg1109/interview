@@ -1,0 +1,82 @@
+---
+title: "Go Core: Slices, Maps, Structs & the Nil-Interface Trap"
+shortTitle: "Slices, Maps & Interfaces"
+summary: "Master Go slice headers (ptr/len/cap) and append aliasing bugs, map iteration & safety, value vs pointer receivers, implicit interfaces, and the classic typed-nil interface trap."
+version: "Go 1.24"
+level: "Beginner → Mid"
+updated: "Dec 2026"
+order: 1
+tags: ["go", "slices", "maps", "interfaces", "generics"]
+---
+
+Go looks deceptively small on day one—yet backend interviews repeatedly probe **slice backing arrays, map concurrency, receiver sets, and typed-nil interfaces**.
+
+## Slice Header Internals (`ptr`, `len`, `cap`)
+
+A Go slice is a 3-word struct header (`24` bytes on 64-bit) pointing into a backing array:
+
+```go
+type sliceHeader struct {
+    Data unsafe.Pointer
+    Len  int
+    Cap  int
+}
+```
+
+```go
+a := make([]int, 2, 4) // len=2, cap=4: [0, 0, _, _]
+b := a                 // shares the SAME backing array!
+b = append(b, 99)      // fits in cap=4 -> mutates backing array, a still sees len=2
+c := a[:2:2]           // FULL slice expression caps c at 2 -> forces copy on append!
+```
+
+*Interview trap:* Slicing a 100 MB byte slice down to `header := big[:16]` **pins all 100 MB in memory** until GC sees no references! Fix by copying: `out := slices.Clone(big[:16])` (or `copy`).
+
+## Maps & Zero-Value Gotchas
+
+- Reading from a **`nil` map** returns the zero value safely (`m["k"] == 0`).
+- **Writing** to a `nil` map **panics** (`assignment to entry in nil map`) — always initialize with `make(map[K]V)` or literal `{}`.
+- **Iteration order is intentionally randomized** on every run.
+- **Not goroutine-safe:** Concurrent read+write triggers a fatal runtime error (not even recoverable with `recover()`!). Protect with `sync.RWMutex` or `sync.Map`.
+- You cannot take the address of a map element (`&m["k"]`) because map buckets relocate during growth.
+
+## Implicit Interfaces & the Classic Typed-Nil Trap
+
+An interface value in Go holds **two words: `(dynamic type, dynamic value)`**. It equals `nil` **only when BOTH are nil**!
+
+```go
+type MyErr struct{}
+func (*MyErr) Error() string { return "boom" }
+
+func broken() error {
+    var e *MyErr = nil
+    return e // interface is (*MyErr, nil) -> NOT == nil!
+}
+
+if err := broken(); err != nil {
+    // ENTERS HERE even though e was nil!
+}
+```
+
+**Rule:** Always return a literal `nil` for `error`, never a typed nil pointer.
+
+## Value vs Pointer Receivers
+
+- Use a **pointer receiver** (`func (u *User) SetName(...)`) when the method mutates state, avoids copying large structs, or for consistency with other pointer methods on the type.
+- *Method set rule:* A pointer `*T` implements methods with both `T` and `*T` receivers; a value `T` only implements methods with `T` receivers!
+
+<Callout type="tip" title="Modern Go 1.21–1.24 Stdlib Wins">
+Prefer `slices.Sort`, `slices.Contains`, `slices.Clone`, and `maps.Copy` over hand-rolled loops, and loop directly over integers with `for i := range 10 {}` (Go 1.22+ also fixed loop-variable capture per iteration!).
+</Callout>
+
+<Checkpoint
+  question="Why does `if err != nil` evaluate to true when a function returns a nil `*MyError` pointer with return type `error`?"
+  options={[
+    "Go converts all nil pointers to panics",
+    "An interface is only nil when BOTH its dynamic type and dynamic value are nil — returning `(*MyError, nil)` makes the interface non-nil",
+    "error is a boolean type under the hood",
+    "The compiler wraps nil pointers in a retry struct"
+  ]}
+  answer={1}
+  explanation="Always return untyped `nil` explicitly instead of a typed nil pointer when the function signature returns an interface like `error`."
+/>

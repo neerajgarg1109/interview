@@ -1,0 +1,91 @@
+---
+title: "Concurrency in Go: GMP Scheduler, Channels, Select & Worker Pools"
+shortTitle: "Goroutines & Channels"
+summary: "Understand how Go multiplexes millions of goroutines via GMP, choose unbuffered vs buffered channels, prevent goroutine leaks, and build bounded worker pools."
+version: "Go 1.24"
+level: "Mid → Senior"
+updated: "Dec 2026"
+order: 2
+tags: ["go", "concurrency", "goroutines", "channels", "gmp"]
+---
+
+> *"Do not communicate by sharing memory; instead, share memory by communicating."* — Rob Pike
+
+## The GMP Scheduler (Why Goroutines Are Cheap)
+
+An OS thread starts with ~1–8 MB of stack and requires kernel context switches. A **goroutine** starts with a **~2 KB growable stack** and is scheduled in user space by Go's runtime using **GMP**:
+
+- **G (Goroutine):** Lightweight execution unit (stack + program counter + state).
+- **M (Machine):** Real OS thread executing Go code.
+- **P (Processor):** Logical scheduling context (`GOMAXPROCS` count, default = CPU cores) holding a **local run queue** of `G`s.
+
+When one `P`'s queue empties, it uses **work-stealing** (taking half of another `P`'s queue) so cores stay busy. If a `G` makes a blocking syscall, `P` detaches from the blocked `M` and attaches to another `M`—keeping other goroutines running!
+
+## Unbuffered vs Buffered Channels
+
+| Channel Type | Creation | Send Behavior | Receive Behavior |
+| --- | --- | --- | --- |
+| **Unbuffered** | `make(chan T)` | Blocks until a receiver is ready (rendezvous) | Blocks until a sender is ready |
+| **Buffered** | `make(chan T, N)` | Blocks only when buffer is **full** | Blocks only when buffer is **empty** |
+| **`nil` channel** | `var ch chan T` | **Blocks forever** | **Blocks forever** (useful to disable a `select` case!) |
+| **Closed channel** | `close(ch)` | **PANICS!** | Returns zero value immediately (`v, ok := <-ch` has `ok == false`) |
+
+*Golden ownership rule:* **Only the sender** should call `close(ch)`—never the receiver, and never close a channel twice (panics).
+
+## Bounded Worker Pool with Cancellation
+
+Never spawn unbounded goroutines per request or item—bound concurrency with a worker pool and pass `context.Context` to stop cleanly:
+
+```go
+func runPool(ctx context.Context, jobs <-chan int, workers int) <-chan int {
+    results := make(chan int)
+    var wg sync.WaitGroup
+
+    for range workers {
+        wg.Add(1)
+        go func() {
+            defer wg.Done()
+            for {
+                select {
+                case <-ctx.Done():
+                    return
+                case job, ok := <-jobs:
+                    if !ok {
+                        return
+                    }
+                    select {
+                    case results <- job * job:
+                    case <-ctx.Done():
+                        return
+                    }
+                }
+            }
+        }()
+    }
+
+    go func() {
+        wg.Wait()
+        close(results)
+    }()
+    return results
+}
+```
+
+## Preventing Goroutine Leaks
+
+Goroutines are **NOT garbage collected**—if a goroutine blocks forever on a channel nobody reads from or writes to, it leaks memory permanently!
+- Always give blocking channel ops a `<-ctx.Done()` branch in `select`.
+- Verify in tests using **`goleak`** (`go.uber.org/goleak`).
+- Check runtime counts in production via `runtime.NumGoroutine()` or `pprof`.
+
+<Checkpoint
+  question="What happens if a Go program sends a value to a closed channel vs receives from a closed channel?"
+  options={[
+    "Both panic immediately",
+    "Sending panics; receiving succeeds immediately and returns the zero value with `ok == false`",
+    "Both block forever",
+    "Sending silently drops the value; receiving panics"
+  ]}
+  answer={1}
+  explanation="Always close channels strictly from the sender side. Receivers can detect closure safely with `v, ok := <-ch` or `for v := range ch`."
+/>

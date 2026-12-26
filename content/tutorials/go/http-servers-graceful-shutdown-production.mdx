@@ -1,0 +1,80 @@
+---
+title: "Production Go HTTP Services: Routing, Timeouts, Graceful Shutdown & pprof"
+shortTitle: "HTTP Services & pprof"
+summary: "Build resilient net/http services using Go 1.22+ enhanced routing, composable middleware, strict timeouts, signal.NotifyContext graceful shutdown, slog, and pprof profiling."
+version: "Go 1.24"
+level: "Mid → Senior"
+updated: "Dec 2026"
+order: 5
+tags: ["go", "http", "graceful-shutdown", "slog", "pprof"]
+---
+
+You don't need a heavy web framework to build fast, observable production APIs in Go. Since Go 1.22, standard `net/http` supports **HTTP method matching and path wildcards** natively.
+
+## Enhanced `net/http` Routing + Timeouts + Graceful Shutdown
+
+```go
+func main() {
+    mux := http.NewServeMux()
+    mux.HandleFunc("GET /users/{id}", func(w http.ResponseWriter, r *http.Request) {
+        id := r.PathValue("id")
+        w.Header().Set("Content-Type", "application/json")
+        json.NewEncoder(w).Encode(map[string]string{"id": id})
+    })
+
+    srv := &http.Server{
+        Addr:              ":8080",
+        Handler:           withLogging(mux),
+        ReadHeaderTimeout: 5 * time.Second, // defends against Slowloris!
+        ReadTimeout:       15 * time.Second,
+        WriteTimeout:      30 * time.Second,
+        IdleTimeout:       60 * time.Second,
+    }
+
+    ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+    defer stop()
+
+    go func() {
+        slog.Info("server listening", "addr", srv.Addr)
+        if err := srv.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
+            slog.Error("server crashed", "err", err)
+            os.Exit(1)
+        }
+    }()
+
+    <-ctx.Done()
+    shutdownCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+    defer cancel()
+    if err := srv.Shutdown(shutdownCtx); err != nil {
+        slog.Error("graceful shutdown failed", "err", err)
+    }
+}
+```
+
+## Production Checklists That Impress Interviewers
+
+1. **NEVER use default `http.Get(url)` / `&http.Client{}` in production** — its default timeout is **0 (infinite hang)**! Always set `Timeout` and use `http.NewRequestWithContext(ctx, ...)`.
+2. **Always `defer resp.Body.Close()`** (after checking `err == nil`) AND drain remaining body bytes if reusing HTTP/1.1 keep-alive connections!
+3. **Structured logging (`log/slog`):** Built into stdlib since Go 1.21 — emit JSON logs with `trace_id`, `user_id`, and `latency_ms`.
+4. **Live profiling (`net/http/pprof`):** Expose on a **private internal port only** (never public internet!) to grab CPU, heap, and goroutine profiles during incidents:
+   ```bash
+   go tool pprof http://127.0.0.1:6060/debug/pprof/heap
+   go tool pprof -seconds=30 http://127.0.0.1:6060/debug/pprof/profile
+   ```
+5. **`defer` evaluation gotcha:** Arguments to a `defer`red function are evaluated **immediately** when `defer` runs (not at function exit!), and multiple `defer`s execute in **LIFO (stack) order**.
+
+<Callout type="tip" title="Readiness vs Liveness During Shutdown">
+When `SIGTERM` arrives, flip your `/readyz` endpoint to `503` immediately while `srv.Shutdown` drains in-flight requests so Kubernetes stops sending new traffic without dropping active users.
+</Callout>
+
+<Checkpoint
+  question="Why should you never call `http.Get(url)` directly in a production Go backend service?"
+  options={[
+    "http.Get does not support HTTPS",
+    "The default http.Client has NO timeout (infinite hang) and does not accept a request context for cancellation",
+    "http.Get leaks goroutines on every 200 OK response",
+    "http.Get blocks garbage collection"
+  ]}
+  answer={1}
+  explanation="Always construct a reusable `*http.Client` with explicit timeouts and pass `ctx` via `http.NewRequestWithContext` (plus `defer resp.Body.Close()`)."
+/>

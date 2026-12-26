@@ -482,5 +482,31 @@ export const ROADMAPS: Roadmap[] = [
         ]
       }
     ]
+  },
+  {
+    id: 'go-mastery',
+    title: 'Go 1.24 Concurrency & Backend Mastery (2 Weeks)',
+    subtitle: 'Backend Go interview prep: slice/map internals, typed-nil interface trap, GMP scheduler, channels/worker pools, context/sync/-race, GC/GOMEMLIMIT, testing, and net/http shutdown.',
+    weeks: [
+      {
+        week: 'Week 1',
+        focus: 'Core Types, GMP Concurrency & Sync',
+        tasks: [
+          { id: 'go-1', label: 'Go Core: Slices, Maps, Structs & Nil-Interface Trap', href: '/tutorials/go/slices-maps-structs-interfaces', kind: 'Lesson' },
+          { id: 'go-2', label: 'Concurrency: GMP Scheduler, Channels & Worker Pools', href: '/tutorials/go/goroutines-channels-select-patterns', kind: 'Lesson' },
+          { id: 'go-3', label: 'Context, Sync Primitives, Race Detector & GC', href: '/tutorials/go/context-sync-races-memory', kind: 'Lesson' },
+          { id: 'go-4', label: 'Drill 28 Go 1.24 Interview Flashcards', href: '/interview/go', kind: 'Interview' }
+        ]
+      },
+      {
+        week: 'Week 2',
+        focus: 'Idioms, Testing & Production HTTP',
+        tasks: [
+          { id: 'go-5', label: 'Error Wrapping, Table-Driven Tests, Generics & Go 1.24', href: '/tutorials/go/errors-testing-generics-stdlib', kind: 'Lesson' },
+          { id: 'go-6', label: 'Production HTTP Services, Shutdown, slog & pprof', href: '/tutorials/go/http-servers-graceful-shutdown-production', kind: 'Lesson' },
+          { id: 'go-7', label: 'Pass the 20-Question Go 1.24 MCQ Sprint', href: '/quiz/go', kind: 'Quiz' }
+        ]
+      }
+    ]
   }
 ];

@@ -177,6 +177,16 @@ export const TRACKS: Track[] = [
     level: 'Beginner → Senior',
     accentColor: 'var(--chart-6)',
     summary: 'Memory layout & pointers, struct padding & macros, vtable/vptr, RAII & Rule of Five, smart pointers, STL internals, move semantics, and concurrency.'
+  },
+  {
+    id: 'go',
+    name: 'Go 1.24 Concurrency & Backend',
+    shortName: 'Go 1.24',
+    category: 'Languages',
+    version: 'Go 1.24',
+    level: 'Beginner → Senior',
+    accentColor: 'var(--chart-2)',
+    summary: 'Slice headers & nil-interface trap, GMP scheduler, channels/select/worker pools, context/sync/race detector, escape analysis & GC, errors/testing, and net/http shutdown.'
   }
 ];
 

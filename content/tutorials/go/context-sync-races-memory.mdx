@@ -1,0 +1,63 @@
+---
+title: "Context, Sync Primitives, Race Detector, Escape Analysis & GC"
+shortTitle: "Context, Sync & GC"
+summary: "Propagate cancellation with context.Context, pick Mutex vs RWMutex vs atomic vs errgroup, catch races with -race, and reason about stack vs heap escape analysis."
+version: "Go 1.24"
+level: "Mid → Senior"
+updated: "Dec 2026"
+order: 3
+tags: ["go", "context", "sync", "race-detector", "gc"]
+---
+
+## `context.Context` Best Practices
+
+`context.Context` carries **deadlines, cancellation signals, and request-scoped values** (like trace IDs) across API boundaries:
+
+```go
+ctx, cancel := context.WithTimeout(parentCtx, 2*time.Second)
+defer cancel() // ALWAYS defer cancel() to free internal timer resources!
+```
+
+- Pass `ctx` as the **first parameter** (`func Fetch(ctx context.Context, id string)`), **never store it inside a struct**.
+- Never pass `nil`—use `context.Background()` at roots/main or `context.TODO()` as a placeholder.
+- Cancellation flows **top-down** (canceling parent cancels all derived children, never the reverse).
+- Use **unexported custom key types** for `context.WithValue` (`type ctxKey struct{}`) so packages never collide on string keys!
+
+## Choosing the Right `sync` Primitive
+
+| Primitive | Use Case | Gotcha |
+| --- | --- | --- |
+| `sync.Mutex` | Short critical sections protecting shared state | **Never copy** a Mutex after first use (`go vet` flags it!) |
+| `sync.RWMutex` | Read-heavy workloads (95%+ reads, few writes) | Slower than `Mutex` under high write contention |
+| `sync.WaitGroup` | Wait for `N` goroutines to finish | Call `wg.Add(1)` **before** `go func()`, never inside it! |
+| `sync.Once` / `OnceValue` | Thread-safe one-time lazy initialization | Panics inside `Do` still mark it as done |
+| `sync/atomic` | Lock-free counters/flags (`atomic.Int64`) | Only for single simple values, not multi-field invariants |
+| `errgroup.WithContext` | Run concurrent tasks, cancel all on **first error** | Lives in `golang.org/x/sync/errgroup` |
+
+## Catching Data Races (`go test -race`)
+
+Even `count++` is a **data race** across goroutines (read-modify-write is 3 non-atomic CPU ops). Run **`go test -race ./...`** in CI—Go's dynamic race detector uses ThreadSanitizer to pinpoint conflicting unsynchronized reads/writes with exact stack traces (overhead ~2–10× CPU/RAM, so keep it for tests/staging).
+
+## Stack vs Heap (Escape Analysis) & Go GC
+
+Go's compiler decides at compile time whether a variable lives on the **goroutine stack** (free to allocate/pop) or **escapes to the heap** (managed by GC):
+- Returning a pointer to a local variable (`return &u`) causes `u` to escape to the heap—**totally safe in Go** (unlike C/C++!).
+- Passing values to `interface{}` / `any` (like `fmt.Println(x)`) often triggers heap escape.
+- Inspect decisions directly with **`go build -gcflags='-m'`**.
+- **GC overview:** Go uses a concurrent **tri-color mark-and-sweep** garbage collector tuned via **`GOGC`** (default `100` → trigger GC when heap doubles) and **`GOMEMLIMIT`** (soft cap to stop container OOMKills in Kubernetes!).
+
+<Callout type="warning" title="Set GOMEMLIMIT in Containers">
+In Kubernetes with a `512Mi` memory limit, set `GOMEMLIMIT=450MiB` (leave headroom for stack/OS/non-heap pages). That lets Go's GC run slightly more aggressively near the cap instead of getting hit with `OOMKilled` (`exit 137`).
+</Callout>
+
+<Checkpoint
+  question="Why must `wg.Add(1)` always be called BEFORE `go func()` rather than as the first line inside the goroutine?"
+  options={[
+    "Go forbids calling WaitGroup methods inside goroutines",
+    "The parent goroutine might reach `wg.Wait()` and return before the spawned goroutine even runs `wg.Add(1)`",
+    "Calling Add inside a goroutine doubles the memory footprint",
+    "It causes a compile error in Go 1.24"
+  ]}
+  answer={1}
+  explanation="That classic race lets `wg.Wait()` observe counter=0 and proceed prematurely before worker goroutines increment the WaitGroup."
+/>
