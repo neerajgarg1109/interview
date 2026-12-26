@@ -1,0 +1,66 @@
+---
+title: "RxJS Observables, Flattening Operators, Subjects & Angular DI"
+shortTitle: "RxJS Operators & Angular DI"
+summary: "Master Observables vs Promises, switchMap vs mergeMap vs concatMap vs exhaustMap, Subjects, memory leak prevention, Hierarchical DI, and functional guards."
+version: "Angular 19 / RxJS 7"
+level: "Mid → Senior"
+updated: "Dec 2026"
+order: 2
+tags: ["angular", "rxjs", "observables", "switchmap", "dependency-injection", "guards"]
+---
+
+**RxJS flattening operators** and **Hierarchical Dependency Injection** are the two #1 interview questions for mid-to-senior Angular roles.
+
+## 1. Observable vs Promise
+
+| Feature | Promise | RxJS Observable |
+| --- | --- | --- |
+| **Values** | Single value (or reject) | **0, 1, or infinite stream** over time |
+| **Execution** | **Eager** (runs immediately on creation) | **Lazy** (runs only on `.subscribe()`!) |
+| **Cancellable?** | Needs `AbortController` | **Built-in** (`subscription.unsubscribe()`) |
+| **Operators** | `.then()` / `.catch()` | Composable (`debounceTime`, `retry`, `switchMap`, `combineLatest`) |
+
+*(Bridging Signals ↔ RxJS: **`toSignal()`** converts an Observable into a Signal with auto-unsubscribe; **`toObservable()`** goes the other way!)*
+
+## 2. The 4 Essential Flattening Operators (Memorize!)
+
+When an outer stream emits triggers (clicks, keystrokes) and each trigger starts an **inner HTTP Observable**:
+
+| Operator | Concurrency Rule | Classic Real-World Use |
+| --- | --- | --- |
+| **`switchMap`** | **Cancels previous** inner Observable when new value arrives | **Typeahead search box**, route param fetch |
+| **`mergeMap`** *(flatMap)* | Runs **ALL concurrently** in parallel (unordered!) | Fire-and-forget analytics, parallel independent deletes |
+| **`concatMap`** | **Queues** inner Observables **strictly in order** | Sequential saves / ordered file uploads |
+| **`exhaustMap`** | **Ignores new** triggers while current inner runs | **Login / Submit button** (stops double-charge clicks!) |
+
+```ts
+// Classic typeahead search — zero stale race conditions!
+searchControl.valueChanges.pipe(
+  debounceTime(250),
+  distinctUntilChanged(),
+  switchMap((q) => this.api.search(q)),
+  takeUntilDestroyed() // auto-unsubscribes when component destroys!
+).subscribe((res) => this.results.set(res));
+```
+
+## 3. Subjects Compared (Multicasting)
+
+- **`Subject`:** hot multicast; late subscribers miss past values.
+- **`BehaviorSubject(initial)`:** holds **latest value**; new subscribers immediately receive current value (great for shared state!).
+- **`ReplaySubject(n)`:** replays last **`n`** emitted values to new subscribers.
+- **`AsyncSubject`:** emits only the **final value** when `.complete()` is called.
+
+<Callout type="warning" title="Preventing Memory Leaks">
+Forgetting to unsubscribe long-lived streams (`valueChanges`, `interval`, `WebSocket`, `Subject`) leaks entire destroyed components in RAM! Always use:
+1. **`async` pipe** in templates (or **`toSignal()`**), **OR**
+2. **`.pipe(takeUntilDestroyed())`** inside injection context!
+*(Finite HTTP calls auto-complete, though unsubscribing still cancels in-flight network requests.)*
+</Callout>
+
+## 4. Hierarchical DI, Functional Interceptors & Guards
+
+- **Injector tree:** `EnvironmentInjector` (`providedIn: 'root'` = app-wide singleton!) → `ElementInjector` (component `providers: [MySvc]` = **new isolated instance per component subtree!**).
+- **Modern `inject()` function:** works cleanly inside field initializers, functional interceptors, and functional guards!
+- **Resolution modifiers:** `@Optional()` (no crash if missing), `@Self()` (only local injector), `@SkipSelf()` (skip own, check parent).
+- **Functional HTTP Interceptor (`HttpInterceptorFn`):** attaches `Authorization: Bearer ...` headers, refreshes expired JWTs, or logs errors globally.
+- **Functional Route Guards (`CanActivateFn`):** protect routes cleanly returning `boolean | UrlTree` (always re-enforce real authorization server-side!).

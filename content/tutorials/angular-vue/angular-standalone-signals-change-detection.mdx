@@ -1,0 +1,76 @@
+---
+title: "Angular 19: Standalone Components, Signals & Change Detection"
+shortTitle: "Angular Signals & CD"
+summary: "Master standalone components, @if/@for/@defer control flow, signal()/computed()/effect(), Default vs OnPush vs Zoneless change detection, and lifecycle hooks."
+version: "Angular 19"
+level: "Beginner → Senior"
+updated: "Dec 2026"
+order: 1
+tags: ["angular", "signals", "change-detection", "onpush", "zoneless", "standalone"]
+---
+
+Modern **Angular 19** is dramatically leaner than legacy `NgModule` Angular — **standalone by default**, **Signals-driven**, built-in **`@if`/`@for`/`@defer`** templates, and ready for **Zoneless** change detection.
+
+## 1. Standalone Architecture & Built-In Control Flow
+
+- **Standalone components** (default in Angular 19!) drop `NgModule` boilerplate — each component declares its own `imports: [CommonModule, ButtonComponent]`, improving tree-shaking & lazy loading (`loadComponent`).
+- **Built-in Control Flow** replaces `*ngIf` / `*ngFor` / `*ngSwitch`:
+  ```html
+  @if (user(); as u) {
+    <h1>Welcome, {{ u.name }}</h1>
+  } @else {
+    <p>Please sign in</p>
+  }
+
+  @for (item of items(); track item.id) {
+    <app-row [item]="item" />
+  } @empty {
+    <p>No items found.</p>
+  }
+
+  @defer (on viewport) {
+    <app-heavy-chart />
+  } @placeholder {
+    <div class="skeleton">Loading chart…</div>
+  }
+  ```
+- **`track` is MANDATORY in `@for`:** prevents Angular from destroying & recreating every DOM node when a single list item updates (replaces legacy `trackBy`).
+- **`@defer`:** automatically code-splits heavy components into separate lazy JS chunks triggered `on viewport`, `on interaction`, `on hover`, or `on idle`!
+
+## 2. Angular Signals (`signal`, `computed`, `effect`)
+
+```ts
+const price = signal(100);
+const qty = signal(2);
+const total = computed(() => price() * qty()); // lazy, memoized, read-only!
+
+// Signal-based component I/O (Angular 18/19!)
+readonly id = input.required<string>();
+readonly saved = output<number>();
+readonly checked = model<boolean>(false); // two-way [(checked)]!
+```
+
+| Primitive | Behavior | Key Rule |
+| --- | --- | --- |
+| **`signal(init)`** | Writable reactive box (`.set()`, `.update()`) | Use immutable updates (`.update(xs => [...xs, x])`) |
+| **`computed(fn)`** | **Lazy, memoized** derived value | Pure — never mutate other signals inside! |
+| **`effect(fn)`** | Side-effect runner (logging, DOM/storage sync) | Avoid deriving state inside `effect` — use `computed`! |
+
+## 3. Change Detection: `Default` vs `OnPush` vs `Zoneless`
+
+| Mode | When Component Re-Checks | Performance |
+| --- | --- | --- |
+| **`Default`** | Every Zone.js event (click, HTTP, `setTimeout`, mousemove!) across the **whole tree** | Wasteful at scale |
+| **`OnPush`** | Only when: **(1)** `@Input` reference changes, **(2)** template event fires, **(3)** `async` pipe emits, **(4)** **a Signal read in template changes**, or **(5)** `markForCheck()` | Production standard! |
+| **`Zoneless`** | Driven purely by **Signals**, template events, `async` pipe & explicit notifications — **NO Zone.js (~30 KB smaller!)** | Future default of Angular |
+
+<Callout type="warning" title="OnPush Mutation Trap">
+Mutating an array in place (`this.items.push(x)`) keeps the **exact same object reference**, so `OnPush` skips re-rendering! Always emit a **new reference** (`[...this.items, x]`) or use **Signals**.
+</Callout>
+
+## 4. Essential Lifecycle Hooks
+
+- **`constructor`:** lightweight DI setup only — **never** fire HTTP calls here!
+- **`ngOnInit`:** inputs are ready; safe for initial setup.
+- **`ngAfterViewInit`:** `@ViewChild` DOM elements exist.
+- **`DestroyRef` (`inject(DestroyRef).onDestroy(...)`):** modern replacement for `ngOnDestroy`, powering `takeUntilDestroyed()`!

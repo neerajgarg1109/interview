@@ -1,0 +1,58 @@
+---
+title: "Forms, Routing, Testing & Angular vs Vue vs React Matrix"
+shortTitle: "Forms, Testing & Compare"
+summary: "Compare Angular Reactive vs Template forms, Vue defineModel(), lazy routing, Vitest & Testing Library, bundle perf tips, and Angular vs Vue vs React."
+version: "2026 Ed."
+level: "Fresher → Senior"
+updated: "Dec 2026"
+order: 5
+tags: ["angular", "vue", "forms", "routing", "testing", "comparison"]
+---
+
+Frontend architect interviews love asking **trade-offs**: *"Why choose Angular vs Vue vs React?"*, *"Reactive vs Template-driven forms?"*, and *"How do you keep enterprise SPAs fast?"*
+
+## 1. Forms: Angular & Vue Patterns
+
+- **Angular Reactive Forms** *(Enterprise standard!)*:
+  - Defined explicitly in TypeScript (`FormGroup`, `FormControl`, `FormArray`, strictly typed!) — **synchronous, immutable-friendly, super easy to unit test** with custom validators & `valueChanges` RxJS streams.
+- **Angular Template-Driven Forms (`ngModel`):**
+  - Simple two-way binding inside templates; good only for tiny 2-field forms (login/search).
+- **Vue 3.4+ `defineModel()`:**
+  ```vue
+  <script setup lang="ts">
+  const model = defineModel<string>({ required: true });
+  </script>
+  <template><input v-model="model" /></template>
+  ```
+  Replaces verbose `props: ['modelValue']` + `emit('update:modelValue')` boilerplate!
+- **Schema Validation:** pair **Zod / Valibot** (with VeeValidate in Vue or custom validator wrapper in Angular) to share one validation schema between frontend and backend!
+
+## 2. Routing & Code Splitting
+
+- **Angular lazy loading:** `loadComponent: () => import('./admin.page').then(m => m.AdminPage)` + `loadChildren` + `withComponentInputBinding()` (maps route params directly into signal `input()`s!).
+- **Vue Router lazy loading:** `component: () => import('./views/AdminView.vue')` + navigation guards (`router.beforeEach`).
+- **Preloading:** Angular's `withPreloading(PreloadAllModules)` fetches lazy routes quietly in the background after initial paint!
+
+## 3. Testing Best Practices
+
+- **Angular:** **Vitest / Jest** (replacing slow legacy Karma!) + **Angular Testing Library** (test user-visible roles/text, not brittle internal class properties!).
+- **Vue 3:** **Vitest** + **Vue Test Utils** (`mount` vs `shallowMount`) + `@testing-library/vue`.
+- **E2E (both):** **Playwright** for real browser auth, routing, hydration & visual regressions.
+
+## 4. Angular vs Vue vs React (2026 Architect Comparison)
+
+| Dimension | Angular 19 | Vue 3.5 / Nuxt | React 19 / Next.js |
+| --- | --- | --- | --- |
+| **Philosophy** | **Full batteries-included** framework (DI, Router, Http, Forms, CLI) | **Progressive** approachable framework (official Router + Pinia) | **Flexible UI library** (pick router, state, data libs or Next.js) |
+| **Reactivity Model** | Signals + RxJS | ES6 `Proxy` Signals (`ref`/`computed`) | Immutable state + re-render / React Compiler |
+| **Template Syntax** | HTML + `@if`/`@for` | HTML-first SFC (`<script setup>`) | JSX / TSX (JS-first) |
+| **TypeScript** | Mandatory first-class | Great (strict `<script setup lang="ts">`) | Great |
+| **Sweet Spot** | Large regulated enterprises (banking, ERP, large 50+ dev teams) | Fast-moving startups, Laravel/Django teams, crisp DX | Largest hiring pool, ecosystem, React Native & RSC |
+
+## 5. Production Performance Checklist
+
+- Always provide **`track item.id`** (`@for` in Angular) and **`:key="item.id"`** (`v-for` in Vue).
+- Enable **`OnPush` / Signals** in Angular; use **`shallowRef()`** for huge immutable JSON blobs/charts in Vue so Vue skips deep proxying!
+- Virtualize 1,000+ row tables (`@angular/cdk/scrolling`, `vue-virtual-scroller`).
+- Lazy-load routes & heavy libs (`@defer` in Angular, `defineAsyncComponent` in Vue).
+- Enforce CI **bundle size budgets** (`angular.json` budgets / Vite `rollup-plugin-visualizer`).

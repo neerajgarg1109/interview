@@ -122,6 +122,16 @@ export const TRACKS: Track[] = [
     summary: 'Fiber reconciliation, hooks & race conditions, React 19 Actions & RSC, Next.js 16 caching & Server Action security, and Core Web Vitals.'
   },
   {
+    id: 'angular-vue',
+    name: 'Angular 19 & Vue 3.5',
+    shortName: 'Angular / Vue',
+    category: 'Backend & Frameworks',
+    version: 'Angular 19 / Vue 3.5',
+    level: 'Beginner → Senior',
+    accentColor: 'var(--chart-2)',
+    summary: 'Angular standalone/@if/@for/@defer, Signals & Zoneless CD, RxJS (switchMap/mergeMap/concatMap/exhaustMap), Hierarchical DI, Vue 3 Proxy reactivity, ref vs reactive, Pinia/NgRx & SSR hydration.'
+  },
+  {
     id: 'html-css',
     name: 'HTML5 & CSS3 Deep-Dive',
     shortName: 'HTML5 / CSS3',

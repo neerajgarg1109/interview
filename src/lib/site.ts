@@ -1,10 +1,11 @@
 export const SITE_NAME = 'Tech Interview Ready';
 export const SITE_TAGLINE = 'Modern CS, B.Tech/MCA, Spring Boot & Interview Prep';
 export const SITE_DESCRIPTION =
-  'Crack technical, aptitude & HR interviews and B.Tech/MCA/GATE exams with 167 interactive MDX guides, 9 live visualizers, 868+ active-recall Q&As, and 620 timed MCQs covering Java 21, Python 3.13, Go 1.24, Rust 2024, C# 13 / .NET 9, C & C++23, Node.js/Express & GraphQL, SQL/DBMS, PostgreSQL 17, MongoDB/Redis & NoSQL, Spring Boot 3.4, HTML5 & CSS3, React 19 & Next.js 16, System Design, Microservices & Apache Kafka, DevOps/K8s, Testing/QA, Cybersecurity/OWASP/OAuth 2.1, AI/LLM & RAG, Data Science & ML, AWS Cloud, Git & Linux, Aptitude & Logical Reasoning, Software Engineering & SDLC, COA & Theory of Computation, Behavioral/HR, JavaScript/TypeScript, and DSA.';
+  'Crack technical, aptitude & HR interviews and B.Tech/MCA/GATE exams with 172 interactive MDX guides, 9 live visualizers, 896+ active-recall Q&As, and 640 timed MCQs covering Java 21, Python 3.13, Go 1.24, Rust 2024, C# 13 / .NET 9, C & C++23, Node.js/Express & GraphQL, SQL/DBMS, PostgreSQL 17, MongoDB/Redis & NoSQL, Spring Boot 3.4, HTML5 & CSS3, React 19 & Next.js 16, Angular 19 & Vue 3.5, System Design, Microservices & Apache Kafka, DevOps/K8s, Testing/QA, Cybersecurity/OWASP/OAuth 2.1, AI/LLM & RAG, Data Science & ML, AWS Cloud, Git & Linux, Aptitude & Logical Reasoning, Software Engineering & SDLC, COA & Theory of Computation, Behavioral/HR, JavaScript/TypeScript, and DSA.';
 
 export const SITE_KEYWORDS = [
   'technical interview preparation',
+  'Angular 19 Signals RxJS Vue 3 Pinia Nuxt interview questions',
   'C# .NET 9 ASP.NET Core EF Core LINQ async interview questions',
   'Rust ownership borrowing lifetimes Tokio async interview questions',
   'COA pipelining cache AMAT TOC DFA NFA GATE CS notes',

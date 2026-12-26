@@ -872,5 +872,31 @@ export const ROADMAPS: Roadmap[] = [
         ]
       }
     ]
+  },
+  {
+    id: 'angular-vue-mastery',
+    title: 'Angular 19 & Vue 3.5 Mastery (2 Weeks)',
+    subtitle: 'Modern enterprise & progressive frontend prep: Signals, Zoneless CD, RxJS flattening operators, Hierarchical DI, Vue 3 Proxy reactivity, Pinia/NgRx & SSR hydration.',
+    weeks: [
+      {
+        week: 'Week 1',
+        focus: 'Angular Signals, RxJS & Vue 3 Reactivity',
+        tasks: [
+          { id: 'av-1', label: 'Angular 19 Standalone, Signals & Change Detection', href: '/tutorials/angular-vue/angular-standalone-signals-change-detection', kind: 'Lesson' },
+          { id: 'av-2', label: 'RxJS Operators (switch/merge/concat/exhaust) & DI', href: '/tutorials/angular-vue/angular-rxjs-observables-operators-di', kind: 'Lesson' },
+          { id: 'av-3', label: 'Vue 3.5 Composition API & Proxy Reactivity Internals', href: '/tutorials/angular-vue/vue3-composition-api-reactivity-internals', kind: 'Lesson' },
+          { id: 'av-4', label: 'Drill 28 Angular & Vue Interview Flashcards', href: '/interview/angular-vue', kind: 'Interview' }
+        ]
+      },
+      {
+        week: 'Week 2',
+        focus: 'State, SSR Hydration, Forms & Comparisons',
+        tasks: [
+          { id: 'av-5', label: 'Pinia, NgRx SignalStore, Angular SSR & Nuxt useFetch', href: '/tutorials/angular-vue/state-management-ngrx-pinia-ssr-hydration', kind: 'Lesson' },
+          { id: 'av-6', label: 'Forms, Routing, Testing & Angular vs Vue vs React', href: '/tutorials/angular-vue/angular-vs-vue-forms-routing-testing-perf', kind: 'Lesson' },
+          { id: 'av-7', label: 'Pass the 20-Question Angular & Vue MCQ Sprint', href: '/quiz/angular-vue', kind: 'Quiz' }
+        ]
+      }
+    ]
   }
 ];

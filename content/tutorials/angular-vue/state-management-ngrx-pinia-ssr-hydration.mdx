@@ -1,0 +1,53 @@
+---
+title: "State Management (Pinia & NgRx), SSR & Hydration"
+shortTitle: "Pinia, NgRx & SSR"
+summary: "Compare Pinia vs NgRx Store & SignalStore, avoid the storeToRefs() trap, master Angular SSR incremental hydration, and fix Nuxt useFetch vs $fetch pitfalls."
+version: "Angular 19 / Nuxt 3"
+level: "Mid → Senior"
+updated: "Dec 2026"
+order: 4
+tags: ["vue", "pinia", "angular", "ngrx", "ssr", "nuxt", "hydration"]
+---
+
+Scaling an Angular or Vue app past a dozen views means deciding **where shared state lives** and **how SSR hydrates without double-fetching or memory leaks**.
+
+## 1. Pinia (Vue 3 Official Store — Replaced Vuex!)
+
+```ts
+export const useCartStore = defineStore('cart', () => {
+  const items = ref<CartItem[]>([]);
+  const total = computed(() => items.value.reduce((s, i) => s + i.price, 0));
+  function add(item: CartItem) { items.value.push(item); }
+  return { items, total, add };
+});
+
+// Inside component:
+const cart = useCartStore();
+const { items, total } = storeToRefs(cart); // ✅ preserves reactivity!
+const { add } = cart;                       // ✅ actions destructure directly!
+```
+
+- **Why Pinia crushed Vuex:** **no mutations boilerplate**, full **TypeScript inference**, modular flat stores (no nested namespaced modules), and seamless SSR support.
+- **Classic trap:** destructuring state directly (`const { items } = useCartStore()`) breaks reactivity — always wrap state/getters in **`storeToRefs(store)`**!
+
+## 2. NgRx (Classic Redux Store vs Modern SignalStore)
+
+| Approach | Pattern | Best Fit |
+| --- | --- | --- |
+| **Classic NgRx Store** | `Action → Pure Reducer → Store → Selector` (+ `Effects` for HTTP/side effects) | Huge enterprise apps needing strict auditability & Redux DevTools time-travel |
+| **NgRx SignalStore** | Functional composable (`signalStore(withState, withComputed, withMethods)`) | Clean modern Angular 19 apps — **90% less boilerplate** than classic Actions/Reducers! |
+| **Lightweight Signal Service** | `providedIn: 'root'` service holding private `signal()` + public `.asReadonly()` | Small-to-medium apps (no extra library needed!) |
+
+## 3. Angular SSR & Incremental Hydration
+
+- **SSR (Server-Side Rendering):** renders HTML on the Node server for fast **FCP/LCP & SEO**, then **hydrates** event listeners in the browser.
+- **Angular 19 Incremental Hydration:** pair `@defer (hydrate on viewport | interaction | hover)` with SSR — the server sends full SEO HTML immediately, and the browser **skips downloading/hydrating JS** for below-the-fold widgets until needed!
+- **SSR safety rule:** guard browser-only APIs (`window`, `localStorage`, `document`) using **`afterNextRender()`** or `isPlatformBrowser(platformId)`!
+
+## 4. Nuxt 3/4 SSR Data Fetching (`useFetch` vs `$fetch`)
+
+<Callout type="warning" title="The #1 Nuxt SSR Trap: Double Fetching!">
+Calling raw **`$fetch('/api/users')`** inside `<script setup>` executes **TWICE** — once on the server during SSR and **again** on the client during hydration! Always use **`useFetch('/api/users')`** or **`useAsyncData(...)`**, which serialize the server payload into the HTML so the client hydrates **with ZERO duplicate network call**!
+</Callout>
+
+- **Cross-request state leak warning:** NEVER store per-user session data in module-level global variables (`const user = ref(null)` outside a component/store) on SSR servers — User B could read User A's state! Always use Pinia stores or Nuxt's **`useState()`**.

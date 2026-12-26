@@ -1,0 +1,66 @@
+---
+title: "Vue 3.5 Composition API & Proxy Reactivity Internals"
+shortTitle: "Vue 3 Reactivity & Setup"
+summary: "Master <script setup>, ES6 Proxy reactivity vs Vue 2 defineProperty, ref vs reactive & toRefs(), computed vs watch vs watchEffect, v-if vs v-show, and :key."
+version: "Vue 3.5"
+level: "Beginner → Senior"
+updated: "Dec 2026"
+order: 3
+tags: ["vue", "composition-api", "reactivity", "proxy", "ref-reactive", "watchers"]
+---
+
+Vue 3 combines **ergonomic single-file components (`<script setup>`)** with **surgical ES6 `Proxy`-based reactivity** — eliminating the old Vue 2 gotchas (`Vue.set`) and React's manual dependency arrays!
+
+## 1. How Vue 3 Reactivity Works (ES6 `Proxy` vs Vue 2)
+
+- **Vue 2 (`Object.defineProperty`):** wrapped individual existing keys at init → **missed** adding/deleting object properties (`obj.newKey = 1`) and direct array index mutations (`arr[0] = 5`)!
+- **Vue 3 (`new Proxy(target, handler)`):**
+  - Intercepts **property reads (`get` → `track()`)** and **writes/deletes (`set`/`deleteProperty` → `trigger()`)** dynamically across objects, arrays, `Map`, and `Set`!
+  - **Lazy deep wrapping:** nested objects are proxied only when accessed — much faster startup than Vue 2!
+
+## 2. `ref()` vs `reactive()` (and the Destructuring Trap!)
+
+```vue
+<script setup lang="ts">
+import { ref, reactive, toRefs, computed } from 'vue';
+
+const count = ref(0);             // Works for primitives AND objects! (.value in JS)
+const state = reactive({ a: 1, b: 2 }); // Objects only (no .value)
+
+// ❌ Destructuring breaks reactivity! `a` becomes a plain frozen number `1`.
+// const { a } = state;
+
+// ✅ Keep reactivity when destructuring:
+const { a } = toRefs(state);
+
+const doubled = computed(() => count.value * 2); // auto-tracked & cached!
+</script>
+
+<template>
+  <!-- Top-level refs auto-unwrap in templates (no .value needed!) -->
+  <button @click="count++">{{ count }} (×2 = {{ doubled }})</button>
+</template>
+```
+
+<Callout type="tip" title="Modern Vue 3 Best Practice">
+Default to **`ref()`** for almost everything (primitives, objects, arrays): you can safely **reassign** `items.value = [...]` without breaking reactivity, and `.value` visually signals reactive state inside JS/TS!
+</Callout>
+
+## 3. `computed` vs `watch` vs `watchEffect`
+
+| API | Cached? | Dependencies | Best For |
+| --- | --- | --- | --- |
+| **`computed()`** | **YES** (re-runs only if deps change!) | Auto-tracked | Pure derived state (totals, filtered lists) |
+| **`watch(src, cb)`** | No (side effect) | **Explicit** (`src`), gives **`(newVal, oldVal)`** | Async API calls, reacting to specific prop/route change |
+| **`watchEffect(cb)`** | No (side effect) | **Auto-tracked**, runs **immediately** | Quick multi-dep side effects (syncing `localStorage`, debounced search) |
+
+*(Pass `onCleanup(() => controller.abort())` inside `watch` / `watchEffect` to cancel stale fetches!)*
+
+## 4. Essential Template Directives & Virtual DOM Diffing
+
+- **`v-if` vs `v-show`:**
+  - **`v-if`:** lazy; **mounts/destroys** DOM nodes & child components (higher toggle cost, zero initial render cost).
+  - **`v-show`:** always mounted; toggles **`display: none`** (cheaper for frequent tab/modal toggles).
+- **Never put `v-if` and `v-for` on the SAME element!** In Vue 3, **`v-if` has higher precedence than `v-for`** (so `v-if` can't even see the loop variable!). Wrap with `<template v-for>` or pre-filter with `computed()`.
+- **`:key`:** always use a **stable unique ID** (not array `index`!) so Vue's Virtual DOM reuses the right stateful components on insert/sort/delete.
+- **Component communication:** `defineProps<T>()`, `defineEmits<T>()`, **`defineModel()`** (clean Vue 3.4+ `v-model` sugar!), and **`provide` / `inject`** for avoiding deep prop drilling.
