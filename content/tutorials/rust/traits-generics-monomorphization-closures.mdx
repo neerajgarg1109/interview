@@ -1,0 +1,69 @@
+---
+title: "Traits, Generics, Monomorphization, Closures & Iterators"
+shortTitle: "Traits, Generics & Closures"
+summary: "Master Rust Traits, the Orphan Rule, static dispatch (monomorphization) vs dyn Trait fat pointers & vtables, Send/Sync markers, Fn/FnMut/FnOnce, and iterators."
+version: "Rust 2024 Ed."
+level: "Mid → Senior"
+updated: "Dec 2026"
+order: 3
+tags: ["rust", "traits", "generics", "monomorphization", "dyn-trait", "closures"]
+---
+
+Rust skips classical OOP inheritance (`extends`) in favor of **composition + Traits** (similar to Haskell typeclasses / Go interfaces, but explicit via `impl Trait for Type`).
+
+## 1. Traits & The Orphan Rule (Coherence)
+
+```rust
+pub trait Summarize {
+    fn summary(&self) -> String;
+    fn preview(&self) -> String {           // default method
+        self.summary().chars().take(40).collect()
+    }
+}
+```
+- **Orphan Rule:** You can implement a trait for a type **only if EITHER the trait OR the type is local to your crate**! Prevents two third-party crates from defining conflicting `Display for Vec<i32>` impls.
+- **Workaround:** **Newtype Pattern** — wrap a foreign type in a single-field tuple struct: `struct MyVec(Vec<i32>);` (zero runtime memory overhead!).
+
+## 2. Static Dispatch vs Dynamic Dispatch (`impl Trait` vs `dyn Trait`)
+
+| Feature | Static Dispatch (`<T: Draw>` / `impl Draw`) | Dynamic Dispatch (`&dyn Draw` / `Box<dyn Draw>`) |
+| --- | --- | --- |
+| **Mechanism** | **Monomorphization** (compiler emits specialized machine code per concrete `T`) | **Fat Pointer** (`16 B`: `data_ptr` + `vtable_ptr`) |
+| **Runtime Speed** | **Fastest** (fully inlinable, zero indirection) | Tiny virtual call overhead (blocks inlining across call) |
+| **Binary Size** | Larger (code generated per `T`) | Smaller (1 shared function) |
+| **Heterogeneous Collections** | **No** (`Vec<T>` holds 1 type) | **Yes** (`Vec<Box<dyn Draw>>`!) |
+| **Object / Dyn Safety** | Works with all traits | Trait **cannot** return `Self` or have generic methods |
+
+*(Rust 2024 Edition note: `async fn` in traits is now natively supported for static dispatch!)*
+
+## 3. Essential Marker Traits (`Send`, `Sync`, `Sized`)
+
+- **`Send`:** safe to **move ownership** across threads (`Rc<T>` is `!Send`; `Arc<T>` is `Send`!).
+- **`Sync`:** safe to **share `&T` references** across threads simultaneously (`T` is `Sync` iff `&T` is `Send`; `RefCell<T>` is `!Sync`; `Mutex<T>` is `Sync`!).
+- **`Sized`:** size known at compile time (default implicit bound on all generics). Use **`T: ?Sized`** to accept dynamically sized types like `str`, `[T]`, and `dyn Trait` behind references!
+
+## 4. Closures: `FnOnce` ⊃ `FnMut` ⊃ `Fn`
+
+Rust automatically picks the **least restrictive** trait matching how a closure uses captured variables:
+
+1. **`FnOnce`:** **consumes/moves** captured values (callable at most **once** — every closure implements `FnOnce`!).
+2. **`FnMut`:** **mutably borrows** captured values (callable multiple times with `&mut`).
+3. **`Fn`:** only **immutably borrows** (or captures nothing) — safely callable concurrently!
+
+Use **`move || { ... }`** whenever spawning threads or returning a closure from a function so it takes ownership of captured variables instead of dangling references!
+
+## 5. Zero-Cost Lazy Iterators
+
+```rust
+let total: i32 = nums
+    .iter()              // lazy — does ZERO work yet!
+    .filter(|&&n| n > 0) // zero intermediate Vec allocations
+    .map(|&n| n * 2)
+    .sum();              // single fused loop compiled down to tight SIMD/LLVM code!
+```
+
+<Callout type="tip" title="3 Iterator Forms">
+- **`.iter()`** → borrows `&T` (collection remains usable afterward).
+- **`.iter_mut()`** → mutably borrows `&mut T` (modify in place).
+- **`.into_iter()`** → **consumes** collection and yields owned `T`!
+</Callout>

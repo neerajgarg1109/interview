@@ -1,0 +1,70 @@
+---
+title: "Rust Ownership, Borrowing, Slices & Lifetimes Explained"
+shortTitle: "Ownership & Lifetimes"
+summary: "Master Rust's 3 Ownership rules, Move vs Copy vs Clone, Aliasing XOR Mutability, &str vs String, lifetime annotations & elision, and zero-cost RAII Drop."
+version: "Rust 2024 Ed."
+level: "Beginner → Senior"
+updated: "Dec 2026"
+order: 1
+tags: ["rust", "ownership", "borrowing", "lifetimes", "memory-safety", "slices"]
+---
+
+Rust achieves **C/C++-level speed with zero Garbage Collector AND compile-time memory safety** through one breakthrough model: **Ownership, Borrowing, and Lifetimes** — enforced entirely at compile time with zero runtime cost.
+
+## 1. The 3 Rules of Ownership
+
+1. Each value in Rust has **one owner** (a variable binding).
+2. There can only be **one owner at a time**.
+3. When the owner goes **out of scope**, the value is **dropped** immediately (deterministic `Drop` / RAII — frees heap memory, closes files/sockets automatically!).
+
+### Move vs `Copy` vs `Clone`
+```rust
+let s1 = String::from("hello"); // heap-allocated buffer
+let s2 = s1;                    // MOVE! s1 is invalidated (prevents double-free!)
+// println!("{s1}");            // ❌ compile error: borrow of moved value
+
+let s3 = s2.clone();            // Explicit deep heap copy (O(n))
+
+let x = 42;                     // stack-only i32 implements Copy
+let y = x;                      // Implicit bitwise copy; BOTH x and y remain valid!
+```
+
+*(Types that hold heap/OS resources like `String`, `Vec<T>`, `File` implement **move**; plain stack scalars like `i32`, `f64`, `bool`, `char`, and tuples of `Copy` types implement **`Copy`**.)*
+
+## 2. Borrowing: **Aliasing XOR Mutability**
+
+At any point in time for a single value, you may hold **EITHER**:
+- **Any number** of shared immutable references (`&T`), **OR**
+- **Exactly ONE** exclusive mutable reference (`&mut T`).
+
+This single rule kills **data races, iterator invalidation, and dangling pointers** at compile time!
+
+- **Non-Lexical Lifetimes (NLL):** a borrow ends at its **last use**, NOT necessarily at the closing `}` brace — so a `&mut` borrow right after an immutable borrow's last read compiles cleanly!
+
+## 3. `String` vs `&str` (and `Vec<T>` vs `&[T]`)
+
+| Owned Type | Borrowed Slice View | Layout |
+| --- | --- | --- |
+| **`String`** | **`&str`** (UTF-8 guaranteed!) | `String`: `(ptr, len, cap)` (24 B on 64-bit) · `&str`: `(ptr, len)` (16 B fat ptr) |
+| **`Vec<T>`** | **`&[T]`** | `Vec<T>`: `(ptr, len, cap)` · `&[T]`: `(ptr, len)` |
+
+<Callout type="tip" title="Always Accept Borrowed Slices in Function Signatures!">
+Prefer **`fn greet(name: &str)`** over `fn greet(name: &String)` and **`fn sum(xs: &[i32])`** over `&Vec<i32>`. Because of **Deref Coercion**, `&String` converts to `&str` automatically *and* string literals (`"hi"`) work with zero allocation!
+</Callout>
+
+## 4. Lifetimes (`'a`) — Naming Reference Scopes
+
+Lifetimes do **NOT** extend how long a value lives; they tell the compiler how **output reference validity relates to input references** so no dangling reference can escape:
+
+```rust
+// Returned slice lives no longer than the SHORTER of x and y!
+fn longest<'a>(x: &'a str, y: &'a str) -> &'a str {
+    if x.len() >= y.len() { x } else { y }
+}
+```
+
+- **3 Lifetime Elision Rules** (why you rarely write `'a` manually):
+  1. Each input reference gets its own lifetime parameter.
+  2. If there is **exactly 1 input lifetime**, it is assigned to all output references.
+  3. In methods with **`&self` or `&mut self`**, the lifetime of `self` is assigned to all output references.
+- **`'static`:** reference valid for the **entire program** (e.g., string literals baked into the binary). In trait bounds (`T: 'static`), it means **`T` contains NO short-lived borrowed references** (owned types like `String` and `i32` satisfy `T: 'static`!).

@@ -1,0 +1,83 @@
+---
+title: "Structs, Enums, Pattern Matching & Rust Error Handling"
+shortTitle: "Enums, Match & Errors"
+summary: "Replace nulls and exceptions with algebraic data types (Enums), exhaustive match, Option<T>, Result<T, E>, the ? operator, thiserror vs anyhow, and panic rules."
+version: "Rust 2024 Ed."
+level: "Beginner → Senior"
+updated: "Dec 2026"
+order: 2
+tags: ["rust", "enums", "pattern-matching", "error-handling", "option-result", "thiserror"]
+---
+
+Rust has **NO `null`** and **NO exceptions** (`try/catch`). Instead, absence and failure are **explicitly encoded in the type system** using **Enums** (sum types) and **exhaustive pattern matching**.
+
+## 1. Enums as Algebraic Data Types (Sum Types)
+
+Unlike C/Java enums (just integer tags), every Rust enum variant can carry **completely different typed payloads**:
+
+```rust
+enum PaymentEvent {
+    Pending,
+    Charged { amount_paise: u64, tx_id: String },
+    Failed(String),
+}
+
+fn describe(ev: &PaymentEvent) -> String {
+    match ev {
+        PaymentEvent::Pending => "waiting".into(),
+        PaymentEvent::Charged { amount_paise, tx_id } => format!("{tx_id}: {amount_paise}"),
+        PaymentEvent::Failed(reason) => format!("failed: {reason}"),
+    }
+}
+```
+- **Exhaustiveness:** adding a new enum variant causes a **compile error everywhere** a `match` forgets to handle it — huge refactoring safety!
+- **Ergonomic shorthands:**
+  - `if let Some(user) = find_user(id) { ... }` (single branch)
+  - **`let Some(user) = find_user(id) else { return Err(Missing); };`** (clean early-exit guard!)
+
+## 2. `Option<T>` & Null-Pointer Optimization (NPO)
+
+```rust
+pub enum Option<T> { None, Some(T) }
+```
+- **Zero memory overhead for references/boxes!** Because `&T` and `Box<T>` can never be `0x0`, Rust stores `None` as the all-zero bit pattern — so **`size_of::<Option<&T>>() == size_of::<&T>()`** (`8 bytes` on 64-bit)!
+
+## 3. Recoverable Errors: `Result<T, E>` & the `?` Operator
+
+```rust
+use std::fs;
+use std::io;
+
+fn read_port(path: &str) -> Result<u16, Box<dyn std::error::Error>> {
+    let raw = fs::read_to_string(path)?;   // early-return Err(e.into()) if failed!
+    let port: u16 = raw.trim().parse()?;
+    Ok(port)
+}
+```
+The **`?` operator** unwraps `Ok(val)` or immediately returns `Err(From::from(err))` — cleanly converting error types via the `From` trait without nested pyramid-of-doom checks!
+
+## 4. `thiserror` vs `anyhow` (Industry Standard!)
+
+| Crate | Best For | Why |
+| --- | --- | --- |
+| **`thiserror`** | **Libraries / domain modules** | Derives typed `enum MyError` implementing `std::error::Error` + `Display` + `#[from]` conversions so callers can **`match`** specific errors |
+| **`anyhow`** | **Binaries / CLI / HTTP app handlers** | Ergonomic `anyhow::Result<T>` with `.context("loading config")?` rich error chains & backtraces |
+
+*(Pro tip: `eyre` / `color-eyre` is a popular alternative to `anyhow` for colorful developer CLI diagnostics.)*
+
+## 5. `panic!` vs `Result` — When Is `.unwrap()` OK?
+
+- **`panic!` (unrecoverable):** unwinds the stack (or aborts immediately with `panic = "abort"` in `Cargo.toml` for tiny binaries!). Use **only** for **broken program invariants/bugs** (out-of-bounds index, poisoned mutex invariant, static regex compilation via `expect("valid static regex")`).
+- **`Result` (recoverable):** ALWAYS return `Result` for **external I/O, network calls, user input, parsing, and DB errors**!
+- **Prefer `.expect("reason")` over bare `.unwrap()`** whenever an invariant guarantees success.
+
+<Callout type="warning" title="Option/Result Combinators Beat Nested Matches">
+Chain transforms cleanly:
+```rust
+let name = maybe_user
+    .as_ref()
+    .map(|u| u.name.trim())
+    .filter(|s| !s.is_empty())
+    .unwrap_or("Guest");
+```
+</Callout>

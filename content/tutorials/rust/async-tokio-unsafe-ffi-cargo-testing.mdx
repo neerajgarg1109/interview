@@ -1,0 +1,54 @@
+---
+title: "Async Rust & Tokio, Unsafe FFI, Cargo Workspaces & Testing"
+shortTitle: "Async/Tokio, Unsafe & Cargo"
+summary: "Understand lazy Futures & Poll/Waker, Tokio's pitfalls (spawn_blocking, select!), unsafe Rust soundness invariants, Cargo workspaces, Clippy, and Rust 2024 features."
+version: "Rust 2024 Ed."
+level: "Mid → Senior"
+updated: "Dec 2026"
+order: 5
+tags: ["rust", "async", "tokio", "unsafe", "cargo", "ffi", "testing"]
+---
+
+Async Rust scales to **hundreds of thousands of concurrent sockets on minimal RAM** because `async fn` compiles into **compact, zero-allocation state machines** — not OS threads or GC goroutines.
+
+## 1. How Async Rust Works (`Future` & `Poll`)
+
+```rust
+pub trait Future {
+    type Output;
+    fn poll(self: Pin<&mut Self>, cx: &mut Context<'_>) -> Poll<Self::Output>;
+}
+```
+- **Lazy by default!** Calling `let fut = fetch_user(1);` does **ZERO work** until `.await`ed or spawned on an executor (**Tokio** / `async-std` / `smol`). *(Contrast with JavaScript `Promise`s, which start executing eagerly!)*
+- **`Pin<&mut Self>`:** prevents **self-referential `Future` state machines** (e.g., holding a reference to a local variable across an `.await` point) from moving in memory and invalidating internal pointers!
+- **`Waker`:** when I/O isn't ready (`Poll::Pending`), the runtime registers a `Waker` with `epoll`/`kqueue`/`io_uring` and only re-polls when the OS signals readiness.
+
+## 2. Top 4 Production Tokio Pitfalls
+
+1. **Blocking inside an `async fn`!** Calling `std::thread::sleep`, heavy CPU hashing, or sync `std::fs` starves Tokio's small worker pool (`= CPU cores`). Fix: **`tokio::task::spawn_blocking(|| ...)`** or move CPU work to **`rayon`**!
+2. **Holding a `std::sync::MutexGuard` across `.await`!** Can deadlock or fail to compile (`!Send`!). Use short non-await critical sections with `std::sync::Mutex`, or **`tokio::sync::Mutex`** *only* when holding a lock across `.await` is genuinely required.
+3. **`tokio::spawn` requires `'static + Send`:** futures spawned onto Tokio's multi-thread pool may hop across worker threads and outlive the caller — move owned values (`Arc`, `String`) inside!
+4. **Cancellation safety in `tokio::select!`:** dropping a losing branch cancels it **at its current `.await` point** — beware partial reads or lost messages unless the future is **cancel-safe**!
+
+## 3. `unsafe` Rust — The 5 Superpowers
+
+`unsafe` does **NOT** turn off the borrow checker! It unlocks exactly **5 low-level operations** where *you* uphold memory-safety invariants:
+1. Dereference a raw pointer (`*const T`, `*mut T`).
+2. Call an `unsafe fn` or C **FFI** (`extern "C"`).
+3. Access/modify a `mutable static` variable.
+4. Implement an `unsafe trait` (e.g., `Send`, `Sync`).
+5. Access fields of a `union`.
+
+<Callout type="tip" title="Encapsulate Unsafe Behind Safe Abstractions">
+Keep `unsafe` blocks **tiny**, write a **`// SAFETY:`** comment proving every invariant, and test with **`cargo +nightly miri test`** to catch Undefined Behavior (UB), aliasing violations, and dangling pointers!
+</Callout>
+
+## 4. Cargo, Testing & Rust 2024 Highlights
+
+- **Cargo ecosystem:** `Cargo.toml` + committed `Cargo.lock` (for binaries), **Workspaces** for multi-crate monorepos, additive **feature flags** (`--no-default-features --features tls`), `cargo clippy` (lints), `cargo fmt`, `cargo test` (runs unit tests in `src/`, integration tests in `tests/`, **AND executable doctests** in `///` comments!).
+- **Key Rust 2024 Edition upgrades:**
+  - **`async fn` in traits** (native static dispatch!)
+  - **`gen` blocks** (reserved for lazy generators)
+  - **`std::env::set_var` marked `unsafe`** (thread-safety fix!)
+  - Cleaner RPIT lifetime capture (`use<..>` precise capturing)
+  - Safer **`unsafe_op_in_unsafe_fn`** warnings by default

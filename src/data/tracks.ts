@@ -310,6 +310,16 @@ export const TRACKS: Track[] = [
     level: 'Beginner → Senior',
     accentColor: 'var(--chart-2)',
     summary: 'Slice headers & nil-interface trap, GMP scheduler, channels/select/worker pools, context/sync/race detector, escape analysis & GC, errors/testing, and net/http shutdown.'
+  },
+  {
+    id: 'rust',
+    name: 'Rust 2024 Systems & Concurrency',
+    shortName: 'Rust',
+    category: 'Languages',
+    version: 'Rust 2024 Ed.',
+    level: 'Beginner → Senior',
+    accentColor: 'var(--chart-5)',
+    summary: 'Ownership/Borrowing/Lifetimes, &str vs String, Option/Result & thiserror/anyhow, Traits/Orphan Rule/Monomorphization vs dyn Trait, Rc/Arc/Weak/RefCell/Mutex, Send/Sync, Async/Tokio, Pin & unsafe.'
   }
 ];
 

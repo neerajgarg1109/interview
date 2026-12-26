@@ -820,5 +820,31 @@ export const ROADMAPS: Roadmap[] = [
         ]
       }
     ]
+  },
+  {
+    id: 'rust-mastery',
+    title: 'Rust 2024 Systems & Async Mastery (2 Weeks)',
+    subtitle: 'Zero-GC memory-safe systems prep: Ownership, Borrowing & Lifetimes, Enums/Result, Traits vs dyn Trait, Smart Pointers & Send/Sync, Async/Tokio, Pin & unsafe FFI.',
+    weeks: [
+      {
+        week: 'Week 1',
+        focus: 'Ownership, Error Handling & Trait System',
+        tasks: [
+          { id: 'rs-1', label: 'Ownership, Borrowing, Slices & Lifetimes Explained', href: '/tutorials/rust/ownership-borrowing-lifetimes-memory-safety', kind: 'Lesson' },
+          { id: 'rs-2', label: 'Structs, Enums, Pattern Matching & Error Handling', href: '/tutorials/rust/structs-enums-pattern-matching-error-handling', kind: 'Lesson' },
+          { id: 'rs-3', label: 'Traits, Generics, Monomorphization, Closures & Iterators', href: '/tutorials/rust/traits-generics-monomorphization-closures', kind: 'Lesson' },
+          { id: 'rs-4', label: 'Drill 28 Rust Interview Flashcards', href: '/interview/rust', kind: 'Interview' }
+        ]
+      },
+      {
+        week: 'Week 2',
+        focus: 'Smart Pointers, Fearless Concurrency & Async Tokio',
+        tasks: [
+          { id: 'rs-5', label: 'Smart Pointers, Interior Mutability & Concurrency', href: '/tutorials/rust/smart-pointers-interior-mutability-concurrency', kind: 'Lesson' },
+          { id: 'rs-6', label: 'Async Rust & Tokio, Unsafe FFI, Cargo & Testing', href: '/tutorials/rust/async-tokio-unsafe-ffi-cargo-testing', kind: 'Lesson' },
+          { id: 'rs-7', label: 'Pass the 20-Question Rust MCQ Sprint', href: '/quiz/rust', kind: 'Quiz' }
+        ]
+      }
+    ]
   }
 ];

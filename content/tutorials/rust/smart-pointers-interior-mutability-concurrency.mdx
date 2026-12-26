@@ -1,0 +1,63 @@
+---
+title: "Smart Pointers, Interior Mutability & Fearless Concurrency"
+shortTitle: "Smart Pointers & Threads"
+summary: "Master Box, Rc vs Arc, Weak<T> cycle breaking, Cell/RefCell/Mutex/RwLock interior mutability, Send/Sync thread safety, scoped threads, and channels."
+version: "Rust 2024 Ed."
+level: "Mid → Senior"
+updated: "Dec 2026"
+order: 4
+tags: ["rust", "smart-pointers", "arc-mutex", "refcell", "concurrency", "send-sync"]
+---
+
+What happens when single-owner compile-time rules can't express a **graph**, **shared cache**, or **UI callback tree**? Rust gives you explicit, zero-magic **Smart Pointers** and **Interior Mutability** wrappers.
+
+## 1. Smart Pointer Decision Matrix
+
+| Type | Ownership | Thread-Safe (`Send`/`Sync`)? | Typical Use |
+| --- | --- | --- | --- |
+| **`Box<T>`** | Single owner on **heap** | If `T` is | Recursive types (`enum List { Cons(i32, Box<List>), Nil }`), large structs, `Box<dyn Trait>` |
+| **`Rc<T>`** | **Shared** refcount (non-atomic) | **NO** (`!Send`, `!Sync`) | Single-threaded DAGs/UI trees |
+| **`Arc<T>`** | **Shared atomic** refcount | **YES** (if `T: Send + Sync`) | Multi-threaded read-only sharing (configs, pools) |
+| **`Weak<T>`** | Non-owning weak ref | Matches `Rc`/`Arc` | **Breaks reference cycles** (parent ↔ child pointers, caches) |
+| **`Cow<'a, T>`** | Clone-on-Write | If `T` is | Borrow usually, allocate/clone **only when mutation is needed**! |
+
+*(**Cycle leak trap:** Two `Rc`/`Arc` pointers pointing to each other never hit refcount `0` — Rust considers memory leaks "memory-safe"! Always use **`Weak<T>`** for back-edges like child → parent.)*
+
+## 2. Interior Mutability: Mutate Behind `&T`
+
+Sometimes an API demands `&self` (shared reference) while an internal counter or cache must mutate:
+
+| Wrapper | Thread-Safe? | Borrowing Check | Overhead |
+| --- | --- | --- | --- |
+| **`Cell<T>`** | Single-thread | Copies/moves `T` out & in (no references into interior!) | **Zero** (best for `Copy` scalars/flags!) |
+| **`RefCell<T>`** | Single-thread | **Runtime** borrow check (panics if violated!) | Tiny integer counter |
+| **`Mutex<T>`** | **Multi-thread** | OS blocking lock (`.lock().unwrap()`) | Lock acquisition |
+| **`RwLock<T>`** | **Multi-thread** | Many readers **OR** 1 writer | Lock + writer starvation care |
+| **`AtomicUsize` / `OnceLock<T>`** | **Multi-thread** | **Lock-free** CPU atomics / one-time lazy init | Minimal |
+
+<Callout type="warning" title="Classic RefCell Panic & Mutex Poisoning">
+- **`RefCell<T>`** moves borrow checking from **compile time to runtime** — holding `let a = cell.borrow();` and calling `cell.borrow_mut()` in the same scope **panics**!
+- **`Mutex<T>`** wraps the **data itself** (unlike Java/C++ where locks float separately from fields — impossible to forget locking!). If a thread panics while holding a `Mutex`, it becomes **poisoned** (`Err(PoisonError)`). For high-throughput sync code without poisoning, many teams use **`parking_lot::Mutex`**.
+</Callout>
+
+## 3. Fearless Concurrency: Scoped Threads & Channels
+
+```rust
+use std::sync::{Arc, Mutex, mpsc};
+use std::thread;
+
+// 1. Shared mutable state across threads (Arc + Mutex)
+let counter = Arc::new(Mutex::new(0));
+thread::scope(|s| {
+    for _ in 0..4 {
+        let c = Arc::clone(&counter);
+        s.spawn(move || {
+            *c.lock().unwrap() += 1; // auto-unlocks when MutexGuard drops!
+        });
+    }
+}); // Guaranteed all threads join before scope exits — can even borrow stack locals!
+```
+
+- **`std::thread::scope`:** lets spawned threads **safely borrow non-`'static` local stack variables** because all threads are guaranteed joined before `scope` returns!
+- **`mpsc::channel()`** *(Multiple Producer, Single Consumer)*: prefer message passing (*"share memory by communicating"*) to keep lock contention low.
+- **No Data Races — Guaranteed:** trying to share `&mut` or non-`Sync` `Rc<T>` across threads is a **hard compiler error**, not a flaky production crash!
