@@ -128,5 +128,34 @@ export const ROADMAPS: Roadmap[] = [
         ]
       }
     ]
+  },
+  {
+    id: 'sql-dbms-mastery',
+    title: 'SQL & DBMS Mastery Plan (2 Weeks)',
+    subtitle: 'Covers ER/keys, BCNF, joins, window functions, interview SQL queries, MVCC, 2PL, and EXPLAIN tuning.',
+    weeks: [
+      {
+        week: 'Week 1',
+        focus: 'SQL Foundations, Schema & Joins',
+        tasks: [
+          { id: 'db-1', label: 'SQL Commands, Execution Order & NULL Traps', href: '/tutorials/dbms/sql-commands-query-order', kind: 'Lesson' },
+          { id: 'db-2', label: 'ER Model, Keys & Referential Integrity', href: '/tutorials/dbms/er-model-keys-constraints', kind: 'Lesson' },
+          { id: 'db-3', label: 'Normalization: 1NF to BCNF', href: '/tutorials/dbms/normalization-bcnf', kind: 'Lesson' },
+          { id: 'db-4', label: 'SQL Joins Explorer & B+Tree Indexing', href: '/tutorials/dbms/sql-joins-indexing', kind: 'Lesson' },
+          { id: 'db-5', label: 'Run GROUP BY & Anti-Join Queries Live', href: '/playground?preset=sql-group-by', kind: 'Playground' }
+        ]
+      },
+      {
+        week: 'Week 2',
+        focus: 'Window Functions, ACID & Query Tuning',
+        tasks: [
+          { id: 'db-6', label: 'Window Functions, CTEs & Top 5 SQL Queries', href: '/tutorials/dbms/window-functions-ctes-queries', kind: 'Lesson' },
+          { id: 'db-7', label: 'Transactions, ACID & Isolation Levels', href: '/tutorials/dbms/transactions-acid', kind: 'Lesson' },
+          { id: 'db-8', label: 'MVCC, Strict 2PL & EXPLAIN ANALYZE Tuning', href: '/tutorials/dbms/concurrency-locking-query-tuning', kind: 'Lesson' },
+          { id: 'db-9', label: 'Drill 28 SQL & DBMS Flashcards', href: '/interview/dbms', kind: 'Interview' },
+          { id: 'db-10', label: 'Pass the 20-Question DBMS MCQ Sprint', href: '/quiz', kind: 'Quiz' }
+        ]
+      }
+    ]
   }
 ];

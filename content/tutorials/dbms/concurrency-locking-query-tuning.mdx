@@ -1,0 +1,55 @@
+---
+title: "Concurrency Control, MVCC, 2PL & Query Tuning"
+shortTitle: "MVCC, 2PL & Tuning"
+summary: "Understand conflict serializability, Strict 2PL, PostgreSQL MVCC, EXPLAIN ANALYZE scan types, covering/partial indexes, and SQL vs NoSQL."
+version: "PostgreSQL 17"
+level: "Mid → Senior"
+updated: "Dec 2026"
+order: 7
+tags: ["dbms", "mvcc", "2pl", "explain", "tuning"]
+---
+
+## Conflict Serializability & Two-Phase Locking (2PL)
+
+- **Precedence Graph:** Draw edge `T1 → T2` whenever `T1` performs a conflicting operation (`R-W`, `W-R`, or `W-W`) on the same data item before `T2`. If the graph is **acyclic**, the schedule is conflict-serializable!
+- **Two-Phase Locking (2PL):** Every transaction has a **Growing Phase** (acquire locks, release none) and a **Shrinking Phase** (release locks, acquire none).
+- **Strict 2PL:** Holds all **exclusive (write) locks** until `COMMIT`/`ROLLBACK`, preventing cascading rollbacks.
+
+## MVCC (Why Readers Don't Block Writers in PostgreSQL)
+
+Under **Multi-Version Concurrency Control (MVCC)**, `UPDATE` does not overwrite a row in place—it writes a new row version tagged with transaction IDs (`xmin`/`xmax`). Readers see a consistent snapshot without taking read locks, while writers don't block readers. Periodic **`VACUUM`** reclaims obsolete dead tuples.
+
+## Reading `EXPLAIN ANALYZE` Like a Senior Engineer
+
+```sql
+EXPLAIN (ANALYZE, BUFFERS)
+SELECT id, email FROM users WHERE status = 'ACTIVE' AND created_at > '2026-01-01';
+```
+
+- **`Seq Scan`:** Reads entire table—normal for tiny tables or high-selectivity filters; red flag on millions of rows.
+- **`Index Scan`:** Walks B+Tree index, then fetches heap pages.
+- **`Index Only Scan`:** All requested columns live inside the index (**covering index** via `INCLUDE`)—zero heap page reads!
+- **Partial Index:** `CREATE INDEX idx_active_users ON users (created_at) WHERE status = 'ACTIVE';` shrinks index size dramatically.
+
+## SQL vs NoSQL Decision Matrix
+
+| Need | Prefer | Example |
+| --- | --- | --- |
+| Strict ACID, complex joins, reporting | **SQL (RDBMS)** | PostgreSQL, MySQL |
+| Flexible JSON documents, simple reads | **Document Store** | MongoDB |
+| Ultra-fast caching, rate limits, sessions | **Key-Value** | Redis |
+| Huge write-heavy time-series / wide-column | **Wide-Column** | Cassandra |
+
+## Quick Checkpoint
+
+<Checkpoint
+  question="What makes a schedule conflict-serializable in DBMS concurrency theory?"
+  options={[
+    "It contains zero SELECT statements",
+    "Its precedence (conflict) graph contains no cycles",
+    "It runs strictly with autocommit enabled",
+    "It uses only Hash indexes"
+  ]}
+  answer={1}
+  explanation="An acyclic precedence graph proves the interleaved schedule can be topologically ordered into an equivalent serial schedule."
+/>

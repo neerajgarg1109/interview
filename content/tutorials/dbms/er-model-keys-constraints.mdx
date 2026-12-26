@@ -1,0 +1,59 @@
+---
+title: "ER Model, Database Keys & Referential Integrity"
+shortTitle: "ER Model & Keys"
+summary: "Distinguish Superkey, Candidate Key, Primary Key, Alternate Key, and Foreign Key clearly, plus UNIQUE vs PRIMARY KEY and ON DELETE actions."
+version: "2026 Ed."
+level: "Beginner"
+updated: "Dec 2026"
+order: 2
+tags: ["dbms", "er-model", "keys", "constraints"]
+---
+
+## Key Hierarchy in Relational Schemas
+
+| Key Type | Definition | Minimal? | Nulls Allowed? |
+| --- | --- | --- | --- |
+| **Superkey** | Any column set uniquely identifying a row | No (may have extra columns) | Maybe |
+| **Candidate Key** | Minimal superkey (no redundant columns) | **Yes** | Depends |
+| **Primary Key** | Chosen candidate key identifying each row | **Yes** | **Never (`NOT NULL`)** |
+| **Alternate Key** | Candidate keys *not* picked as Primary Key | Yes | Depends (`UNIQUE`) |
+| **Foreign Key** | References a PK/`UNIQUE` key in another table | N/A | Yes (unless `NOT NULL`) |
+
+## `PRIMARY KEY` vs `UNIQUE` Constraint
+
+- A table can have **only one** `PRIMARY KEY`, and it implicitly forbids `NULL`s.
+- A table can have **multiple** `UNIQUE` constraints. In standard SQL / PostgreSQL / MySQL, `UNIQUE` allows multiple `NULL` values (unless declared `NULLS NOT DISTINCT` in PostgreSQL 15+).
+
+## Foreign Key Referential Actions
+
+```sql
+CREATE TABLE enrollments (
+  id BIGINT PRIMARY KEY,
+  user_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  course_id BIGINT REFERENCES courses(id) ON DELETE SET NULL,
+  UNIQUE (user_id, course_id)
+);
+```
+
+- **`RESTRICT` / `NO ACTION`:** Rejects deleting a parent row that still has child rows (safest default for financial records).
+- **`CASCADE`:** Deletes child rows automatically (good for pure dependent rows like order line-items or sessions).
+- **`SET NULL`:** Preserves historical child rows while clearing the deleted parent link.
+
+## ER Modeling Essentials (B.Tech / MCA Exams)
+
+- **Weak Entity:** Lacks a primary key of its own (e.g., `Dependent` tied to `Employee`); represented by a double rectangle and identified via a **partial key** + owner PK.
+- **Cardinality Ratios:** `1:1`, `1:N` (foreign key goes on the `N` side!), and `M:N` (always requires a **junction/join table** with both foreign keys).
+
+## Quick Checkpoint
+
+<Checkpoint
+  question="In a 1:N relationship between Department (1) and Employee (N), where should the Foreign Key be placed?"
+  options={[
+    "In Department, storing a comma-separated list of employee IDs",
+    "In Employee, referencing department_id",
+    "Inside a mandatory separate 3-column table",
+    "Neither table needs a key"
+  ]}
+  answer={1}
+  explanation="Placing department_id on the N (many) side preserves 1NF atomicity and enforces referential integrity cleanly."
+/>

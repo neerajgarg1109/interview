@@ -1,0 +1,65 @@
+---
+title: "SQL Commands, Logical Execution Order & NULL Traps"
+shortTitle: "SQL Order & NULL Traps"
+summary: "Master DDL/DML/DCL/TCL, DELETE vs TRUNCATE vs DROP, how SQL engines actually execute clauses, WHERE vs HAVING, and 3-valued NULL traps."
+version: "PostgreSQL 17"
+level: "Beginner → Mid"
+updated: "Dec 2026"
+order: 1
+tags: ["sql", "dbms", "where-having", "null", "truncate"]
+---
+
+## SQL Command Sub-Languages
+
+| Group | Purpose | Commands |
+| --- | --- | --- |
+| **DDL** (Definition) | Define/alter schema objects | `CREATE`, `ALTER`, `DROP`, `TRUNCATE` |
+| **DQL** (Query) | Read data | `SELECT` |
+| **DML** (Manipulation) | Modify rows | `INSERT`, `UPDATE`, `DELETE`, `MERGE` |
+| **DCL** (Control) | Permissions | `GRANT`, `REVOKE` |
+| **TCL** (Transaction) | Atomicity & savepoints | `BEGIN`, `COMMIT`, `ROLLBACK`, `SAVEPOINT` |
+
+## `DELETE` vs `TRUNCATE` vs `DROP`
+
+| Feature | `DELETE` | `TRUNCATE` | `DROP` |
+| --- | --- | --- | --- |
+| **Type** | DML | DDL | DDL |
+| **`WHERE` filter?** | Yes | No (empties entire table) | No (removes table + schema) |
+| **Rollback?** | Yes | Yes in PostgreSQL; auto-commits in MySQL/Oracle | Yes in PG; auto-commits in MySQL/Oracle |
+| **Row Triggers?** | Fires `ON DELETE` triggers | Usually skipped | N/A |
+| **Speed** | Slower (row-by-row) | Very fast (deallocates pages) | Instant metadata drop |
+
+## Logical SQL Execution Order
+
+You *write* `SELECT` first, but the database executes clauses in this order:
+
+```text
+1. FROM / JOIN    → Build working row set
+2. WHERE          → Filter individual rows (cannot use aggregates or SELECT aliases!)
+3. GROUP BY       → Collapse rows into groups
+4. HAVING         → Filter groups after aggregation
+5. SELECT         → Compute expressions & aliases (+ window functions)
+6. DISTINCT       → Remove duplicate output rows
+7. ORDER BY       → Sort final rows (can use SELECT aliases!)
+8. LIMIT / OFFSET → Return requested page
+```
+
+## Three-Valued `NULL` Logic Traps
+
+- `NULL = NULL` evaluates to **`UNKNOWN`**, NOT `TRUE`! Always write `IS NULL` / `IS NOT NULL`.
+- `COUNT(*)` counts **all rows**; `COUNT(col)` ignores `NULL` values.
+- **`NOT IN` trap:** `WHERE id NOT IN (1, 2, NULL)` returns **zero rows** because `id != NULL` is `UNKNOWN`! Prefer `NOT EXISTS` or `LEFT JOIN ... IS NULL`.
+
+## Quick Checkpoint
+
+<Checkpoint
+  question="Why does `WHERE col NOT IN (1, 2, NULL)` return zero rows even when rows have col = 5?"
+  options={[
+    "SQL forbids integers and NULL in the same list",
+    "Because 5 != NULL evaluates to UNKNOWN, making the entire AND condition UNKNOWN/false",
+    "NOT IN only works on VARCHAR columns",
+    "It automatically drops the table"
+  ]}
+  answer={1}
+  explanation="NOT IN expands to (col != 1 AND col != 2 AND col != NULL). Since anything compared with NULL yields UNKNOWN, the WHERE predicate never evaluates to TRUE."
+/>

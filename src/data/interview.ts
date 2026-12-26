@@ -16,16 +16,104 @@ export interface InterviewQuestion {
 export const INTERVIEW_QS: InterviewQuestion[] = [
   /* ---------- DBMS ---------- */
   {
-    id: 'iq-dbms-acid',
+    id: 'iq-dbms-ddl-dml-tcl',
     trackId: 'dbms',
     difficulty: 'Fresher',
-    tags: ['Transactions', 'DBMS'],
-    q: 'Explain ACID properties using a bank transfer example.',
-    hint: 'Tie each letter to a concrete failure mode (partial update, constraint breach, concurrent read, power loss).',
-    a: 'Atomicity ensures debit and credit either both commit or both roll back together. Consistency preserves invariants such as non-negative balance checks and foreign keys. Isolation prevents concurrent transactions from reading dirty or torn intermediate states. Durability guarantees committed writes survive crashes via write-ahead logging (WAL) and fsync.',
-    code: `BEGIN;\nUPDATE accounts SET balance = balance - 500 WHERE id = 1;\nUPDATE accounts SET balance = balance + 500 WHERE id = 2;\nCOMMIT;`,
-    followUp: 'What is the difference between Read Committed and Serializable isolation?',
-    pitfall: 'Confusing Atomicity (all-or-nothing execution) with Isolation (concurrency shielding).'
+    tags: ['SQL', 'Basics'],
+    q: 'Distinguish DDL, DML, DQL, DCL, and TCL commands in SQL.',
+    hint: 'Group CREATE/ALTER, SELECT, INSERT/UPDATE/DELETE, GRANT/REVOKE, and COMMIT/ROLLBACK.',
+    a: 'DDL (CREATE, ALTER, DROP, TRUNCATE) defines or removes schema structure. DQL (SELECT) reads data. DML (INSERT, UPDATE, DELETE, MERGE) modifies rows. DCL (GRANT, REVOKE) manages privileges. TCL (BEGIN, COMMIT, ROLLBACK, SAVEPOINT) controls transaction boundaries.',
+    followUp: 'Why is TRUNCATE classified as DDL rather than DML?',
+    pitfall: 'Classifying TRUNCATE as DML just because it deletes rows.'
+  },
+  {
+    id: 'iq-dbms-delete-truncate-drop',
+    trackId: 'dbms',
+    difficulty: 'Fresher',
+    tags: ['SQL', 'DBMS'],
+    q: 'What is the difference between DELETE, TRUNCATE, and DROP?',
+    hint: 'Check WHERE filter, rollback behavior (PG vs MySQL), triggers, and schema retention.',
+    a: 'DELETE (DML) removes matching rows via WHERE, fires row triggers, logs row changes, and rolls back cleanly. TRUNCATE (DDL) deallocates all table pages very fast while keeping the table schema (transactional in PostgreSQL; auto-commits in MySQL/Oracle). DROP (DDL) removes the rows, schema, indexes, and constraints entirely.',
+    followUp: 'Does DELETE reset an auto-increment / SERIAL sequence?',
+    pitfall: 'Assuming TRUNCATE can never be rolled back in any database—PostgreSQL supports transactional TRUNCATE.'
+  },
+  {
+    id: 'iq-dbms-exec-order',
+    trackId: 'dbms',
+    difficulty: 'Fresher',
+    tags: ['SQL', 'Follow-up Trap'],
+    q: 'In what logical order does a SQL engine execute query clauses?',
+    hint: 'FROM comes first; SELECT happens near the end—before ORDER BY.',
+    a: 'Logical execution order is: FROM / JOIN → WHERE → GROUP BY → HAVING → SELECT (plus window functions) → DISTINCT → ORDER BY → LIMIT / OFFSET. This explains why you can reference a SELECT column alias inside ORDER BY, but NOT inside WHERE or HAVING in standard SQL.',
+    followUp: 'Can you reference a window function alias directly in WHERE?',
+    pitfall: 'Trying `SELECT price * qty AS total FROM orders WHERE total > 100`.'
+  },
+  {
+    id: 'iq-dbms-where-having',
+    trackId: 'dbms',
+    difficulty: 'Fresher',
+    tags: ['SQL', 'Aggregation'],
+    q: 'What is the difference between WHERE and HAVING?',
+    hint: 'Row filtering before GROUP BY vs group filtering after aggregation.',
+    a: 'WHERE filters individual rows BEFORE GROUP BY and cannot contain aggregate functions like COUNT() or SUM(). HAVING filters aggregated groups AFTER GROUP BY. Filtering early with WHERE shrinks the dataset sooner and allows index usage.',
+    code: `SELECT course_id, COUNT(*) AS learners\nFROM enrollments\nWHERE progress > 0\nGROUP BY course_id\nHAVING COUNT(*) >= 5;`,
+    followUp: 'Does moving a non-aggregate predicate from HAVING to WHERE improve speed?',
+    pitfall: 'Putting `COUNT(*) > 2` inside WHERE.'
+  },
+  {
+    id: 'iq-dbms-null-traps',
+    trackId: 'dbms',
+    difficulty: 'Mid-Level',
+    tags: ['SQL', 'Output Trap'],
+    q: 'Why does `WHERE id NOT IN (1, 2, NULL)` return zero rows, and how do COUNT(*) and COUNT(col) differ?',
+    hint: 'Explain SQL 3-valued logic (TRUE / FALSE / UNKNOWN).',
+    a: 'Any equality or inequality comparison against NULL evaluates to UNKNOWN, not TRUE or FALSE. `NOT IN (1, 2, NULL)` expands to `id != 1 AND id != 2 AND id != NULL`, which is never TRUE—returning 0 rows! Use `NOT EXISTS` or `LEFT JOIN ... IS NULL` instead. Separately, COUNT(*) counts every row while COUNT(col) skips rows where col is NULL.',
+    followUp: 'How does `COALESCE(a, b, 0)` help handle NULLs safely?',
+    pitfall: 'Using `=` or `!=` instead of `IS NULL` / `IS NOT NULL`.'
+  },
+  {
+    id: 'iq-dbms-keys',
+    trackId: 'dbms',
+    difficulty: 'Fresher',
+    tags: ['DBMS', 'Schema'],
+    q: 'Differentiate Superkey, Candidate Key, Primary Key, Alternate Key, and Foreign Key.',
+    hint: 'Start from uniqueness, then minimality, then chosen identifier.',
+    a: 'A Superkey is any set of columns uniquely identifying a row. A Candidate Key is a minimal superkey (no redundant columns). One Candidate Key is chosen as the Primary Key (always NOT NULL); the remaining candidate keys are Alternate Keys. A Foreign Key references a PK or UNIQUE key in another table to enforce referential integrity.',
+    followUp: 'What is a Surrogate Key vs a Natural Key?',
+    pitfall: 'Forgetting a Candidate Key can be composite (more than one column).'
+  },
+  {
+    id: 'iq-dbms-pk-unique',
+    trackId: 'dbms',
+    difficulty: 'Fresher',
+    tags: ['SQL', 'Constraints'],
+    q: 'What is the difference between PRIMARY KEY and UNIQUE constraints?',
+    hint: 'Count per table and NULL handling.',
+    a: 'A table has at most one PRIMARY KEY and it strictly disallows NULLs. A table can have multiple UNIQUE constraints, and standard SQL / PostgreSQL / MySQL allow multiple NULL values in a UNIQUE column (unless you specify `NULLS NOT DISTINCT` in PostgreSQL 15+).',
+    followUp: 'Why do both constraints automatically create an index under the hood?',
+    pitfall: 'Saying a UNIQUE column can only contain a single NULL across all SQL engines.'
+  },
+  {
+    id: 'iq-dbms-er-weak',
+    trackId: 'dbms',
+    difficulty: 'Fresher',
+    tags: ['DBMS', 'ER Model'],
+    q: 'What is a weak entity in an ER diagram, and how do you model an M:N relationship?',
+    hint: 'Partial key + owner PK; junction/bridge table.',
+    a: 'A weak entity cannot be uniquely identified by its own attributes alone (e.g., Dependent or Room inside Building)—it relies on an owner entity’s PK plus its own partial key (discriminator). An M:N relationship always converts into a junction/join table holding foreign keys to both parent tables.',
+    followUp: 'Where does the foreign key go in a 1:N relationship?',
+    pitfall: 'Storing comma-separated IDs in a single column to represent M:N.'
+  },
+  {
+    id: 'iq-dbms-normal-forms',
+    trackId: 'dbms',
+    difficulty: 'Fresher',
+    tags: ['Normalization', 'DBMS'],
+    q: 'Summarize 1NF, 2NF, 3NF, and the three anomalies normalization solves.',
+    hint: 'Atomic cells, no partial key deps, no transitive deps.',
+    a: 'Normalization eliminates Insertion, Update, and Deletion anomalies. 1NF enforces atomic single values (no repeating groups). 2NF removes partial dependencies on part of a composite candidate key. 3NF removes transitive dependencies (non-prime → non-prime).',
+    followUp: 'When do real production systems intentionally denormalize?',
+    pitfall: 'Confusing partial dependency (2NF issue) with transitive dependency (3NF issue).'
   },
   {
     id: 'iq-dbms-bcnf',
@@ -39,6 +127,130 @@ export const INTERVIEW_QS: InterviewQuestion[] = [
     pitfall: 'Saying BCNF always eliminates join anomalies without checking dependency preservation.'
   },
   {
+    id: 'iq-dbms-joins',
+    trackId: 'dbms',
+    difficulty: 'Fresher',
+    tags: ['SQL', 'Joins'],
+    q: 'Compare INNER, LEFT, RIGHT, FULL OUTER, CROSS, and SELF joins.',
+    hint: 'Explain matched rows vs NULL padding on unmatched sides.',
+    a: 'INNER returns only matching pairs. LEFT keeps every row from the left table (NULL-padding unmatched right columns). RIGHT keeps every row from the right table. FULL OUTER keeps all rows from both. CROSS produces the Cartesian product (M×N rows). A SELF JOIN joins a table to itself (e.g., employees and their managers).',
+    followUp: 'What is the anti-join pattern to find users with zero orders?',
+    pitfall: 'Filtering on a RIGHT table column inside WHERE after a LEFT JOIN—turning it accidentally into an INNER JOIN!'
+  },
+  {
+    id: 'iq-dbms-union',
+    trackId: 'dbms',
+    difficulty: 'Fresher',
+    tags: ['SQL'],
+    q: 'What is the difference between UNION and UNION ALL?',
+    hint: 'Deduplication sort/hash overhead vs raw concatenation.',
+    a: 'Both combine result sets with matching column counts and compatible types. UNION removes duplicate rows (requiring an extra sort or hash step), whereas UNION ALL keeps every row including duplicates and is noticeably faster. Prefer UNION ALL whenever duplicates are impossible or desired.',
+    followUp: 'What is the difference between UNION and JOIN?',
+    pitfall: 'Using UNION by habit when combining disjoint partitions.'
+  },
+  {
+    id: 'iq-dbms-exists-in',
+    trackId: 'dbms',
+    difficulty: 'Mid-Level',
+    tags: ['SQL', 'Performance'],
+    q: 'EXISTS vs IN—and why is NOT EXISTS safer than NOT IN?',
+    hint: 'Short-circuit boolean match + NULL safety.',
+    a: 'EXISTS returns TRUE as soon as it finds the first matching row (short-circuiting), which shines on large correlated subqueries with indexes. IN checks membership in a list/result set. Always prefer NOT EXISTS over NOT IN when the subquery column can contain NULLs, because a single NULL causes NOT IN to return zero rows.',
+    followUp: 'Can modern PostgreSQL rewrite simple IN subqueries into semi-joins?',
+    pitfall: 'Forgetting NULL breaks NOT IN.'
+  },
+  {
+    id: 'iq-dbms-window-ranks',
+    trackId: 'dbms',
+    difficulty: 'Mid-Level',
+    tags: ['SQL', 'Window Functions'],
+    q: 'Compare ROW_NUMBER(), RANK(), and DENSE_RANK() on salaries [100, 90, 90, 80].',
+    hint: 'Look at ties and whether numbers skip afterward.',
+    a: 'ROW_NUMBER() always produces unique consecutive ranks (1, 2, 3, 4). RANK() ties equal values and SKIPS numbers (1, 2, 2, 4). DENSE_RANK() ties equal values with NO gaps (1, 2, 2, 3)—always use DENSE_RANK() for "Nth highest distinct salary" questions.',
+    code: `WITH ranked AS (\n  SELECT name, salary, DENSE_RANK() OVER (ORDER BY salary DESC) AS rnk\n  FROM employees\n) SELECT * FROM ranked WHERE rnk = 2;`,
+    followUp: 'How do window functions differ from GROUP BY?',
+    pitfall: 'Using RANK() when the prompt asks for 2nd highest distinct salary with ties.'
+  },
+  {
+    id: 'iq-dbms-nth-salary',
+    trackId: 'dbms',
+    difficulty: 'Fresher',
+    tags: ['SQL', 'Queries'],
+    q: 'Write two ways to find the 2nd highest salary in SQL.',
+    hint: 'One with LIMIT/OFFSET + DISTINCT, one with DENSE_RANK() window function.',
+    a: 'Classic approach: `SELECT DISTINCT salary FROM employees ORDER BY salary DESC LIMIT 1 OFFSET 1;` (returns empty if fewer than 2 distinct salaries). Modern scalable approach (handles ties and generalizes to top-N per department): wrap `DENSE_RANK() OVER (ORDER BY salary DESC)` in a CTE and filter `WHERE rnk = 2`.',
+    followUp: 'How do you extend that to the top 2 salaries per department?',
+    pitfall: 'Forgetting DISTINCT with LIMIT 1 OFFSET 1 when two people share the highest salary.'
+  },
+  {
+    id: 'iq-dbms-duplicates',
+    trackId: 'dbms',
+    difficulty: 'Fresher',
+    tags: ['SQL', 'Queries'],
+    q: 'How do you find (and safely delete) duplicate email rows while keeping the oldest ID?',
+    hint: 'GROUP BY + HAVING to find; ROW_NUMBER() PARTITION BY email to delete duplicates.',
+    a: 'To find duplicates: `SELECT email, COUNT(*) FROM users GROUP BY email HAVING COUNT(*) > 1`. To delete duplicates keeping the lowest ID: assign `ROW_NUMBER() OVER (PARTITION BY email ORDER BY id)` inside a CTE and delete every row where `rn > 1`.',
+    code: `WITH dupes AS (\n  SELECT id, ROW_NUMBER() OVER (PARTITION BY email ORDER BY id) AS rn\n  FROM users\n) DELETE FROM users WHERE id IN (SELECT id FROM dupes WHERE rn > 1);`,
+    followUp: 'How do you prevent duplicates permanently afterward?',
+    pitfall: 'Cleaning duplicates once without adding a UNIQUE constraint.'
+  },
+  {
+    id: 'iq-dbms-cte-view-mview',
+    trackId: 'dbms',
+    difficulty: 'Mid-Level',
+    tags: ['SQL', 'Architecture'],
+    q: 'Compare CTEs (WITH), Views, and Materialized Views.',
+    hint: 'Scope lifetime and whether rows are physically persisted.',
+    a: 'A CTE is a named temporary subquery scoped strictly to one SQL statement (great for readability and recursive tree queries). A View is a saved virtual query definition that stores no rows and runs fresh on every read. A Materialized View persists computed rows on disk for fast BI/analytics queries and must be refreshed periodically.',
+    followUp: 'When would you use a Recursive CTE?',
+    pitfall: 'Assuming a regular SQL View caches query results like a Materialized View.'
+  },
+  {
+    id: 'iq-dbms-acid',
+    trackId: 'dbms',
+    difficulty: 'Fresher',
+    tags: ['Transactions', 'DBMS'],
+    q: 'Explain ACID properties using a bank transfer example.',
+    hint: 'Tie each letter to a concrete failure mode (partial update, constraint breach, concurrent read, power loss).',
+    a: 'Atomicity ensures debit and credit either both commit or both roll back together. Consistency preserves invariants such as non-negative balance checks and foreign keys. Isolation prevents concurrent transactions from reading dirty or torn intermediate states. Durability guarantees committed writes survive crashes via write-ahead logging (WAL) and fsync.',
+    code: `BEGIN;\nUPDATE accounts SET balance = balance - 500 WHERE id = 1;\nUPDATE accounts SET balance = balance + 500 WHERE id = 2;\nCOMMIT;`,
+    followUp: 'What is the difference between Read Committed and Serializable isolation?',
+    pitfall: 'Confusing Atomicity (all-or-nothing execution) with Isolation (concurrency shielding).'
+  },
+  {
+    id: 'iq-dbms-isolation',
+    trackId: 'dbms',
+    difficulty: 'Mid-Level',
+    tags: ['Transactions', 'DBMS'],
+    q: 'Explain Dirty Read, Non-Repeatable Read, and Phantom Read—and the 4 isolation levels.',
+    hint: 'Uncommitted data vs updated row vs newly inserted matching rows.',
+    a: 'Dirty Read reads uncommitted data that might roll back. Non-Repeatable Read sees a committed UPDATE change a row read twice in one transaction. Phantom Read sees new rows from a committed INSERT match a range filter on re-read. Read Committed blocks dirty reads (PG default); Repeatable Read also blocks non-repeatable reads (and phantoms in PG MVCC); Serializable guarantees full serial equivalence.',
+    followUp: 'Why doesn’t everyone run every query at Serializable?',
+    pitfall: 'Thinking PostgreSQL’s Repeatable Read behaves identically to the ANSI SQL minimum.'
+  },
+  {
+    id: 'iq-dbms-mvcc',
+    trackId: 'dbms',
+    difficulty: 'Senior',
+    tags: ['Transactions', 'PostgreSQL'],
+    q: 'How does MVCC allow readers to never block writers in PostgreSQL?',
+    hint: 'Row versioning (xmin/xmax snapshots) + VACUUM cleanup.',
+    a: 'Multi-Version Concurrency Control keeps multiple row versions instead of overwriting in place. UPDATE creates a new tuple version tagged with transaction visibility IDs (`xmin`/`xmax`). Readers inspect a consistent snapshot of committed tuples without taking read locks, so reads and writes run concurrently. Periodic VACUUM removes dead obsolete tuples.',
+    followUp: 'What is table bloat if autovacuum falls behind?',
+    pitfall: 'Assuming SELECT statements always hold shared locks in PostgreSQL.'
+  },
+  {
+    id: 'iq-dbms-2pl',
+    trackId: 'dbms',
+    difficulty: 'Mid-Level',
+    tags: ['DBMS', 'Concurrency'],
+    q: 'Explain Conflict Serializability and Strict Two-Phase Locking (Strict 2PL).',
+    hint: 'Acyclic precedence graph + holding write locks until COMMIT.',
+    a: 'A schedule is conflict-serializable if its precedence graph (edges for R-W, W-R, W-W conflicts on the same item) has NO cycles. Basic 2PL has a growing phase (acquire locks) and shrinking phase (release locks). Strict 2PL holds ALL exclusive write locks until COMMIT/ROLLBACK, preventing cascading rollbacks.',
+    followUp: 'Does 2PL prevent deadlocks automatically?',
+    pitfall: 'Assuming 2PL prevents deadlocks (it guarantees serializability, NOT deadlock freedom!).'
+  },
+  {
     id: 'iq-dbms-index',
     trackId: 'dbms',
     difficulty: 'Mid-Level',
@@ -48,6 +260,72 @@ export const INTERVIEW_QS: InterviewQuestion[] = [
     a: 'B+Trees keep keys sorted and store all data pointers inside linked leaf nodes. This supports O(log n) point lookups, fast range queries (BETWEEN, <, >), prefix LIKE queries, and ordered scans (ORDER BY) with minimal random disk I/O. Hash indexes only accelerate equality (=) checks.',
     followUp: 'Why does column order matter in a composite index (a, b)?',
     pitfall: 'Adding an index on every column and slowing down INSERT/UPDATE/DELETE writes.'
+  },
+  {
+    id: 'iq-dbms-clustered-index',
+    trackId: 'dbms',
+    difficulty: 'Mid-Level',
+    tags: ['Indexing', 'DBMS'],
+    q: 'What is the difference between a Clustered Index and a Non-Clustered Index?',
+    hint: 'Physical table storage order vs separate lookup structure.',
+    a: 'A Clustered Index dictates the physical order in which table rows are stored on disk (so a table can have at most ONE clustered index—e.g., InnoDB stores rows inside the PK B+Tree). A Non-Clustered Index lives separately and stores indexed keys plus row pointers/PKs. PostgreSQL uses heap tables with secondary indexes (and optional one-off CLUSTER).',
+    followUp: 'Why is a random UUID v4 PK worse for InnoDB clustered index writes than UUID v7 / BIGSERIAL?',
+    pitfall: 'Claiming a table can have multiple clustered indexes.'
+  },
+  {
+    id: 'iq-dbms-composite-prefix',
+    trackId: 'dbms',
+    difficulty: 'Mid-Level',
+    tags: ['Indexing', 'Performance'],
+    q: 'Explain the Leftmost Prefix Rule for composite index `(a, b, c)`.',
+    hint: 'Sorted lexicographically by a, then b, then c.',
+    a: 'A composite B+Tree index `(a, b, c)` accelerates lookups on `(a)`, `(a, b)`, and `(a, b, c)` because keys sort by `a` first. It generally does NOT accelerate queries filtering solely on `(b)` or `(c)`. Put equality filters before range filters when designing composite indexes.',
+    followUp: 'What happens if you wrap an indexed column in `LOWER(email)`?',
+    pitfall: 'Creating `(created_at, user_id)` when queries filter `WHERE user_id = 42 ORDER BY created_at`.'
+  },
+  {
+    id: 'iq-dbms-covering-partial',
+    trackId: 'dbms',
+    difficulty: 'Senior',
+    tags: ['Indexing', 'PostgreSQL'],
+    q: 'What are Covering Indexes (`INCLUDE`) and Partial Indexes?',
+    hint: 'Index-Only Scan vs indexing only a hot subset of rows.',
+    a: 'A Covering Index stores extra non-key payload columns (`INCLUDE (email)`) inside leaf pages so PostgreSQL serves the query via an Index-Only Scan without touching the main table heap. A Partial Index indexes only rows matching a predicate (`WHERE status = \'PENDING\'`), making the index dramatically smaller and faster to update.',
+    followUp: 'How does `EXPLAIN (ANALYZE, BUFFERS)` verify whether an Index-Only Scan happened?',
+    pitfall: 'Adding huge text blobs into INCLUDE and bloating RAM index pages.'
+  },
+  {
+    id: 'iq-dbms-explain',
+    trackId: 'dbms',
+    difficulty: 'Mid-Level',
+    tags: ['Performance', 'PostgreSQL'],
+    q: 'How do you debug a slow SQL query in production?',
+    hint: 'EXPLAIN ANALYZE, Seq Scan, row estimate mismatch, N+1, and missing indexes.',
+    a: 'Run `EXPLAIN (ANALYZE, BUFFERS)` to compare planned vs actual row counts and read buffer hits. Look for unexpected `Seq Scan` on large tables, expensive sorts/hashes spilling to disk, functions breaking index usage (`LOWER(col)`), `SELECT *` over-fetching, and N+1 loops in application code. Add targeted composite/partial indexes and update stats (`ANALYZE`).',
+    followUp: 'Difference between `EXPLAIN` and `EXPLAIN ANALYZE` on a DELETE query?',
+    pitfall: 'Running `EXPLAIN ANALYZE DELETE ...` in production without wrapping it in `BEGIN; ... ROLLBACK;`—it actually executes the query!'
+  },
+  {
+    id: 'iq-dbms-oltp-olap',
+    trackId: 'dbms',
+    difficulty: 'Fresher',
+    tags: ['DBMS', 'Data Warehouse'],
+    q: 'Compare OLTP vs OLAP databases.',
+    hint: 'Normalized real-time row writes vs denormalized analytical columnar scans.',
+    a: 'OLTP (PostgreSQL, MySQL) handles high-concurrency, short transactional reads/writes using normalized 3NF row-oriented tables. OLAP (BigQuery, Snowflake, ClickHouse) powers heavy historical analytics aggregations using denormalized Star/Snowflake schemas and columnar storage.',
+    followUp: 'Why do columnar stores crush row stores on `SELECT AVG(price)`?',
+    pitfall: 'Running multi-million-row BI dashboards directly against the live production OLTP database.'
+  },
+  {
+    id: 'iq-dbms-sql-nosql-cap',
+    trackId: 'dbms',
+    difficulty: 'Mid-Level',
+    tags: ['DBMS', 'System Design'],
+    q: 'SQL vs NoSQL—and what does the CAP Theorem say?',
+    hint: 'During a network Partition, pick Consistency OR Availability.',
+    a: 'Choose SQL for relational integrity, transactions, and complex ad-hoc joins. Choose NoSQL when horizontal write scaling, flexible documents (MongoDB), sub-ms KV caching (Redis), or wide-column time-series (Cassandra) fit better. The CAP Theorem states that under a network Partition (P), a distributed system must trade off strict Consistency (C) against Availability (A).',
+    followUp: 'Why is "choose CA" not a real option in distributed networks?',
+    pitfall: 'Claiming NoSQL databases are always faster than PostgreSQL.'
   },
   /* ---------- OPERATING SYSTEMS ---------- */
   {
