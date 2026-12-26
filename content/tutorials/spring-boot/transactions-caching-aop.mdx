@@ -1,0 +1,67 @@
+---
+title: "@Transactional Proxy Traps, Caching & Spring AOP"
+shortTitle: "Transactions, Cache & AOP"
+summary: "Avoid the #1 Spring Boot bug (self-invocation bypassing @Transactional), master rollback rules, propagation, AOP advice, and @Cacheable with Redis."
+version: "Spring Boot 3.4"
+level: "Mid → Senior"
+updated: "Dec 2026"
+order: 4
+tags: ["spring-boot", "transactional", "aop", "caching"]
+---
+
+## The #1 `@Transactional` Bug: Self-Invocation
+
+Spring implements `@Transactional` (and `@Cacheable` / `@Async`) by wrapping your bean in a **dynamic proxy**. External callers hit the proxy—**internal `this.method()` calls bypass the proxy completely!**
+
+```java
+@Service
+public class OrderService {
+  public void placeOrder(Order req) {
+    // BUG: direct `this.` call bypasses Spring's proxy -> NO transaction starts!
+    saveOrderTx(req);
+  }
+
+  @Transactional
+  public void saveOrderTx(Order req) { /* ... */ }
+}
+// FIX: Move saveOrderTx() into a separate @Service bean (or use TransactionTemplate).
+```
+
+## Rollback & Propagation Rules
+
+- **Default rollback:** Rolls back **only** on unchecked exceptions (`RuntimeException` / `Error`). Checked exceptions commit by default unless you specify `@Transactional(rollbackFor = Exception.class)`.
+- **`REQUIRED` (default):** Joins the active transaction, or creates a new one if none exists.
+- **`REQUIRES_NEW`:** Suspends any outer transaction and starts an independent transaction (great for audit logs that must persist even if the main order rolls back).
+- **`readOnly = true`:** Tells Hibernate to skip dirty-checking snapshots on read endpoints—faster and lower memory.
+
+## Declarative Caching with Redis (`@Cacheable`)
+
+```java
+@Cacheable(value = "courses", key = "#id")
+public CourseDto getCourse(long id) { ... }
+
+@CacheEvict(value = "courses", key = "#id")
+public void updateCourse(long id, UpdateCourseReq req) { ... }
+```
+
+Remember: the exact same **proxy self-invocation rule** applies to `@Cacheable`!
+
+## Spring AOP Terminology
+
+- **Aspect:** Cross-cutting module (logging, tracing, security).
+- **Pointcut:** Expression matching target methods (`execution(* com.app.service.*.*(..))`).
+- **Advice:** Action taken (`@Before`, `@AfterReturning`, `@AfterThrowing`, `@Around`).
+
+## Quick Checkpoint
+
+<Checkpoint
+  question="By default in Spring Boot, what happens when a @Transactional method throws a checked IOException?"
+  options={[
+    "The transaction always rolls back automatically",
+    "The transaction commits unless rollbackFor = IOException.class (or Exception.class) is specified",
+    "Spring disables the database connection pool",
+    "The exception is silently ignored"
+  ]}
+  answer={1}
+  explanation="Spring rolls back by default only for RuntimeException and Error. Use rollbackFor to roll back on checked exceptions."
+/>

@@ -92,12 +92,16 @@ export const ROADMAPS: Roadmap[] = [
       },
       {
         week: 'Week 3',
-        focus: 'Spring Boot 3.4 Architecture',
+        focus: 'Spring Boot 3.4 Production & Microservices',
         tasks: [
           { id: 'sj-4', label: 'IoC Container, Bean Lifecycle & Constructor DI', href: '/tutorials/spring-boot/ioc-di-lifecycle', kind: 'Lesson' },
+          { id: 'sj-4b', label: 'Auto-Configuration, Profiles, Actuator & Virtual Threads', href: '/tutorials/spring-boot/auto-config-profiles-actuator', kind: 'Lesson' },
           { id: 'sj-5', label: 'REST APIs, Spring Data JPA & N+1 Prevention', href: '/tutorials/spring-boot/rest-api-jpa', kind: 'Lesson' },
+          { id: 'sj-5b', label: '@Transactional Proxy Traps, Caching & AOP', href: '/tutorials/spring-boot/transactions-caching-aop', kind: 'Lesson' },
           { id: 'sj-6', label: 'Stateless JWT Security & Slice Testing', href: '/tutorials/spring-boot/security-jwt-testing', kind: 'Lesson' },
-          { id: 'sj-7', label: 'Master Spring Boot Interview Deck', href: '/interview/spring-boot', kind: 'Interview' }
+          { id: 'sj-6b', label: 'Modern Microservices: Resilience4j, Gateway & Tracing', href: '/tutorials/spring-boot/microservices-resilience-observability', kind: 'Lesson' },
+          { id: 'sj-7', label: 'Drill 26 Spring Boot Interview Flashcards', href: '/interview/spring-boot', kind: 'Interview' },
+          { id: 'sj-8', label: 'Pass the 20-Question Spring Boot MCQ Sprint', href: '/quiz', kind: 'Quiz' }
         ]
       }
     ]

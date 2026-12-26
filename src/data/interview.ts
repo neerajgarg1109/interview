@@ -466,6 +466,28 @@ export const INTERVIEW_QS: InterviewQuestion[] = [
   },
   /* ---------- SPRING BOOT ---------- */
   {
+    id: 'iq-sb-spring-vs-boot',
+    trackId: 'spring-boot',
+    difficulty: 'Fresher',
+    tags: ['Basics', 'Spring Boot 3.4'],
+    q: 'What is the difference between Spring Framework and Spring Boot?',
+    hint: 'Think auto-configuration, starters, embedded server, and production Actuator.',
+    a: 'Spring Framework provides the core IoC/DI container, AOP, MVC, and data abstractions—but traditionally required heavy manual XML/Java configuration and external WAR deployment. Spring Boot builds on top of Spring with opinionated starter dependencies, conditional auto-configuration, embedded Tomcat/Netty, and built-in Actuator observability so services ship as self-contained runnable JARs.',
+    followUp: 'What does `@SpringBootApplication` expand into?',
+    pitfall: 'Thinking Spring Boot replaces Spring Core rather than auto-configuring it.'
+  },
+  {
+    id: 'iq-sb-auto-config',
+    trackId: 'spring-boot',
+    difficulty: 'Mid-Level',
+    tags: ['Auto-Config', 'Spring Boot 3.4'],
+    q: 'How does Spring Boot Auto-Configuration work internally?',
+    hint: 'AutoConfiguration.imports + @ConditionalOnClass / @ConditionalOnMissingBean.',
+    a: '`@EnableAutoConfiguration` reads candidate classes from `META-INF/spring/org.springframework.boot.autoconfigure.AutoConfiguration.imports` and evaluates `@ConditionalOnClass`, `@ConditionalOnMissingBean`, and `@ConditionalOnProperty`. For example, seeing HikariCP + JDBC on the classpath automatically creates a `DataSource` unless you define your own bean first.',
+    followUp: 'How can you debug which auto-configurations matched or were skipped at startup?',
+    pitfall: 'Forgetting to pass `--debug` (or `debug=true`) when inspecting the ConditionEvaluationReport.'
+  },
+  {
     id: 'iq-sb-di',
     trackId: 'spring-boot',
     difficulty: 'Fresher',
@@ -476,6 +498,73 @@ export const INTERVIEW_QS: InterviewQuestion[] = [
     code: `@Service\npublic class CourseService {\n  private final CourseRepository repo;\n  public CourseService(CourseRepository repo) {\n    this.repo = repo;\n  }\n}`,
     followUp: 'When does a Spring singleton bean cause subtle concurrency bugs?',
     pitfall: 'Storing per-request mutable user state inside a default singleton @Service bean.'
+  },
+  {
+    id: 'iq-sb-stereotypes',
+    trackId: 'spring-boot',
+    difficulty: 'Fresher',
+    tags: ['IoC', 'Basics'],
+    q: 'Compare @Component, @Service, @Repository, and @Controller—plus @Bean vs @Component.',
+    hint: 'Exception translation on @Repository and registering third-party classes via @Bean.',
+    a: 'All four stereotypes register Spring beans via component scanning, with semantic roles: `@Service` for business logic, `@Controller`/`@RestController` for web endpoints, and `@Repository` for persistence—which ALSO enables automatic translation of vendor SQL exceptions into Spring’s `DataAccessException` hierarchy. Use `@Bean` inside `@Configuration` classes to register third-party library objects you cannot annotate directly.',
+    followUp: 'How do `@Primary` and `@Qualifier` resolve ambiguous bean injection?',
+    pitfall: 'Assuming `@Service` adds transactions automatically (you still need `@Transactional`).'
+  },
+  {
+    id: 'iq-sb-scopes',
+    trackId: 'spring-boot',
+    difficulty: 'Fresher',
+    tags: ['IoC', 'Beans'],
+    q: 'What are the Spring bean scopes, and what happens when a singleton injects a prototype bean?',
+    hint: 'Singleton is default; prototype is created once at injection time unless proxied or ObjectProvider is used.',
+    a: 'Core scopes are `singleton` (default—one per IoC container), `prototype` (new instance per lookup), and web scopes (`request`, `session`, `application`). If a singleton injects a prototype directly via constructor, it receives that ONE instance forever. Fix it using `ObjectProvider<MyProto>` or `ScopedProxyMode.TARGET_CLASS`.',
+    followUp: 'Are Spring singletons global per JVM like the GoF Singleton pattern?',
+    pitfall: 'Storing user-specific fields on a singleton bean and leaking data across concurrent HTTP requests.'
+  },
+  {
+    id: 'iq-sb-config-props',
+    trackId: 'spring-boot',
+    difficulty: 'Mid-Level',
+    tags: ['Configuration', 'Java 21'],
+    q: 'Why prefer @ConfigurationProperties on a Java 21 Record over scattered @Value annotations?',
+    hint: 'Type safety, relaxed binding, grouping, and startup validation.',
+    a: '`@ConfigurationProperties(prefix = "app.billing")` binds hierarchical YAML/env properties into a single immutable, strongly typed Record with relaxed binding (`max-retries` → `maxRetries`) and `@Validated` checks that fail fast on startup. Scattered `@Value("${...}")` strings break silently on typos until runtime.',
+    code: `@ConfigurationProperties(prefix = "app.billing")\npublic record BillingProps(String currency, Duration timeout, int maxRetries) {}`,
+    followUp: 'How do Spring profiles (`dev`, `prod`) override config safely?',
+    pitfall: 'Committing production secrets directly into `application-prod.yml` instead of env vars / Secret Manager.'
+  },
+  {
+    id: 'iq-sb-rest-controller',
+    trackId: 'spring-boot',
+    difficulty: 'Fresher',
+    tags: ['REST', 'Web'],
+    q: 'What is the difference between @Controller and @RestController, and @PathVariable vs @RequestParam?',
+    hint: '@ResponseBody serialization; URI resource identity vs query filtering.',
+    a: '`@Controller` resolves HTML view templates unless a method adds `@ResponseBody`. `@RestController` combines `@Controller` + `@ResponseBody`, serializing return values directly to JSON via Jackson. `@PathVariable` identifies a resource (`/courses/{id}`), whereas `@RequestParam` passes optional filtering/pagination (`/courses?page=0&size=20`).',
+    followUp: 'How does Spring Boot handle `PUT` vs `PATCH` semantics?',
+    pitfall: 'Using `GET` for state-mutating operations or exposing internal JPA entities instead of DTOs.'
+  },
+  {
+    id: 'iq-sb-exception',
+    trackId: 'spring-boot',
+    difficulty: 'Mid-Level',
+    tags: ['REST', 'RFC 9457'],
+    q: 'How should you standardize error responses in a Spring Boot 3.x REST API?',
+    hint: 'Mention @RestControllerAdvice and built-in ProblemDetail.',
+    a: 'Use a centralized @RestControllerAdvice class paired with Spring 6 / Boot 3’s built-in ProblemDetail (RFC 9457). This keeps controllers clean, returns consistent JSON fields (type, title, status, detail, instance), and prevents leaking raw stack traces to clients.',
+    followUp: 'How do you handle @Valid bean validation failures inside @RestControllerAdvice?',
+    pitfall: 'Returning HTTP 200 OK with { "error": "..." } in the body instead of proper 4xx/5xx status codes.'
+  },
+  {
+    id: 'iq-sb-restclient',
+    trackId: 'spring-boot',
+    difficulty: 'Mid-Level',
+    tags: ['REST', 'Spring Boot 3.4'],
+    q: 'RestTemplate vs WebClient vs RestClient—which HTTP client should you choose in Spring Boot 3.4?',
+    hint: 'Match synchronous Virtual Threads vs reactive WebFlux stack.',
+    a: '`RestTemplate` is in maintenance mode. Use **`RestClient`** (introduced in Spring 6.1 / Boot 3.2+) for clean fluent synchronous calls—especially paired with Java 21 Virtual Threads (`spring.threads.virtual.enabled=true`). Use **`WebClient`** when building non-blocking reactive WebFlux pipelines.',
+    followUp: 'Always configure what two timeouts on every outbound HTTP client?',
+    pitfall: 'Leaving default infinite read timeouts on outbound HTTP calls.'
   },
   {
     id: 'iq-sb-nplus1',
@@ -490,15 +579,181 @@ export const INTERVIEW_QS: InterviewQuestion[] = [
     pitfall: 'Switching relationships globally to FetchType.EAGER—that often creates hidden Cartesian explosions.'
   },
   {
-    id: 'iq-sb-exception',
+    id: 'iq-sb-osiv',
+    trackId: 'spring-boot',
+    difficulty: 'Senior',
+    tags: ['JPA', 'Performance'],
+    q: 'What causes LazyInitializationException, and why should you disable `spring.jpa.open-in-view`?',
+    hint: 'Accessing an uninitialized lazy proxy after the Hibernate Session/transaction closes.',
+    a: 'Accessing a lazy collection outside an active Hibernate `Session` throws `LazyInitializationException`. Spring Boot enables Open-Session-In-View (OSIV) by default to keep the DB connection open through view rendering—which hides N+1 bugs and exhausts the HikariCP pool under load! Disable it (`spring.jpa.open-in-view=false`) and fetch required data explicitly inside `@Transactional` services.',
+    followUp: 'How do DTO projections avoid lazy-loading bugs entirely?',
+    pitfall: 'Leaving OSIV enabled in high-throughput APIs that call slow external HTTP services from controllers.'
+  },
+  {
+    id: 'iq-sb-save-flush',
     trackId: 'spring-boot',
     difficulty: 'Mid-Level',
-    tags: ['REST', 'RFC 9457'],
-    q: 'How should you standardize error responses in a Spring Boot 3.x REST API?',
-    hint: 'Mention @RestControllerAdvice and built-in ProblemDetail.',
-    a: 'Use a centralized @RestControllerAdvice class paired with Spring 6 / Boot 3’s built-in ProblemDetail (RFC 9457). This keeps controllers clean, returns consistent JSON fields (type, title, status, detail, instance), and prevents leaking raw stack traces to clients.',
-    followUp: 'How do you handle @Valid bean validation failures inside @RestControllerAdvice?',
-    pitfall: 'Returning HTTP 200 OK with { "error": "..." } in the body instead of proper 4xx/5xx status codes.'
+    tags: ['JPA', 'Hibernate'],
+    q: 'What is the difference between `repository.save()` and `saveAndFlush()`—and what is Dirty Checking?',
+    hint: 'Persistence context buffering vs immediate SQL flush.',
+    a: '`save()` registers the entity in Hibernate’s first-level persistence context, deferring SQL `INSERT`/`UPDATE` until flush/commit time. `saveAndFlush()` forces SQL execution immediately (still uncommitted until transaction commit). Dirty Checking detects field changes on managed entities inside a `@Transactional` method and emits `UPDATE` automatically at flush—no explicit `save()` call required.',
+    followUp: 'When does Hibernate’s first-level cache differ from the second-level cache?',
+    pitfall: 'Expecting `saveAndFlush()` to survive a subsequent exception rollback.'
+  },
+  {
+    id: 'iq-sb-locking-jpa',
+    trackId: 'spring-boot',
+    difficulty: 'Mid-Level',
+    tags: ['JPA', 'Concurrency'],
+    q: 'Optimistic Locking (`@Version`) vs Pessimistic Locking (`SELECT FOR UPDATE`) in JPA?',
+    hint: 'Conflict detection at commit vs blocking rows during the transaction.',
+    a: 'Optimistic Locking adds a `@Version` column: reads stay lock-free, and updates verify `WHERE version = ?`, throwing `OptimisticLockingFailureException` on concurrent conflict (best for low-contention web edits). Pessimistic Locking (`@Lock(LockModeType.PESSIMISTIC_WRITE)`) emits `SELECT ... FOR UPDATE` to block concurrent writers (best for hot inventory/wallet rows).',
+    followUp: 'How do you pair Flyway or Liquibase with `ddl-auto: validate` in production?',
+    pitfall: 'Running `spring.jpa.hibernate.ddl-auto=update` in production databases.'
+  },
+  {
+    id: 'iq-sb-tx-self-invoke',
+    trackId: 'spring-boot',
+    difficulty: 'Mid-Level',
+    tags: ['Transactional', 'Follow-up Trap'],
+    q: 'Why does calling a `@Transactional` method via `this.method()` inside the same class NOT start a transaction?',
+    hint: 'Spring AOP dynamic proxy interception.',
+    a: 'Spring applies `@Transactional` (and `@Cacheable`, `@Async`) through a dynamic proxy wrapping the bean. External calls enter the proxy and start a transaction. Internal calls (`this.saveOrderTx()`) bypass the proxy completely, so no transaction starts! Fix it by moving the transactional method into a separate `@Service` bean or using `TransactionTemplate`.',
+    code: `public void placeOrder(Order req) {\n  saveOrderTx(req); // BYPASSES PROXY — no transaction!\n}\n@Transactional public void saveOrderTx(Order req) { ... }`,
+    followUp: 'Does `@Transactional` work on `private` methods?',
+    pitfall: 'Assuming annotations run directly inside bytecode without Spring proxy interception.'
+  },
+  {
+    id: 'iq-sb-tx-rollback',
+    trackId: 'spring-boot',
+    difficulty: 'Mid-Level',
+    tags: ['Transactional', 'Exceptions'],
+    q: 'By default, does `@Transactional` roll back on checked exceptions?',
+    hint: 'Unchecked RuntimeException/Error vs checked Exception.',
+    a: 'No! By default Spring rolls back ONLY on unchecked exceptions (`RuntimeException` and `Error`). Checked exceptions (like `IOException`) **commit** the transaction unless you explicitly add `@Transactional(rollbackFor = Exception.class)`. Also, catching an exception inside the method without rethrowing prevents rollback.',
+    followUp: 'Difference between `Propagation.REQUIRED` and `Propagation.REQUIRES_NEW`?',
+    pitfall: 'Catching an exception, logging it, and assuming Spring still rolled back the database write.'
+  },
+  {
+    id: 'iq-sb-tx-propagation',
+    trackId: 'spring-boot',
+    difficulty: 'Mid-Level',
+    tags: ['Transactional'],
+    q: 'Compare `REQUIRED`, `REQUIRES_NEW`, and `readOnly = true` in `@Transactional`.',
+    hint: 'Joining vs suspending outer transaction; skipping Hibernate dirty checking.',
+    a: '`REQUIRED` (default) joins an existing transaction or opens a new one. `REQUIRES_NEW` suspends any active transaction and runs an independent transaction—ideal for audit logs that must persist even if the main operation rolls back. `readOnly = true` disables Hibernate dirty-checking snapshots and hints DB replicas/drivers for faster reads.',
+    followUp: 'Can `REQUIRES_NEW` exhaust your HikariCP pool if called nested inside many concurrent requests?',
+    pitfall: 'Holding `REQUIRES_NEW` while the outer transaction still occupies a connection (pool deadlock under small pool sizes!).'
+  },
+  {
+    id: 'iq-sb-aop',
+    trackId: 'spring-boot',
+    difficulty: 'Mid-Level',
+    tags: ['AOP', 'Internals'],
+    q: 'Explain Aspect, Pointcut, JoinPoint, and Advice in Spring AOP.',
+    hint: 'Cross-cutting module, matching expression, runtime site, and action.',
+    a: 'An **Aspect** modularizes a cross-cutting concern (logging, metrics, security). A **JoinPoint** is a method execution point. A **Pointcut** is the expression selecting which JoinPoints match. **Advice** (`@Before`, `@AfterReturning`, `@AfterThrowing`, `@Around`) defines the code that executes at those points.',
+    followUp: 'Difference between JDK dynamic proxies and CGLIB subclass proxies?',
+    pitfall: 'Trying to intercept `final` methods or classes with CGLIB proxies.'
+  },
+  {
+    id: 'iq-sb-caching',
+    trackId: 'spring-boot',
+    difficulty: 'Mid-Level',
+    tags: ['Caching', 'Redis'],
+    q: 'Compare `@Cacheable`, `@CachePut`, and `@CacheEvict` in Spring Boot.',
+    hint: 'Read-through skip vs always-execute update vs invalidation.',
+    a: '`@Cacheable` checks the cache first and skips the method body on hit. `@CachePut` ALWAYS executes the method and refreshes the cache entry with its return value (great on writes). `@CacheEvict` removes stale entries (use `allEntries = true` sparingly). Remember the proxy self-invocation trap applies here too.',
+    followUp: 'How do you prevent a cache stampede (thundering herd) on a hot key expiry?',
+    pitfall: 'Caching mutable JPA entities in Redis instead of clean serializable DTO Records.'
+  },
+  {
+    id: 'iq-sb-security6',
+    trackId: 'spring-boot',
+    difficulty: 'Mid-Level',
+    tags: ['Security', 'Spring Boot 3.4'],
+    q: 'How do you configure stateless JWT security in Spring Security 6+ / Boot 3.4?',
+    hint: 'Declare a SecurityFilterChain @Bean with lambda DSL and SessionCreationPolicy.STATELESS.',
+    a: '`WebSecurityConfigurerAdapter` was removed in Spring Security 6. Instead, define a `@Bean SecurityFilterChain` using lambda DSL, set `SessionCreationPolicy.STATELESS`, permit auth/health routes, authenticate remaining requests via a JWT filter or OAuth2 Resource Server, and disable CSRF strictly for stateless bearer-token APIs.',
+    followUp: 'When should CSRF protection stay ENABLED?',
+    pitfall: 'Disabling CSRF on cookie-authenticated browser apps.'
+  },
+  {
+    id: 'iq-sb-actuator',
+    trackId: 'spring-boot',
+    difficulty: 'Fresher',
+    tags: ['Actuator', 'Production'],
+    q: 'What is the difference between Actuator `/health/liveness` and `/health/readiness` probes?',
+    hint: 'Restart container vs stop sending traffic.',
+    a: 'Liveness checks whether the JVM process itself is alive and unstuck (if failing, Kubernetes **restarts** the pod). Readiness checks whether the app can serve traffic right now (e.g., DB connected, warmup complete)—if failing, Kubernetes stops routing traffic without killing the pod.',
+    followUp: 'Why shouldn’t you expose `/actuator/env` or `/actuator/heapdump` publicly?',
+    pitfall: 'Putting downstream DB checks inside the **liveness** probe, causing cascading pod restarts during brief DB blips!'
+  },
+  {
+    id: 'iq-sb-testing',
+    trackId: 'spring-boot',
+    difficulty: 'Mid-Level',
+    tags: ['Testing', 'Spring Boot 3.4'],
+    q: 'Compare Mockito unit tests, `@WebMvcTest`, `@DataJpaTest`, and `@SpringBootTest`.',
+    hint: 'Context weight and speed trade-offs across the testing pyramid.',
+    a: 'Plain JUnit + Mockito loads zero Spring context (instant) for service logic. `@WebMvcTest` loads only the web slice (controllers, validation, filters) for fast HTTP contract tests. `@DataJpaTest` loads only JPA repositories (ideally against real Postgres via Testcontainers). `@SpringBootTest` boots the full app context for end-to-end smoke checks.',
+    followUp: 'Why is Testcontainers better than H2 for testing PostgreSQL queries?',
+    pitfall: 'Writing every single test as `@SpringBootTest`, slowing CI pipelines to a crawl.'
+  },
+  {
+    id: 'iq-sb-virtual-threads',
+    trackId: 'spring-boot',
+    difficulty: 'Mid-Level',
+    tags: ['Java 21', 'Spring Boot 3.4'],
+    q: 'How do you enable Java 21 Virtual Threads in Spring Boot 3.4, and what should you watch out for?',
+    hint: 'One YAML property + pinning/HikariCP pool limits.',
+    a: 'Set `spring.threads.virtual.enabled=true` so embedded Tomcat, `@Async`, and scheduled tasks run on virtual threads. Watch out for thread pinning inside `synchronized` I/O blocks in Java 21, and remember your database connection pool (HikariCP) still caps concurrent DB queries—virtual threads don’t replace DB scaling.',
+    followUp: 'Does enabling virtual threads automatically increase HikariCP pool size?',
+    pitfall: 'Assuming 10,000 virtual threads can run 10,000 simultaneous Postgres queries on a 10-connection pool.'
+  },
+  {
+    id: 'iq-sb-microservices-modern',
+    trackId: 'spring-boot',
+    difficulty: 'Senior',
+    tags: ['Microservices', 'Spring Cloud'],
+    q: 'What replaced Zuul, Hystrix, Ribbon, and Sleuth in modern Spring Cloud?',
+    hint: 'Gateway, Resilience4j, Spring Cloud LoadBalancer, Micrometer Tracing / OpenTelemetry.',
+    a: 'Use **Spring Cloud Gateway** instead of Zuul 1, **Resilience4j** instead of Hystrix (circuit breaker, retry, bulkhead, rate limiter), **Spring Cloud LoadBalancer** (or Kubernetes DNS/Services) instead of Ribbon, and **Micrometer Tracing + OpenTelemetry** instead of Spring Cloud Sleuth.',
+    followUp: 'How does the Resilience4j Circuit Breaker transition between CLOSED, OPEN, and HALF_OPEN?',
+    pitfall: 'Listing retired Netflix OSS libraries as your recommended 2026 architecture.'
+  },
+  {
+    id: 'iq-sb-outbox',
+    trackId: 'spring-boot',
+    difficulty: 'Senior',
+    tags: ['Microservices', 'Distributed'],
+    q: 'How does the Transactional Outbox pattern solve the dual-write problem in microservices?',
+    hint: 'Write entity + event table atomically in ONE local DB transaction, then relay asynchronously.',
+    a: 'Updating PostgreSQL AND publishing to Kafka in the same method risks inconsistency if one succeeds and the other crashes. The Transactional Outbox writes both the domain row and an `outbox_events` row inside ONE local `@Transactional` DB commit. A background relay (or Debezium CDC) publishes those rows to Kafka reliably with idempotent consumers.',
+    followUp: 'Why must Kafka consumers still be idempotent under the Outbox pattern?',
+    pitfall: 'Thinking distributed 2PC/XA transactions are simpler or faster for microservices.'
+  },
+  {
+    id: 'iq-sb-saga',
+    trackId: 'spring-boot',
+    difficulty: 'Senior',
+    tags: ['Microservices', 'Distributed'],
+    q: 'Compare Saga Choreography vs Saga Orchestration for distributed transactions.',
+    hint: 'Event-driven peers vs central state-machine coordinator + compensating actions.',
+    a: 'A Saga breaks a distributed transaction into local service steps paired with **compensating actions** on failure. **Choreography** connects services via domain events (loose coupling, good for small flows, harder to debug cyclic chains). **Orchestration** uses a central coordinator directing each step explicitly (clearer observability and error handling for complex multi-step checkouts).',
+    followUp: 'Can you roll back an already-sent email or SMS in a compensating transaction?',
+    pitfall: 'Expecting Saga to provide strict ACID isolation—it achieves eventual consistency.'
+  },
+  {
+    id: 'iq-sb-idempotency',
+    trackId: 'spring-boot',
+    difficulty: 'Mid-Level',
+    tags: ['REST', 'Microservices'],
+    q: 'How do you make a payment `POST` endpoint idempotent against network retries?',
+    hint: 'Client-generated Idempotency-Key stored with a UNIQUE DB constraint.',
+    a: 'Have the client send a unique `Idempotency-Key` header (UUID) on every checkout attempt. Store the key with a UNIQUE database constraint alongside the request state/response payload inside the same transaction. Retries return the cached result instead of double-charging the user.',
+    followUp: 'Which HTTP methods are idempotent by specification?',
+    pitfall: 'Handling duplicate clicks only on the frontend by disabling the button.'
   },
   /* ---------- JAVA 21 ---------- */
   {

@@ -1,0 +1,68 @@
+---
+title: "Auto-Configuration, Profiles, Actuator & Virtual Threads"
+shortTitle: "Auto-Config & Actuator"
+summary: "Understand @SpringBootApplication internals, @ConditionalOn* auto-configuration, Record-based @ConfigurationProperties, Actuator probes, and Virtual Threads."
+version: "Spring Boot 3.4"
+level: "Beginner → Mid"
+updated: "Dec 2026"
+order: 2
+tags: ["spring-boot", "auto-configuration", "actuator", "profiles"]
+---
+
+## What `@SpringBootApplication` Actually Combines
+
+One annotation bundles three core directives:
+
+- **`@SpringBootConfiguration`:** Marks this class as a `@Configuration` source of beans.
+- **`@EnableAutoConfiguration`:** Loads candidate classes listed in `META-INF/spring/org.springframework.boot.autoconfigure.AutoConfiguration.imports` and registers only the ones whose `@ConditionalOn*` checks pass.
+- **`@ComponentScan`:** Scans the current package and sub-packages for `@Component`, `@Service`, `@Repository`, and `@RestController`.
+
+<Callout type="info" title="How Auto-Configuration Works Under the Hood">
+  Drop `spring-boot-starter-data-jpa` and PostgreSQL driver onto the classpath → Spring Boot sees `DataSource.class` (`@ConditionalOnClass`) and checks that you didn't already define your own (`@ConditionalOnMissingBean`), then automatically configures a HikariCP `DataSource` and `EntityManagerFactory`.
+</Callout>
+
+## Type-Safe Config with Java 21 Records
+
+Prefer `@ConfigurationProperties` over scattered `@Value("${...}")` strings:
+
+```java
+@ConfigurationProperties(prefix = "app.billing")
+public record BillingProps(String currency, Duration timeout, int maxRetries) {}
+```
+
+Activate environment-specific YAML files (`application-dev.yml`, `application-prod.yml`) with `SPRING_PROFILES_ACTIVE=prod`.
+
+## Production Readiness: Actuator & Virtual Threads
+
+```yaml
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus
+  endpoint:
+    health:
+      probes:
+        enabled: true   # Exposes /actuator/health/liveness & /readiness
+
+spring:
+  threads:
+    virtual:
+      enabled: true     # Uses Java 21 Virtual Threads for Tomcat & @Async!
+server:
+  shutdown: graceful
+```
+
+## Quick Checkpoint
+
+<Checkpoint
+  question="What happens if you define your own DataSource @Bean in a Spring Boot app that includes spring-boot-starter-jdbc?"
+  options={[
+    "Spring Boot crashes on startup due to duplicate auto-configuration",
+    "Auto-configuration backs off cleanly because of @ConditionalOnMissingBean(DataSource.class)",
+    "Spring Boot ignores your custom bean completely",
+    "HikariCP deletes your application.yml"
+  ]}
+  answer={1}
+  explanation="Auto-configuration is opinionated but polite—@ConditionalOnMissingBean yields immediately when you supply an explicit bean."
+/>

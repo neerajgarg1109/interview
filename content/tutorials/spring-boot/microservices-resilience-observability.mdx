@@ -1,0 +1,58 @@
+---
+title: "Modern Microservices: Resilience4j, Gateway & Tracing"
+shortTitle: "Microservices & Tracing"
+summary: "Replace retired Netflix OSS tools (Hystrix, Ribbon, Zuul, Sleuth) with Spring Cloud Gateway, Resilience4j, OpenTelemetry, and the Transactional Outbox pattern."
+version: "Spring Boot 3.4"
+level: "Mid → Senior"
+updated: "Dec 2026"
+order: 6
+tags: ["spring-boot", "microservices", "resilience4j", "opentelemetry"]
+---
+
+<LegacyVsModern
+  title="Stop Mentioning Dead Netflix OSS Libraries in 2026 Interviews"
+  legacy="Answering microservices questions with Zuul 1, Hystrix, Ribbon, and Spring Cloud Sleuth."
+  modern="All four entered maintenance/removal years ago. Modern Spring Cloud / Boot 3.4 uses Spring Cloud Gateway, Resilience4j, Spring Cloud LoadBalancer, and Micrometer Tracing backed by OpenTelemetry."
+/>
+
+## Legacy vs. Modern Spring Cloud Stack
+
+| Concern | Deprecated / Legacy | Modern (Spring Boot 3.4) |
+| --- | --- | --- |
+| **API Gateway** | Netflix Zuul 1 | **Spring Cloud Gateway** |
+| **Circuit Breaker / Retry** | Netflix Hystrix | **Resilience4j** |
+| **Client Load Balancing** | Netflix Ribbon | **Spring Cloud LoadBalancer** (or K8s DNS) |
+| **Distributed Tracing** | Spring Cloud Sleuth | **Micrometer Tracing + OpenTelemetry** |
+| **HTTP Client** | Legacy `RestTemplate` | **`RestClient`** (sync) / **`WebClient`** (reactive) |
+
+## Resilience4j Patterns
+
+```java
+@CircuitBreaker(name = "payments", fallbackMethod = "paymentFallback")
+@Retry(name = "payments")
+public PaymentStatus charge(Order order) {
+  return restClient.post().uri("/charge").body(order).retrieve().body(PaymentStatus.class);
+}
+
+PaymentStatus paymentFallback(Order order, Throwable ex) {
+  return PaymentStatus.PENDING_MANUAL_REVIEW;
+}
+```
+
+- **Circuit Breaker:** `CLOSED` → `OPEN` (fails fast when error rate crosses threshold) → `HALF_OPEN` (probes recovery).
+- **Bulkhead:** Isolates concurrency slots so one slow downstream service cannot exhaust the whole app.
+- **Transactional Outbox:** Writes domain update + event row inside **one local DB transaction**, then a relay publishes to Kafka/RabbitMQ—preventing dual-write inconsistencies without fragile distributed 2PC!
+
+## Quick Checkpoint
+
+<Checkpoint
+  question="Which modern library replaced Netflix Hystrix for circuit breakers and retries in Spring Boot 3.4?"
+  options={[
+    "Apache Struts",
+    "Resilience4j",
+    "Hibernate Validator",
+    "Ribbon"
+  ]}
+  answer={1}
+  explanation="Resilience4j is the lightweight, functional, actively maintained standard replacing Hystrix in Spring Cloud Circuit Breaker."
+/>
