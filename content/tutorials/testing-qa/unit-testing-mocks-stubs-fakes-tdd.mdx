@@ -1,0 +1,52 @@
+---
+title: "Unit Testing: AAA Pattern, Test Doubles (Mock vs Stub vs Fake) & TDD"
+shortTitle: "Mocks, Stubs, Fakes & TDD"
+summary: "Write clean, resilient unit tests with AAA and FIRST principles, distinguish Dummy/Stub/Fake/Spy/Mock, avoid brittle mock-heavy tests, and use Testcontainers for real DB confidence."
+version: "2026 Ed."
+level: "Beginner → Senior"
+updated: "Dec 2026"
+order: 2
+tags: ["testing", "unit-testing", "mocking", "tdd", "testcontainers"]
+---
+
+## AAA Pattern & FIRST Principles
+
+Every readable unit test follows **AAA (Arrange → Act → Assert)** with **one clear behavior per test**:
+- **F**ast (runs in ms)
+- **I**ndependent (no shared mutable global state or test execution order!)
+- **R**epeatable (same result on laptop, CI, and in any timezone — mock clocks/randomness!)
+- **S**elf-validating (clear pass/fail assertion — never manual `console.log` checks!)
+- **T**imely (written alongside code, or before via **TDD: Red → Green → Refactor**)
+
+## The 5 Test Doubles (Exact Interview Distinction!)
+
+| Test Double | What It Does | Example |
+| --- | --- | --- |
+| **Dummy** | Passed solely to satisfy a parameter list, never used | Unused `new Logger()` |
+| **Stub** | Returns canned/hardcoded responses to calls | `paymentStub.charge()` always returns `{ ok: true }` |
+| **Fake** | Working lightweight in-memory implementation (never for prod) | In-memory `FakeUserRepo` using a `Map` |
+| **Spy** | Wraps a real object while recording calls/arguments | Verifying `emailService.send` was called once with receipt |
+| **Mock** | Pre-programmed with **strict expectations** (asserts interactions) | Fails test if `repo.save(order)` wasn’t called exactly once |
+
+## Classic Pitfall: Over-Mocking & Testing Implementation Details
+
+- **Bad:** Mocking every internal helper function & asserting exact private call counts → any safe refactor breaks 40 green tests!
+- **Good:** Test **observable behavior (state/outputs)** across public interfaces!
+- **Never mock the database for SQL query tests:** Mocking Prisma/JPA/SQL completely misses broken `JOIN`s, `UNIQUE` constraints, and PostgreSQL index/type quirks. Spin up real ephemeral **PostgreSQL / Redis** inside CI using **Testcontainers**!
+
+## Code Coverage Myths: Line vs Branch vs Mutation Testing
+- **100% line coverage does NOT mean bug-free:** A test that executes code with zero assertions hits 100% lines!
+- **Branch coverage** checks both `if` and `else` paths.
+- **Mutation testing** (Stryker, PITest) intentionally injects tiny bugs (`>` → `>=`, `+` → `-`) into source code—if your test suite stays **green**, a mutant **survived** (proving weak assertions!).
+
+<Checkpoint
+  question="Your team replaces a real SQL repository call inside tests with a handwritten in-memory `Map<string, User>` implementation supporting `save`, `findById`, and `delete`. Which test double is this?"
+  options={[
+    "Dummy",
+    "Fake",
+    "Network Proxy",
+    "Snapshot Test"
+  ]}
+  answer={1}
+  explanation="A Fake has genuine working logic (simplified, e.g. in-memory Map) unsuitable for production, unlike a Stub which only returns hardcoded canned values."
+/>

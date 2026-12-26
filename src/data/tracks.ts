@@ -189,6 +189,16 @@ export const TRACKS: Track[] = [
     summary: 'STAR+L story bank, classic HR openers, Leadership Principles & Bar Raisers, conflict/outage/deadline scenarios, CTC vs in-hand breakdown, negotiation & smart questions.'
   },
   {
+    id: 'testing-qa',
+    name: 'Software Testing, QA & SDET',
+    shortName: 'Testing / QA',
+    category: 'Backend & Frameworks',
+    version: '2026 Ed.',
+    level: 'Fresher → Senior',
+    accentColor: 'var(--chart-6)',
+    summary: 'Testing Pyramid vs Trophy, EP/BVA, Mocks/Stubs/Fakes & Testcontainers, Playwright vs Cypress vs Selenium 4, Pact contracts, k6 load/soak tests, Bug Lifecycle & CI gates.'
+  },
+  {
     id: 'java',
     name: 'Java 21 LTS',
     shortName: 'Java 21',

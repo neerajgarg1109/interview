@@ -638,5 +638,31 @@ export const ROADMAPS: Roadmap[] = [
         ]
       }
     ]
+  },
+  {
+    id: 'testing-qa-mastery',
+    title: 'Software Testing, QA & SDET Mastery (2 Weeks)',
+    subtitle: 'Full-stack QA & SDET prep: Testing Pyramid/Trophy, EP/BVA, Mocks/Stubs/Fakes & Testcontainers, Playwright vs Cypress vs Selenium 4, Pact contracts, k6 perf tests & CI gates.',
+    weeks: [
+      {
+        week: 'Week 1',
+        focus: 'QA Foundations, Unit Testing & E2E Automation',
+        tasks: [
+          { id: 'qa-1', label: 'Testing Pyramid, EP/BVA & Smoke vs Sanity vs Regression', href: '/tutorials/testing-qa/testing-pyramid-fundamentals-qa', kind: 'Lesson' },
+          { id: 'qa-2', label: 'Unit Testing: AAA, Test Doubles (Mock/Stub/Fake) & TDD', href: '/tutorials/testing-qa/unit-testing-mocks-stubs-fakes-tdd', kind: 'Lesson' },
+          { id: 'qa-3', label: 'E2E Automation: Playwright vs Cypress vs Selenium 4', href: '/tutorials/testing-qa/e2e-automation-playwright-cypress-selenium', kind: 'Lesson' },
+          { id: 'qa-4', label: 'Drill 28 Testing, QA & SDET Interview Flashcards', href: '/interview/testing-qa', kind: 'Interview' }
+        ]
+      },
+      {
+        week: 'Week 2',
+        focus: 'API, Contracts, Performance & CI Quality Gates',
+        tasks: [
+          { id: 'qa-5', label: 'API Testing, Pact Contracts & k6 Load/Soak Testing', href: '/tutorials/testing-qa/api-contract-performance-testing', kind: 'Lesson' },
+          { id: 'qa-6', label: 'Bug Lifecycle, Severity vs Priority & CI Quality Gates', href: '/tutorials/testing-qa/bug-lifecycle-ci-quality-gates-shift-left', kind: 'Lesson' },
+          { id: 'qa-7', label: 'Pass the 20-Question Testing & QA MCQ Sprint', href: '/quiz/testing-qa', kind: 'Quiz' }
+        ]
+      }
+    ]
   }
 ];

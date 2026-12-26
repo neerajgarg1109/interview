@@ -1,0 +1,50 @@
+---
+title: "Testing Pyramid, Black-Box Techniques & Smoke vs Sanity vs Regression"
+shortTitle: "Testing Pyramid & QA Basics"
+summary: "Balance Unit, Integration, and E2E tests using the Testing Pyramid vs Trophy, apply Equivalence Partitioning & Boundary Value Analysis, and distinguish Smoke, Sanity, and Regression."
+version: "2026 Ed."
+level: "Fresher → Mid"
+updated: "Dec 2026"
+order: 1
+tags: ["testing", "qa", "testing-pyramid", "bva", "regression"]
+---
+
+Manual click-through testing alone doesn't scale—yet 500 slow flaky browser tests paralyze every deploy. Great engineering & QA teams balance speed, confidence, and maintenance cost deliberately.
+
+## The Testing Pyramid vs Testing Trophy
+
+| Layer | Speed | Cost / Flakiness | What It Verifies |
+| --- | :---: | :---: | --- |
+| **Unit Tests** *(base)* | Milliseconds | Very low | Pure business logic, edge cases, algorithms in isolation |
+| **Integration Tests** *(middle)* | Seconds | Low–Medium | Real module + DB/Redis/HTTP wiring (e.g., **Testcontainers**!) |
+| **E2E Browser Tests** *(top)* | 10s–minutes | High | Critical user journeys only (signup, checkout, login) |
+
+*Modern nuance (**Testing Trophy**):* In web/API apps dominated by glue code and SQL queries, **heavy Integration tests** often deliver the highest bug-catching ROI per minute spent! Pair with **Static Analysis** (TypeScript, ESLint, compiler checks) at the very bottom.
+
+## Black-Box Test Design Techniques (Classic QA Interview!)
+
+Suppose an input field accepts an age from **`18` to `60`** inclusive:
+1. **Equivalence Partitioning (EP):** Split inputs into valid/invalid classes and pick one representative each: `< 18` (`12`), `18–60` (`35`), `> 60` (`72`).
+2. **Boundary Value Analysis (BVA):** Bugs love off-by-one (`<` vs `<=`)! Always test **exact edges**: `17, 18, 19` and `59, 60, 61`!
+3. **Decision Table Testing:** Matrix every combination of business rules (e.g., *Prime Member × Coupon × Cart > ₹500*).
+4. **State Transition Testing:** Test valid & invalid transitions (e.g., `ORDER_CANCELLED → SHIPPED` must be rejected!).
+
+## Smoke vs Sanity vs Regression Testing
+
+| Type | Scope | When It Runs | Goal |
+| --- | --- | --- | --- |
+| **Smoke Testing** | Broad & shallow | Right after a new build/deploy | *"Does the app even boot and pass critical login/health checks?"* |
+| **Sanity Testing** | Narrow & deep | After a tiny bugfix patch | *"Did this specific fix actually work without checking everything else?"* |
+| **Regression Testing** | Comprehensive automated suite | Every PR / release pipeline | *"Did new changes break any previously working feature?"* |
+
+<Checkpoint
+  question="A password field must be between 8 and 20 characters inclusive. Which test input set strictly applies Boundary Value Analysis (BVA)?"
+  options={[
+    "Lengths 1, 14, and 100 only",
+    "Lengths 7, 8, 9, 19, 20, and 21",
+    "Only length 12 repeated 5 times",
+    "Lengths 10 and 15 only"
+  ]}
+  answer={1}
+  explanation="BVA targets min-1, min, min+1, max-1, max, and max+1 to catch classic off-by-one (`<` vs `<=`) boundary defects."
+/>

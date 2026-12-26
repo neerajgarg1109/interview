@@ -1,0 +1,53 @@
+---
+title: "Bug Lifecycle, Severity vs Priority, Shift-Left & CI Quality Gates"
+shortTitle: "Bug Lifecycle & CI Gates"
+summary: "Master the defect lifecycle, distinguish Severity from Priority with crisp examples, write reproducible bug reports, shift testing left, and build fast parallel CI quality gates."
+version: "2026 Ed."
+level: "Fresher → Senior"
+updated: "Dec 2026"
+order: 5
+tags: ["qa", "bug-lifecycle", "severity-priority", "ci-cd", "shift-left"]
+---
+
+## Severity vs Priority (Guaranteed QA / SDET Interview Question!)
+
+- **Severity (Technical impact):** How badly does the defect break system functionality or data? *(Usually set by QA/Eng.)*
+- **Priority (Business urgency):** How quickly must this be fixed? *(Usually set by Product/PM.)*
+
+| Example Defect | Severity | Priority | Why |
+| --- | :---: | :---: | --- |
+| Checkout button crashes for 100% of paying users | **High (S1)** | **High (P1)** | Revenue halted immediately |
+| Misspelled company name or broken CEO logo on homepage | **Low (S4)** | **High (P1)** | Trivial tech bug, huge brand embarrassment |
+| Admin-only obscure report export crashes once a year on Feb 29 | **High (S1/S2)** | **Low (P4)** | Serious crash, negligible near-term business impact |
+| Minor 2px alignment shift in footer legal link | **Low (S4)** | **Low (P4)** | Cosmetic, low urgency |
+
+## Anatomy of a World-Class Bug Report
+Include **every** detail needed for a developer to reproduce in 60 seconds:
+1. Clear title (`[Checkout] 500 error applying 100% coupon on empty-tax cart`)
+2. Environment (URL/staging/prod, browser/OS, app commit SHA)
+3. Exact numbered **Steps to Reproduce**
+4. **Expected vs Actual** behavior
+5. Evidence: screenshot/video, console error, failing `curl` / trace ID / network HAR!
+
+## Defect Lifecycle
+`New` → `Assigned / Triaged` → `In Progress` → `Fixed / Ready for QA` → `Retest` → **`Closed`** *(or `Reopened` if still failing; also `Deferred`, `Duplicate`, `Not a Bug`, `Cannot Reproduce`)*.
+
+## Shift-Left Testing & Fast CI Quality Gates
+
+Fixing a defect in **design/PR review** costs **10×–100× less** than fixing it after a production outage!
+1. **PR Gate (< 5–8 min total!):** Lint + Typecheck → Unit tests → Integration tests (Testcontainers) → Security/SAST scan → Smoke E2E shard.
+2. **Quarantine flaky tests fast:** Move repeat offenders out of the blocking gate with an owner & ticket so engineers never learn to ignore red CI builds!
+3. **Nightly / Pre-release:** Full E2E matrix (Chromium/Firefox/WebKit), k6 perf checks, visual diffs, and accessibility audits (axe-core).
+4. **Shift-Right too:** Pair pre-prod testing with **feature flags, canary rollouts, synthetic probes, and real-user error tracking (Sentry/OTel)**!
+
+<Checkpoint
+  question="The company logo on the main landing page accidentally displays a competitor's logo, though all APIs and features work flawlessly. How should this bug be classified?"
+  options={[
+    "High Severity, High Priority",
+    "Low Severity (technical impact), High Priority (urgent brand/business impact)",
+    "High Severity, Low Priority",
+    "Low Severity, Low Priority"
+  ]}
+  answer={1}
+  explanation="Nothing breaks technically (Low Severity), yet brand damage demands an immediate fix (High Priority)."
+/>

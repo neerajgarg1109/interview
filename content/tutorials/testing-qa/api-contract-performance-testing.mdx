@@ -1,0 +1,50 @@
+---
+title: "API Testing, Consumer-Driven Contracts & Load/Performance Testing"
+shortTitle: "API, Contract & Load Tests"
+summary: "Verify REST/GraphQL APIs systematically, prevent microservice breakage using Pact contract tests, and design k6 Load, Stress, Spike, and Soak tests targeting p95/p99 SLOs."
+version: "2026 Ed."
+level: "Mid → Senior"
+updated: "Dec 2026"
+order: 4
+tags: ["testing", "api-testing", "contract-testing", "k6", "performance"]
+---
+
+## API Testing Checklist (Supertest / REST Assured / Postman / pytest)
+
+Don't test only the `200 OK` happy path! Every API suite should verify:
+1. **Status codes & headers:** `200`/`201`, `400`, `401`, `403`, `404`, `409`, `422`, `429`, `Content-Type`, cache headers.
+2. **Strict JSON schema contract:** field names, types, required/nullable flags (using Zod / JSON Schema / OpenAPI!).
+3. **AuthZ boundaries (IDOR!):** User A tries `GET /orders/<userB_order_id>` → MUST return `403`/`404`!
+4. **Edge cases & idempotency:** empty arrays, Unicode/emojis, huge strings, duplicate `Idempotency-Key` retries.
+5. **Cleanup / isolation:** never leak test records into staging/shared DBs.
+
+## Microservices: Consumer-Driven Contract Testing (Pact)
+
+Full staging E2E environments across 30 microservices are slow, expensive, and constantly broken!
+**Contract Testing (Pact)** verifies compatibility independently in seconds:
+1. The **Consumer** (frontend / `order-service`) writes expectations of the requests/responses it needs → generates a JSON **Contract (Pact file)** published to a Pact Broker.
+2. The **Provider** (`payment-service`) replays that contract locally against its real API in CI before deploying!
+3. If `payment-service` renames `amountCents` → `amount`, CI **fails instantly before merge** — no full staging mesh needed!
+
+## Performance Testing Types (k6 / JMeter / Gatling)
+
+| Test Type | Traffic Shape | Question Answered |
+| --- | --- | --- |
+| **Load Test** | Expected peak steady traffic (e.g., 500 RPS for 15m) | *"Do we meet p95/p99 latency & error SLOs at normal peak?"* |
+| **Stress Test** | Ramp beyond peak until breaking point | *"At what RPS do we degrade, and do we recover cleanly?"* |
+| **Spike Test** | Sudden 10× burst in seconds (flash sale / push notification) | *"Does autoscaling/rate limiting survive instant surges?"* |
+| **Soak (Endurance) Test** | Moderate load for **6–24 hours** | *"Are there slow memory leaks, DB pool exhaustion, or disk bloat?"* |
+
+*Always measure **percentiles (`p95`, `p99`)**, NOT averages!* An average latency of `80ms` can hide 1% of checkout users waiting **`12 seconds`**.
+
+<Checkpoint
+  question="You run a moderate constant load test for 12 hours continuously specifically to uncover slow memory leaks and connection-pool exhaustion. Which performance test type is this?"
+  options={[
+    "Smoke Test",
+    "Soak (Endurance) Test",
+    "Sanity Test",
+    "Boundary Value Analysis"
+  ]}
+  answer={1}
+  explanation="Soak tests expose cumulative issues (memory leaks, FD leaks, GC degradation, log disk growth) invisible in short 5-minute load tests."
+/>
