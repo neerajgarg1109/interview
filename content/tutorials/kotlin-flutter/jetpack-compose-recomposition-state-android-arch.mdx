@@ -1,0 +1,48 @@
+---
+title: "Jetpack Compose: Recomposition, State Hoisting & Android Architecture"
+shortTitle: "Jetpack Compose & Arch"
+summary: "Master Compose's 3 phases, remember vs rememberSaveable vs derivedStateOf, State Hoisting, side-effect APIs, Strong Skipping, and ViewModel UDF."
+version: "Compose / Android"
+level: "Mid → Senior"
+updated: "Dec 2026"
+order: 3
+tags: ["android", "jetpack-compose", "kotlin", "recomposition", "viewmodel", "udf"]
+---
+
+**Jetpack Compose** replaced fragile XML + `findViewById` layouts with **declarative, reactive Kotlin UI** — sharing the exact same mental model as React/Flutter (`UI = f(State)`).
+
+## 1. The 3 Phases of a Compose Frame
+
+1. **Composition:** runs `@Composable` functions to build the UI tree (*what* to show).
+2. **Layout:** measures & places nodes in a **single pass** (*where* to show).
+3. **Drawing:** renders pixels onto Canvas (*how* it looks).
+
+*(**Perf secret:** reading fast-changing state like scroll offset inside **Layout (`Modifier.offset { ... }`)** or **Draw (`Modifier.drawBehind`)** lambdas skips **Composition** completely — butter-smooth 120 fps!)*
+
+## 2. State APIs Compared
+
+| API | Survives Recomposition? | Survives Screen Rotation / Process Death? | Best Use |
+| --- | --- | --- | --- |
+| **`remember { mutableStateOf(...) }`** | **Yes** | **No** (lost on rotation!) | Transient UI toggle (tooltip open) |
+| **`rememberSaveable { ... }`** | **Yes** | **Yes** (Bundle-backed!) | Form text, selected tab |
+| **`derivedStateOf { ... }`** | **Yes** | No | When inputs change **faster** than derived result (e.g., `showScrollTop = listState.firstVisibleItemIndex > 0`!) |
+| **`ViewModel` + `StateFlow`** | **Yes** | Rotation ✅ (`SavedStateHandle` for process death!) | Screen business state & API data |
+
+## 3. State Hoisting & Unidirectional Data Flow (UDF)
+
+Move mutable state **UP** to the caller so leaf composables stay **stateless, reusable, and previewable**:
+- **State flows DOWN** (`name: String`).
+- **Events flow UP** (`onNameChange: (String) -> Unit`).
+- **Strong Skipping Mode** (default in Kotlin 2.0+ Compose compiler!): skips recomposing functions whose inputs haven't changed — even lambdas and unstable classes (compared by instance equality `===`)!
+- **`LazyColumn`:** ALWAYS pass **`key = { it.id }`** so Compose preserves scroll/animation state cleanly on insert/reorder.
+
+## 4. Compose Side-Effect APIs
+
+- **`LaunchedEffect(key)`:** runs a `suspend` block when entering composition (and **restarts** whenever `key` changes!).
+- **`DisposableEffect(key)`:** registers/cleans up callbacks (`onDispose { ... }`) like lifecycle observers.
+- **`rememberCoroutineScope()`:** launch coroutines strictly from **event callbacks** (`onClick`), NOT directly inside the composable body!
+- **`SideEffect { ... }`:** syncs Compose state to non-Compose objects after every successful recomposition.
+
+<Callout type="warning" title="Always Collect with Lifecycle Awareness">
+In Compose, prefer **`viewModel.uiState.collectAsStateWithLifecycle()`** over plain `collectAsState()` — it automatically pauses upstream Flow collection when the app moves to the background!
+</Callout>

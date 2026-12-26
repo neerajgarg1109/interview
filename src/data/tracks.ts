@@ -142,6 +142,16 @@ export const TRACKS: Track[] = [
     summary: 'Angular standalone/@if/@for/@defer, Signals & Zoneless CD, RxJS (switchMap/mergeMap/concatMap/exhaustMap), Hierarchical DI, Vue 3 Proxy reactivity, ref vs reactive, Pinia/NgRx & SSR hydration.'
   },
   {
+    id: 'kotlin-flutter',
+    name: 'Kotlin, Compose & Flutter (Mobile)',
+    shortName: 'Kotlin / Flutter',
+    category: 'Backend & Frameworks',
+    version: 'Kotlin 2.1 / Flutter 3',
+    level: 'Beginner → Senior',
+    accentColor: 'var(--chart-1)',
+    summary: 'Kotlin null safety/sealed/inline/reified, Coroutines/SupervisorJob/StateFlow, Jetpack Compose recomposition & UDF, Dart 3 & Flutter 3 Trees/Keys/Isolates/Impeller, Riverpod vs BLoC & mobile security.'
+  },
+  {
     id: 'html-css',
     name: 'HTML5 & CSS3 Deep-Dive',
     shortName: 'HTML5 / CSS3',

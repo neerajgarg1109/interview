@@ -1,0 +1,56 @@
+---
+title: "Kotlin 2.1: Null Safety, Sealed Classes, Scope Functions & Inline"
+shortTitle: "Kotlin Core & Safety"
+summary: "Master Kotlin null safety, lateinit vs by lazy, data vs sealed vs value classes, let/run/with/apply/also, extension static dispatch, and inline/reified generics."
+version: "Kotlin 2.1"
+level: "Beginner → Senior"
+updated: "Dec 2026"
+order: 1
+tags: ["kotlin", "null-safety", "sealed-classes", "scope-functions", "inline-reified"]
+---
+
+Kotlin eliminates Java's #1 crash (`NullPointerException`), cuts boilerplate by 40%, and runs seamlessly across **Android, Spring Boot/Ktor backends, and Kotlin Multiplatform (KMP)**.
+
+## 1. Null Safety & Initialization (`lateinit` vs `by lazy`)
+
+- **Nullable types:** `String` cannot hold `null`; `String?` can.
+- **Operators:** safe call `user?.address?.city`, Elvis fallback `?: "Guest"`, safe cast `as?`, non-null assertion `!!` *(avoid in prod!)*.
+- **`lateinit var` vs `by lazy`:**
+
+| Feature | `lateinit var` | `by lazy { ... }` |
+| --- | --- | --- |
+| **Mutability** | `var` (mutable) | `val` (read-only) |
+| **Allowed Types** | Non-null, **non-primitive** (`String`, classes) | Any type (incl. `Int`, nullable!) |
+| **Thread Safety** | Not thread-safe | **Thread-safe by default** (`LazyThreadSafetyMode.SYNCHRONIZED`) |
+| **Best Use** | DI-injected fields / Android views | Expensive one-time computed values |
+
+## 2. Class Types: `data` vs `sealed` vs `value`
+
+- **`data class`:** auto-generates `equals()`, `hashCode()`, `toString()`, `copy()`, and `componentN()` destructuring *(note: only primary-constructor properties participate in `equals`/`hashCode`!)*.
+- **`sealed class` / `sealed interface`:** closed hierarchy known at compile time — makes **`when` expressions exhaustive** with zero `else` branch!
+  ```kotlin
+  sealed interface UiState<out T> {
+      data object Loading : UiState<Nothing>
+      data class Success<T>(val data: T) : UiState<T>
+      data class Error(val message: String) : UiState<Nothing>
+  }
+  ```
+- **`@JvmInline value class UserId(val raw: String)`:** strong type safety (stops swapping `userId` and `orderId`!) with **zero heap wrapper allocation** at runtime (when unboxed).
+
+## 3. Scope Functions Cheat Sheet (Memorize!)
+
+| Function | Receiver (`this` / `it`) | Return Value | Idiomatic Use |
+| --- | --- | --- | --- |
+| **`let`** | `it` | Lambda result | Null-check transform (`user?.let { ... }`) |
+| **`run`** | `this` | Lambda result | Object config **+ compute result** |
+| **`with(obj)`** | `this` | Lambda result | Group calls on non-null object |
+| **`apply`** | `this` | **Context object** | Builder / configure object properties |
+| **`also`** | `it` | **Context object** | Side effects (logging, debugging) mid-chain |
+
+## 4. Extensions, `inline`, & `reified` Generics
+
+- **Extension functions resolve STATICALLY!** If `open class Animal` and `class Dog : Animal` both have `fun Animal.sound()` / `fun Dog.sound()`, calling `a.sound()` on `val a: Animal = Dog()` calls **`Animal.sound()`**, NOT `Dog.sound()`! (Extensions compile to static Java helper methods.)
+- **`inline fun`:** copies function body & lambda directly into the call site, eliminating heap lambda object allocation in hot loops!
+  - **`noinline`:** keep a specific lambda as an object (e.g., store or return it).
+  - **`crossinline`:** forbid non-local `return` inside the lambda when executed inside another context/thread.
+- **`reified` (`inline fun <reified T> parseJson(...)`):** recovers generic type **`T::class`** at runtime despite JVM type erasure!

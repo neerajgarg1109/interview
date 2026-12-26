@@ -924,5 +924,31 @@ export const ROADMAPS: Roadmap[] = [
         ]
       }
     ]
+  },
+  {
+    id: 'kotlin-flutter-mastery',
+    title: 'Kotlin, Jetpack Compose & Flutter Mastery (2 Weeks)',
+    subtitle: 'Modern mobile dev prep: Kotlin Coroutines/Flows, Compose recomposition & UDF, Dart 3, Flutter 3 Trees/Keys/Isolates/Impeller, Riverpod vs BLoC, offline sync & mobile security.',
+    weeks: [
+      {
+        week: 'Week 1',
+        focus: 'Kotlin 2.1, Coroutines & Jetpack Compose',
+        tasks: [
+          { id: 'kf-1', label: 'Kotlin Null Safety, Sealed Classes, Scope Functions & Inline', href: '/tutorials/kotlin-flutter/kotlin-null-safety-sealed-classes-inline-extensions', kind: 'Lesson' },
+          { id: 'kf-2', label: 'Coroutines, Structured Concurrency & Flow vs StateFlow', href: '/tutorials/kotlin-flutter/kotlin-coroutines-structured-concurrency-flows', kind: 'Lesson' },
+          { id: 'kf-3', label: 'Jetpack Compose: Recomposition, State Hoisting & UDF', href: '/tutorials/kotlin-flutter/jetpack-compose-recomposition-state-android-arch', kind: 'Lesson' },
+          { id: 'kf-4', label: 'Drill 28 Kotlin & Flutter Interview Flashcards', href: '/interview/kotlin-flutter', kind: 'Interview' }
+        ]
+      },
+      {
+        week: 'Week 2',
+        focus: 'Flutter 3 Internals, State, Sync & Security',
+        tasks: [
+          { id: 'kf-5', label: 'Dart 3 & Flutter: 3 Trees, Keys, Isolates & Impeller', href: '/tutorials/kotlin-flutter/dart3-flutter-widgets-keys-impeller-rendering', kind: 'Lesson' },
+          { id: 'kf-6', label: 'Riverpod vs BLoC, GoRouter, Offline Sync & Mobile Sec', href: '/tutorials/kotlin-flutter/flutter-state-navigation-offline-mobile-perf', kind: 'Lesson' },
+          { id: 'kf-7', label: 'Pass the 20-Question Kotlin & Flutter MCQ Sprint', href: '/quiz/kotlin-flutter', kind: 'Quiz' }
+        ]
+      }
+    ]
   }
 ];

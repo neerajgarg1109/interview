@@ -1,0 +1,49 @@
+---
+title: "Kotlin Coroutines, Structured Concurrency & Flow vs StateFlow"
+shortTitle: "Coroutines & Flows"
+summary: "Master CPS suspend state machines, CoroutineScope, Job vs SupervisorJob, Dispatchers, cooperative cancellation traps, and Flow vs StateFlow vs SharedFlow."
+version: "Kotlin 2.1 / Coroutines"
+level: "Mid → Senior"
+updated: "Dec 2026"
+order: 2
+tags: ["kotlin", "coroutines", "flow", "stateflow", "structured-concurrency", "android"]
+---
+
+**Kotlin Coroutines** turn messy callback hell into clean sequential async code — lightweight enough to run **100,000 concurrent coroutines** on just a few OS threads!
+
+## 1. How `suspend` Works & Structured Concurrency
+
+- The Kotlin compiler rewrites every `suspend fun` into a **Continuation-Passing Style (CPS) state machine** — suspending pauses the coroutine **without blocking the OS thread**!
+- **Structured Concurrency:** every coroutine launches inside a **`CoroutineScope`** forming a **parent → child Job tree**:
+  - Cancelling a parent **cancels all children**.
+  - A parent waits for **all children** before completing.
+  - Child failure behavior depends on **`Job` vs `SupervisorJob`**:
+
+| Job Type | When 1 Child Fails | Best Use |
+| --- | --- | --- |
+| **`Job` (`coroutineScope {}`)** | **Cancels ALL siblings + parent!** | Atomic parallel calls (need *both* profile + perms to render!) |
+| **`SupervisorJob` (`supervisorScope {}`)** | Other siblings **keep running unaffected!** | `viewModelScope` / dashboard widgets loading independently |
+
+## 2. `launch` vs `async` & Dispatchers
+
+- **`launch`:** fire-and-forget; returns **`Job`**; exceptions propagate immediately to parent/handler.
+- **`async`:** returns **`Deferred<T>`**; call **`.await()`** for the result (parallel fan-out: `val a = async { ... }; val b = async { ... }; a.await() + b.await()`).
+- **Dispatchers:**
+  - **`Dispatchers.Main`:** UI thread (Android/Compose — never block!).
+  - **`Dispatchers.IO`:** elastic pool (`64+` threads) for disk/network/DB blocking calls.
+  - **`Dispatchers.Default`:** sized to **`CPU cores`** for sorting, JSON parsing, heavy math.
+  - **`Dispatchers.Unconfined`:** resumes on whichever thread resumed the continuation *(rarely used outside tests)*.
+
+<Callout type="warning" title="Top Coroutine Bug: Swallowing CancellationException!">
+Coroutine cancellation is **cooperative** (loops should check `ensureActive()` / `isActive`). NEVER wrap suspending calls in a blanket `catch (e: Exception)` — catching **`CancellationException`** silently breaks structured cancellation and leaks coroutines! Always **rethrow `CancellationException`**!
+</Callout>
+
+## 3. `Flow` vs `StateFlow` vs `SharedFlow`
+
+| Type | Temperature | Initial Value? | Replays to New Collector? | Best For |
+| --- | --- | --- | --- | --- |
+| **`Flow<T>`** | **Cold** (runs fresh per `.collect()`) | No | Starts stream from scratch | DB queries, paginated API streams |
+| **`StateFlow<T>`** | **Hot** (always active) | **YES (required!)** | Latest **1** value (conflated — skips equal duplicates!) | **UI Screen State** (`UiState`) |
+| **`SharedFlow<T>`** | **Hot** (broadcast) | No | Configurable (`replay = 0..N`) | One-shot events (toast, snackbar, nav — though prefer state!) |
+
+*(On Android, always collect Flows with **`collectAsStateWithLifecycle()`** or **`repeatOnLifecycle(Lifecycle.State.STARTED)`** so backgrounded screens stop wasting battery/network!)*

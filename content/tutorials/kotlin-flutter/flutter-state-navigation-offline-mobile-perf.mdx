@@ -1,0 +1,50 @@
+---
+title: "Flutter State (Riverpod/BLoC), Routing, Offline Sync & Mobile Security"
+shortTitle: "State, Perf & Mobile Sec"
+summary: "Compare Riverpod vs BLoC vs Provider, GoRouter deep links, offline-first sync, frame-budget profiling, security pinning, and Native vs Flutter vs React Native."
+version: "Flutter 3.27 / 2026"
+level: "Mid → Senior"
+updated: "Dec 2026"
+order: 5
+tags: ["flutter", "riverpod", "bloc", "mobile", "performance", "security"]
+---
+
+Production mobile apps must stay responsive on **budget phones, flaky 3G networks, and aggressive OS background kills** — while keeping secrets and sessions locked down.
+
+## 1. Flutter State Management Compared
+
+| Solution | Pattern | Best Fit |
+| --- | --- | --- |
+| **`setState` / `ValueNotifier`** | Local widget state | Simple isolated toggles/animations |
+| **`Provider`** | `InheritedWidget` wrapper | Small-to-medium apps, simple DI |
+| **`Riverpod`** *(Modern favorite!)* | Compile-safe, context-free reactive graph (`ref.watch` / `ref.read`) | Medium-to-large apps; trivial unit testing & auto-dispose! |
+| **`BLoC / Cubit`** | Strict `Event → Bloc → State` stream (or simpler `Cubit` methods) | Large enterprise teams needing strict unidirectional auditability |
+
+*(Remember: inside `onPressed` callbacks, use **`ref.read(...)`**, NEVER `ref.watch(...)`!)*
+
+## 2. Routing (`GoRouter`) & Offline-First Sync
+
+- **`GoRouter`:** declarative URL-based routing supporting **deep links / Android App Links / iOS Universal Links**, nested `ShellRoute` bottom-tab preservation, and auth redirect guards!
+- **Offline-first architecture:**
+  1. **Single Source of Truth:** UI always observes the **local encrypted DB** (Room/SQLite on Android, **Drift** in Flutter).
+  2. **Optimistic local writes** + persistent **outbox/sync queue** (`pending_mutations`).
+  3. Background retry via **WorkManager** (Android) / `BGTaskScheduler` (iOS) with exponential backoff + server **idempotency keys**!
+
+## 3. Native vs Flutter vs React Native (2026 Matrix)
+
+| Dimension | Native (Kotlin/Swift) | Flutter 3 | React Native (New Arch) |
+| --- | --- | --- | --- |
+| **Rendering** | Platform OEM Views / Compose / SwiftUI | Custom **Impeller** canvas | Native views via **Fabric + JSI** |
+| **Code Sharing** | Separate UIs *(KMP shares business logic!)* | **Single codebase** (iOS, Android, Web, Desktop) | Shared JS/TS + web React skills |
+| **Hardware / OS APIs** | Day-1 zero-bridge access | Platform Channels / Pigeon | TurboModules / JSI |
+| **Sweet Spot** | Camera/AR/ultra-native apps, big teams | Pixel-identical design systems, fast startups | Web React teams going mobile |
+
+## 4. Mobile Performance & Security Checklist
+
+- **Frame budget:** **`16.6 ms`** at `60 Hz`, **`8.3 ms`** at `120 Hz`! Never call `jsonDecode` on huge payloads, heavy image decoding, or synchronous DB writes on the main UI thread (use `ListView.builder`, `const`, `RepaintBoundary`, `Isolate.run()`).
+- **Avoid memory leaks:** dispose every `TextEditingController`, `AnimationController`, `FocusNode`, and `StreamSubscription` inside `dispose()`.
+- **Security non-negotiables:**
+  - Store tokens in **Android Keystore / iOS Keychain** (`flutter_secure_storage`) — **never** plain `SharedPreferences` / `UserDefaults`!
+  - Enable **R8 / ProGuard** shrinking & obfuscation (`--obfuscate --split-debug-info` in Flutter).
+  - Never hardcode private API secrets inside an APK/IPA (trivial to decompile with `jadx`!).
+  - Consider **Certificate Pinning** (with backup pin rotation plan!) for high-security fintech/banking apps.
