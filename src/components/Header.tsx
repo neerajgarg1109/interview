@@ -25,10 +25,10 @@ export function Header({ totalLessons }: { totalLessons: number }) {
   return (
     <header className="site-header">
       <div className="container header-inner">
-        <Link href="/" className="brand-link" aria-label="StackPath Home">
+        <Link href="/" className="brand-link" aria-label="TechInterviewReady Home">
           <span className="brand-mark"><Terminal size={17} strokeWidth={2.5} /></span>
           <span className="brand-text">
-            <span className="brand-title">StackPath</span>
+            <span className="brand-title">TechInterviewReady</span>
             <span className="brand-sub">Modern CS &amp; MDX Docs</span>
           </span>
         </Link>

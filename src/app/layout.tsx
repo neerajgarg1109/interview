@@ -15,8 +15,8 @@ const mono = JetBrains_Mono({ subsets: ['latin'], variable: '--font-mono' });
 
 export const metadata: Metadata = {
   title: {
-    default: 'StackPath — Modern CS, B.Tech/MCA, Spring Boot & MDX Tutorials',
-    template: '%s | StackPath'
+    default: 'TechInterviewReady — Modern CS, B.Tech/MCA, Spring Boot & MDX Tutorials',
+    template: '%s | TechInterviewReady'
   },
   description:
     'Distraction-free engineering docs covering DBMS, OS, Computer Networks, Compiler Design, DAA, Spring Boot 3.4, Java 21, ES2025, and Python 3.13 with interactive visualizers and active recall.'

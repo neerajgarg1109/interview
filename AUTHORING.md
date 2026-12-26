@@ -1,4 +1,4 @@
-# StackPath MDX Authoring Guide
+# TechInterviewReady MDX Authoring Guide
 
 Every tutorial page is authored as a plain `.mdx` file under:
 
