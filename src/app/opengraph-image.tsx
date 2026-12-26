@@ -45,16 +45,16 @@ export default function OpenGraphImage() {
           >
             <svg width="38" height="38" viewBox="0 0 36 36" fill="none">
               <path
-                d="M7.5 11.5L14 18L7.5 24.5"
+                d="M9 11.5L16 18L9 24.5"
                 stroke="#FFFFFF"
-                strokeWidth="3"
+                strokeWidth="3.4"
                 strokeLinecap="round"
                 strokeLinejoin="round"
               />
               <path
-                d="M19 19.5L22.5 23.5L29 13"
+                d="M17.5 20.5L21 24L27.5 14"
                 stroke="#99f6e4"
-                strokeWidth="3"
+                strokeWidth="3.4"
                 strokeLinecap="round"
                 strokeLinejoin="round"
               />
