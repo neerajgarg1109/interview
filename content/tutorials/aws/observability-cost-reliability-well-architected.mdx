@@ -1,0 +1,64 @@
+---
+title: "Observability, KMS, Route 53, DR Strategies & Well-Architected Pillars"
+shortTitle: "DR, KMS & Well-Architected"
+summary: "Distinguish CloudWatch vs CloudTrail, Secrets Manager vs SSM Parameter Store, RTO/RPO disaster recovery tiers, Route 53 policies, and the 6 Well-Architected pillars."
+version: "2026 Ed."
+level: "Mid → Senior"
+updated: "Dec 2026"
+order: 5
+tags: ["aws", "cloudwatch", "cloudtrail", "kms", "dr", "well-architected"]
+---
+
+Senior cloud interviews zoom out to **security auditing, encryption, disaster recovery math (RTO/RPO), and cost governance**.
+
+## CloudWatch vs CloudTrail vs X-Ray
+
+| Service | Answers... | Example |
+| --- | --- | --- |
+| **CloudWatch** | **How is my app performing?** | CPU/5xx metrics, app logs, alarms, dashboards |
+| **CloudTrail** | **Who did what API call, and when?** | Audit log: *"IAM user X deleted S3 bucket Y at 02:14 UTC"* |
+| **AWS X-Ray** | **Where is the slow hop?** | Distributed trace across API Gateway → Lambda → DynamoDB |
+
+## Secrets Manager vs SSM Parameter Store & KMS
+
+- **AWS KMS:** Manages cryptographic keys & envelope encryption (generate data key → encrypt payload locally → store encrypted data key beside ciphertext).
+- **Secrets Manager:** Built for **sensitive secrets needing automatic rotation** (RDS passwords, API keys). Higher per-secret monthly fee.
+- **SSM Parameter Store:** Great for general config (`Standard` tier is **free!**) and low-cost encrypted `SecureString` params via KMS without built-in rotation.
+
+## Route 53 DNS & CloudFront CDN
+
+- **CloudFront:** Global edge CDN caching static & API responses close to users, terminating TLS with **AWS ACM** (free auto-renewing certs!) and defending against DDoS (**AWS Shield + WAF**).
+- **Route 53 Routing Policies:** `Simple`, `Weighted` (canary % splits!), `Latency` (nearest lowest-RTT region), `Failover` (active-passive health checks), `Geolocation` (regional compliance/language).
+
+## Disaster Recovery: RTO vs RPO
+
+- **RTO (Recovery Time Objective):** Maximum acceptable **downtime** after an outage.
+- **RPO (Recovery Point Objective):** Maximum acceptable **data loss** (time since last backup/replication).
+
+| DR Strategy | RTO / RPO | Cost | Description |
+| --- | --- | :---: | --- |
+| **Backup & Restore** | Hours / Hours | `$` | Nightly S3/RDS snapshots restored on disaster |
+| **Pilot Light** | 10s of min / Minutes | `$$` | Core DB replicated live; app servers spun up on failover |
+| **Warm Standby** | Minutes / Seconds–min | `$$$` | Scaled-down live clone running continuously, scaled up on failover |
+| **Multi-Site Active-Active** | **Near Zero / Near Zero** | `$$$$` | Full traffic served across multiple regions simultaneously |
+
+## AWS Well-Architected Framework (6 Pillars)
+
+1. **Operational Excellence** (IaC, runbooks, small reversible changes)
+2. **Security** (least privilege, KMS encryption, CloudTrail, MFA)
+3. **Reliability** (Multi-AZ, auto-scaling, automated failover testing)
+4. **Performance Efficiency** (right-size instances, Graviton, CDN, serverless)
+5. **Cost Optimization** (FinOps, Savings Plans, Spot, S3 lifecycle, VPC endpoints)
+6. **Sustainability** (serverless scale-to-zero, ARM64 Graviton efficiency)
+
+<Checkpoint
+  question="Your security team asks WHO terminated a production EC2 instance at 3:12 AM yesterday. Which AWS service answers that immediately?"
+  options={[
+    "Amazon CloudFront",
+    "AWS CloudTrail (API audit history)",
+    "Amazon SQS",
+    "AWS Secrets Manager"
+  ]}
+  answer={1}
+  explanation="CloudWatch monitors performance metrics and logs; CloudTrail records every AWS management/API action for security auditing."
+/>

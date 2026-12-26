@@ -119,6 +119,16 @@ export const TRACKS: Track[] = [
     summary: 'BPE tokens & attention, KV cache, structured outputs, production RAG (HNSW/BM25/RRF/reranking), agents & MCP, evals, LoRA, security & cost tuning.'
   },
   {
+    id: 'aws',
+    name: 'AWS Cloud Fundamentals',
+    shortName: 'AWS Cloud',
+    category: 'Backend & Frameworks',
+    version: '2026 Ed.',
+    level: 'Beginner → Senior',
+    accentColor: 'var(--chart-4)',
+    summary: 'Shared Responsibility, IAM/STS & VPC networking, EC2/Lambda/ECS/ALB, S3/EBS/EFS/RDS/DynamoDB, SQS/SNS/EventBridge/Step Functions, KMS, Route 53 & DR.'
+  },
+  {
     id: 'java',
     name: 'Java 21 LTS',
     shortName: 'Java 21',

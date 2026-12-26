@@ -5,7 +5,7 @@ import { TRACK_CATEGORIES, TRACKS } from '@/data/tracks';
 
 export const metadata: Metadata = {
   title: 'Tutorials & Curriculum Index',
-  description: 'Browse all 82 MDX lessons across DBMS & SQL, DSA & Algorithms, Operating Systems, Computer Networks, Compiler Design, Spring Boot 3.4, React 19 & Next.js 16, System Design (HLD & LLD), Docker/Kubernetes/DevOps, AI/LLM & RAG, Java 21, JavaScript/TypeScript, Python 3.13, and C & C++23.',
+  description: 'Browse all 87 MDX lessons across DBMS & SQL, DSA & Algorithms, Operating Systems, Computer Networks, Compiler Design, Spring Boot 3.4, React 19 & Next.js 16, System Design (HLD & LLD), Docker/Kubernetes/DevOps, AI/LLM & RAG, AWS Cloud, Java 21, JavaScript/TypeScript, Python 3.13, and C & C++23.',
   alternates: { canonical: '/tutorials' }
 };
 

@@ -430,5 +430,31 @@ export const ROADMAPS: Roadmap[] = [
         ]
       }
     ]
+  },
+  {
+    id: 'aws-mastery',
+    title: 'AWS Cloud Fundamentals Mastery Plan (2 Weeks)',
+    subtitle: 'Cloud architect & backend interview prep: IAM/VPC security, EC2/Lambda/Fargate/ALB, S3/RDS/DynamoDB, SQS/SNS/EventBridge/Step Functions, KMS, Route 53, DR, and Well-Architected pillars.',
+    weeks: [
+      {
+        week: 'Week 1',
+        focus: 'Core Security, VPC, Compute & Storage',
+        tasks: [
+          { id: 'aws-1', label: 'AWS Core: IAM, Shared Responsibility & VPC Networking', href: '/tutorials/aws/iam-vpc-networking-security', kind: 'Lesson' },
+          { id: 'aws-2', label: 'AWS Compute: EC2, Lambda, ECS Fargate, EKS & Load Balancers', href: '/tutorials/aws/compute-ec2-lambda-ecs-alb', kind: 'Lesson' },
+          { id: 'aws-3', label: 'AWS Storage & Databases: S3, EBS, EFS, RDS, Aurora & DynamoDB', href: '/tutorials/aws/storage-s3-ebs-efs-databases', kind: 'Lesson' },
+          { id: 'aws-4', label: 'Drill 28 AWS Cloud Interview Flashcards', href: '/interview/aws', kind: 'Interview' }
+        ]
+      },
+      {
+        week: 'Week 2',
+        focus: 'Event-Driven Systems, Observability & DR',
+        tasks: [
+          { id: 'aws-5', label: 'Event-Driven AWS: SQS, SNS, EventBridge, Step Functions & Kinesis', href: '/tutorials/aws/messaging-event-driven-serverless', kind: 'Lesson' },
+          { id: 'aws-6', label: 'Observability, KMS, Route 53, DR Strategies & Well-Architected', href: '/tutorials/aws/observability-cost-reliability-well-architected', kind: 'Lesson' },
+          { id: 'aws-7', label: 'Pass the 20-Question AWS Cloud MCQ Sprint', href: '/quiz/aws', kind: 'Quiz' }
+        ]
+      }
+    ]
   }
 ];

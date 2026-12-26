@@ -1,0 +1,55 @@
+---
+title: "AWS Storage & Databases: S3, EBS, EFS, RDS, Aurora & DynamoDB"
+shortTitle: "S3, RDS & DynamoDB"
+summary: "Navigate S3 storage tiers & presigned URLs, EBS vs EFS, RDS Multi-AZ vs Read Replicas, DynamoDB partition-key design, and ElastiCache."
+version: "2026 Ed."
+level: "Mid → Senior"
+updated: "Dec 2026"
+order: 3
+tags: ["aws", "s3", "ebs", "rds", "aurora", "dynamodb"]
+---
+
+Picking the wrong storage tier or DynamoDB partition key can **multiply your AWS bill by 10×**—making this one of the highest-yield topics in Solutions Architect and backend interviews.
+
+## Object vs Block vs File Storage
+
+| Service | Type | Access Pattern | Classic Use Case |
+| --- | --- | --- | --- |
+| **S3** | Object | HTTP API, **11 nines (99.999999999%) durability** | Images, videos, backups, data lakes, static sites |
+| **EBS** | Block | Attached to **1 EC2** in same AZ (virtual SSD) | OS boot drives, self-managed DB volumes |
+| **EFS** | File (NFS) | Shared across **many EC2/ECS** across AZs | Legacy shared uploads, CMS assets |
+| **Instance Store** | Ephemeral local NVMe | Lost on stop/termination | Scratch buffers, temp cache |
+
+### S3 Must-Knows
+- **Storage Classes:** `Standard` → `Standard-IA` (infrequent, retrieval fee) → `Intelligent-Tiering` (auto-moves unknown patterns!) → `Glacier Flexible / Deep Archive` (lowest cost, minutes-to-hours restore).
+- **Presigned URLs:** Keep buckets **100% private** (`Block Public Access`), and generate short-lived signed URLs so browsers upload/download directly to S3 without proxying multi-GB files through your backend!
+
+## Relational: RDS Multi-AZ vs Read Replicas
+
+| Feature | Multi-AZ (Standby) | Read Replica |
+| --- | --- | --- |
+| Replication | **Synchronous** | **Asynchronous** |
+| Purpose | **High Availability & automatic failover** | **Horizontal read scaling** (+ cross-region DR) |
+| App reads from it? | No (standby only) | **Yes** |
+
+- **Amazon Aurora:** Cloud-native MySQL/Postgres engine separating compute from a 6-copy distributed storage layer across 3 AZs—faster failover, auto-growing storage, and serverless scaling (`Aurora Serverless v2`).
+
+## DynamoDB & Key Design Essentials
+
+Serverless NoSQL key-value/document database offering single-digit millisecond latency at virtually any scale:
+- **Partition Key (`PK`):** Determines which physical shard stores the item—choose **high-cardinality uniform keys** (avoid hot keys like today's date!).
+- **Sort Key (`SK`):** Orders items within a partition, enabling efficient range queries (`BETWEEN`, `begins_with`).
+- **GSI vs LSI:** **GSI** (Global Secondary Index) can use a *different* PK/SK and be added anytime; **LSI** (Local) shares the same PK and must be defined at table creation.
+- **Capacity:** **On-Demand** (spiky/unknown) vs **Provisioned + Auto Scaling** (cheaper for steady predictable load).
+
+<Checkpoint
+  question="Your web app lets users upload 500 MB videos to a PRIVATE S3 bucket without routing the file bytes through your Node/Spring Boot API server. What is the idiomatic AWS pattern?"
+  options={[
+    "Make the S3 bucket public read/write",
+    "Generate a short-lived S3 Presigned PUT URL on the backend after auth, and let the browser upload directly to S3",
+    "Store the videos inside DynamoDB items",
+    "Base64-encode videos into RDS VARCHAR columns"
+  ]}
+  answer={1}
+  explanation="Presigned URLs keep the bucket strictly private while offloading bandwidth and memory from your API servers directly to S3."
+/>

@@ -1,0 +1,61 @@
+---
+title: "AWS Core: IAM, Shared Responsibility & VPC Networking"
+shortTitle: "IAM, VPC & Security"
+summary: "Master the Shared Responsibility Model, IAM Roles & STS evaluation logic, Public vs Private subnets, NAT Gateway vs IGW, and Security Groups vs NACLs."
+version: "2026 Ed."
+level: "Beginner → Mid"
+updated: "Dec 2026"
+order: 1
+tags: ["aws", "iam", "vpc", "security-groups", "nacl"]
+---
+
+Nearly every AWS interview starts with **who secures what**, **how services assume permissions without static keys**, and **how private database subnets stay unreachable from the public internet**.
+
+## Shared Responsibility Model
+
+- **AWS secures *OF* the Cloud:** Physical data centers, hardware, hypervisors, networking fabric, managed service patching (RDS OS, Lambda runtime).
+- **Customer secures *IN* the Cloud:** Data encryption choices, IAM policies, Security Groups, OS patching inside EC2, application code, and client-side config.
+
+## IAM Core Concepts & Policy Evaluation
+
+- **Never use the Root account** for daily work—enable MFA immediately and lock it away.
+- **Users** (humans — prefer SSO/IAM Identity Center!), **Groups** (collections of users), **Roles** (assumed temporarily by EC2, Lambda, ECS, or CI/CD via **AWS STS** — zero long-lived access keys!).
+- **Policy Evaluation Rule:** Default **Deny** → Explicit **Allow** grants access → **Explicit Deny ALWAYS overrides any Allow**!
+
+## VPC Architecture: Public vs Private Subnets
+
+```text
+Internet ──► Internet Gateway (IGW) ──► Public Subnet (ALB, NAT Gateway)
+                                               │
+                                        NAT Gateway (outbound only!)
+                                               ▼
+                                        Private Subnet (App EC2 / Fargate, RDS)
+```
+
+- **Public Subnet:** Route table has `0.0.0.0/0 → IGW`. Hosts ALB, Bastion/SSM, and NAT Gateway.
+- **Private Subnet:** Route table has `0.0.0.0/0 → NAT Gateway` (lets private servers download patches without accepting inbound internet connections!).
+- **VPC Endpoints (Gateway for S3/DynamoDB, Interface via PrivateLink):** Keep AWS API traffic **inside the private AWS backbone**—saving NAT Gateway data-processing charges and avoiding the public internet!
+
+## Security Groups vs Network ACLs (NACLs)
+
+| Trait | Security Group (SG) | Network ACL (NACL) |
+| --- | --- | --- |
+| Attached to | **ENI / EC2 / RDS / ALB** | **Subnet** boundary |
+| Statefulness | **Stateful** (return traffic auto-allowed!) | **Stateless** (must allow inbound AND outbound ephemeral ports) |
+| Rules | **Allow only** | **Allow and Explicit Deny** (numbered priority order) |
+
+<Callout type="tip" title="Always Reference Security Group IDs">
+Instead of whitelisting brittle IP ranges inside your RDS Security Group, set its inbound rule on port `5432` to allow traffic from the **App Server Security Group ID** (`sg-app-123`). Auto-scaling instances inherit DB access automatically!
+</Callout>
+
+<Checkpoint
+  question="A database lives in a Private Subnet with an SG allowing inbound port 5432 from the App SG. An engineer adds an Explicit Deny rule inside an IAM policy attached to a role that also has AdministratorAccess. What is the effective IAM result?"
+  options={[
+    "AdministratorAccess overrides the Deny",
+    "Explicit Deny ALWAYS wins — the action is denied",
+    "AWS flips a coin between Allow and Deny",
+    "Only applies to root account"
+  ]}
+  answer={1}
+  explanation="AWS IAM evaluation strictly enforces: Default Deny → Explicit Allow → Explicit Deny overrides everything."
+/>

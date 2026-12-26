@@ -1,0 +1,54 @@
+---
+title: "Event-Driven AWS: SQS, SNS, EventBridge, Step Functions & Kinesis"
+shortTitle: "SQS, SNS & EventBridge"
+summary: "Compare pull queues (SQS) vs push pub/sub (SNS), design fan-out architectures, handle DLQs & visibility timeouts, and pick EventBridge vs Step Functions vs Kinesis."
+version: "2026 Ed."
+level: "Mid → Senior"
+updated: "Dec 2026"
+order: 4
+tags: ["aws", "sqs", "sns", "eventbridge", "step-functions", "kinesis"]
+---
+
+Decoupling microservices with AWS managed messaging removes fragile synchronous chains—so a slow email or invoice service never takes down checkout!
+
+## SQS vs SNS vs EventBridge vs Kinesis
+
+| Service | Model | Best For |
+| --- | --- | --- |
+| **SQS** | **Pull Queue** (1 message → 1 consumer) | Decoupling workers, buffering spikes, retries + **DLQ** |
+| **SNS** | **Push Pub/Sub** (1 message → many subscribers) | Broadcasting `OrderCreated` to email, SMS, SQS, Lambda |
+| **EventBridge** | **Event Bus** (JSON content filtering + SaaS) | Cross-service domain events, cron schedules, third-party SaaS webhooks |
+| **Kinesis Data Streams** | **Ordered Sharded Log** (replayable) | Real-time clickstreams, IoT telemetry, live analytics |
+| **Step Functions** | **Workflow Orchestrator** (state machine) | Multi-step Sagas, retries, parallel branches, human approvals |
+
+## The Classic **SNS → SQS Fan-Out** Pattern
+
+Instead of having Order Service call Email, Inventory, and Analytics synchronously (or letting SNS push straight to flaky HTTP endpoints that drop messages):
+- Order Service publishes **`OrderCreated`** **once** to an **SNS topic**.
+- Three independent **SQS queues** subscribe to that topic (`email-q`, `inventory-q`, `analytics-q`).
+- Each service pulls at its own pace, retries safely, and keeps its own **Dead-Letter Queue (DLQ)** if a poison message fails repeatedly!
+
+## SQS Interview Must-Knows
+
+- **Standard vs FIFO Queue:**
+  - **Standard:** Virtually unlimited throughput, **at-least-once** delivery, best-effort ordering.
+  - **FIFO:** Strictly **in-order**, **exactly-once processing** (dedup ID), lower throughput limit (`300 msg/s` or `3,000+` batched).
+- **Visibility Timeout:** Duration a message stays hidden after a consumer receives it (must exceed your worker's max processing time—or extend it via heartbeat!).
+- **Long Polling (`WaitTimeSeconds = 20`):** Waits up to 20s for a message instead of hammering empty SQS APIs (slashes bill & latency!).
+- **Dead-Letter Queue (DLQ):** After `maxReceiveCount` failures (e.g., 5), move poison messages aside for inspection so they don't loop forever.
+
+<Callout type="warning" title="Always Make SQS Consumers Idempotent">
+Even with FIFO or carefully tuned visibility timeouts, networks and worker crashes can redeliver messages. Deduplicate using a unique `orderId` or `eventId` inside DynamoDB/Postgres before charging or shipping!
+</Callout>
+
+<Checkpoint
+  question="When an order is placed, you want Inventory, Billing, and Email services to EACH receive a durable independent copy of the event and retry at their own pace if one service goes down. Which AWS pattern fits best?"
+  options={[
+    "Single SQS queue shared by all 3 services",
+    "SNS Fan-Out: publish once to an SNS topic subscribed by 3 separate SQS queues (each with its own DLQ)",
+    "Synchronous chained REST calls inside checkout",
+    "Storing events inside S3 Glacier Deep Archive"
+  ]}
+  answer={1}
+  explanation="A single SQS queue lets only ONE consumer process each message. SNS → multiple SQS queues guarantees every service gets its own durable, independently retried copy."
+/>
