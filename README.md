@@ -12,12 +12,12 @@ Modern CS, B.Tech/MCA, Spring Boot, and programming tutorials built with **Next.
   - **Languages:** Java 21 LTS (7-lesson mastery track), Python 3.13 (6-lesson mastery track), JavaScript ES2025 & TypeScript 5.8 (6-lesson mastery track)
 - **Interactive Visualizers inside MDX:** HashMap Buckets, JS Event Loop, SQL Joins Venn Explorer, OS CPU Scheduler (FCFS / SJF / Round Robin Gantt), and Binary Search Stepper
 - **Active Recall & Practice Labs:**
-  - `/interview` & `/interview/[track]` — Dedicated SEO interview hubs with `FAQPage` JSON-LD schema, topic-tag filtering, hints, follow-up traps, pitfalls, and recall grading
-  - `/quiz` — Timed MCQ quiz lab with track breakdowns and persistent Mistakes List
+  - `/interview` & `/interview/[track]` — Dedicated SEO interview hubs with `FAQPage` + `BreadcrumbList` JSON-LD, topic-tag filtering, hints, follow-up traps, pitfalls, and recall grading
+  - `/quiz` & `/quiz/[track]` — Dedicated topic MCQ quiz hubs with `Quiz` JSON-LD, timed mode, persistent Mistakes List, and Share Score button
   - `/playground` — Sandboxed JS iframe, live HTML/CSS preview, and in-memory SQL subset engine
-  - `/roadmap` — Structured 4-week study checklists
-- **Zero-clutter Vanilla CSS theme** with light/dark mode, reading size toggle (`Aa`), and `⌘K` / `Ctrl+K` global search
-- **SEO ready:** Static generation per lesson, per-page metadata, `sitemap.xml`, and `robots.txt`
+  - `/roadmap` — Structured 4-week and 2-week mastery checklists
+- **Zero-clutter Vanilla CSS theme** with light/dark mode, reading size toggle (`Aa`), scroll reading progress bar, lesson Share button, and `⌘K` / `Ctrl+K` global search
+- **SEO & Growth ready:** Static generation per lesson, dynamic OpenGraph card (`/opengraph-image`), web manifest (`/manifest.webmanifest`), `TechArticle` / `FAQPage` / `Quiz` / `BreadcrumbList` / `WebSite` JSON-LD, canonical URLs, `sitemap.xml`, `robots.txt`, and optional `GOOGLE_SITE_VERIFICATION` env var
 
 ## Local Development
 

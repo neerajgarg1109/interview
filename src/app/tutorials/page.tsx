@@ -5,7 +5,8 @@ import { TRACK_CATEGORIES, TRACKS } from '@/data/tracks';
 
 export const metadata: Metadata = {
   title: 'Tutorials & Curriculum Index',
-  description: 'Browse all MDX lessons across DBMS, Operating Systems, Computer Networks, Compiler Design, DAA, Spring Boot, Java 21, JavaScript, and Python.'
+  description: 'Browse all 48 MDX lessons across DBMS & SQL, DSA & Algorithms, Operating Systems, Computer Networks, Compiler Design, Spring Boot 3.4, Java 21, JavaScript/TypeScript, and Python 3.13.',
+  alternates: { canonical: '/tutorials' }
 };
 
 export default function TutorialsIndexPage() {
@@ -32,10 +33,14 @@ export default function TutorialsIndexPage() {
               const items = lessons.filter((l) => l.trackId === track.id);
               return (
                 <div key={track.id}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.55rem', marginBottom: '0.6rem' }}>
+                  <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '0.55rem', marginBottom: '0.6rem' }}>
                     <span style={{ width: 10, height: 10, borderRadius: 999, background: track.accentColor }} />
                     <h3 style={{ margin: 0, fontSize: '1.05rem', fontWeight: 700 }}>{track.name}</h3>
                     <span className="badge code-font">{track.version}</span>
+                    <div style={{ marginLeft: 'auto', display: 'flex', gap: '0.75rem', fontSize: '0.78rem', fontWeight: 600 }}>
+                      <Link href={`/interview/${track.id}`} style={{ color: 'var(--link)' }}>Interview Qs →</Link>
+                      <Link href={`/quiz/${track.id}`} style={{ color: 'var(--link)' }}>Quiz →</Link>
+                    </div>
                   </div>
                   <div className="track-grid">
                     {items.map((l) => (

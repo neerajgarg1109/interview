@@ -6,6 +6,7 @@ import { getTrack, TRACKS } from '@/data/tracks';
 import { INTERVIEW_QS } from '@/data/interview';
 import { getLessonsByTrack } from '@/lib/content';
 import { InterviewClient } from '@/components/InterviewClient';
+import { getSiteUrl, safeJsonLd, SITE_NAME } from '@/lib/site';
 
 interface Props {
   params: Promise<{ track: string }>;
@@ -20,9 +21,24 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const track = getTrack(trackId);
   if (!track) return { title: 'Interview Questions' };
   const count = INTERVIEW_QS.filter((q) => q.trackId === trackId).length;
+  const title = `${track.name} Interview Questions & Answers (${count} Qs, 2026)`;
+  const description = `Crack ${track.name} technical interviews with ${count} active-recall flashcards covering fresher to senior rounds, modern ${track.version} answers, code examples, follow-up traps, and pitfalls.`;
   return {
-    title: `${track.name} Interview Questions & Answers (${count} Qs, 2026)`,
-    description: `Crack ${track.name} technical interviews with ${count} active-recall flashcards covering fresher to senior rounds, modern ${track.version} answers, code examples, follow-up traps, and pitfalls.`
+    title,
+    description,
+    alternates: { canonical: `/interview/${trackId}` },
+    openGraph: {
+      type: 'website',
+      url: `${getSiteUrl()}/interview/${trackId}`,
+      title,
+      description,
+      siteName: SITE_NAME
+    },
+    twitter: {
+      card: 'summary_large_image',
+      title,
+      description
+    }
   };
 }
 
@@ -33,25 +49,38 @@ export default async function TrackInterviewPage({ params }: Props) {
 
   const questions = INTERVIEW_QS.filter((q) => q.trackId === trackId);
   const lessons = getLessonsByTrack(trackId);
+  const siteUrl = getSiteUrl();
 
-  const faqSchema = {
+  const schema = {
     '@context': 'https://schema.org',
-    '@type': 'FAQPage',
-    mainEntity: questions.map((q) => ({
-      '@type': 'Question',
-      name: q.q,
-      acceptedAnswer: {
-        '@type': 'Answer',
-        text: q.a
+    '@graph': [
+      {
+        '@type': 'BreadcrumbList',
+        itemListElement: [
+          { '@type': 'ListItem', position: 1, name: 'Home', item: siteUrl },
+          { '@type': 'ListItem', position: 2, name: 'Interview Prep', item: `${siteUrl}/interview` },
+          { '@type': 'ListItem', position: 3, name: `${track.name} Interview Q&As`, item: `${siteUrl}/interview/${trackId}` }
+        ]
+      },
+      {
+        '@type': 'FAQPage',
+        mainEntity: questions.map((q) => ({
+          '@type': 'Question',
+          name: q.q,
+          acceptedAnswer: {
+            '@type': 'Answer',
+            text: q.a
+          }
+        }))
       }
-    }))
+    ]
   };
 
   return (
     <div className="page-wrap" style={{ maxWidth: 980 }}>
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(faqSchema) }}
+        dangerouslySetInnerHTML={{ __html: safeJsonLd(schema) }}
       />
 
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.4rem', fontSize: '0.78rem', color: 'var(--muted-foreground)', marginBottom: '0.6rem' }}>
@@ -79,7 +108,7 @@ export default async function TrackInterviewPage({ params }: Props) {
             <strong style={{ fontSize: '0.82rem', textTransform: 'uppercase', letterSpacing: '0.04em', color: 'var(--muted-foreground)' }}>
               Related {track.shortName} Guides
             </strong>
-            <Link href="/quiz" style={{ fontSize: '0.8rem', fontWeight: 600, color: 'var(--link)' }}>
+            <Link href={`/quiz/${trackId}`} style={{ fontSize: '0.8rem', fontWeight: 600, color: 'var(--link)' }}>
               Take {track.shortName} MCQ Quiz →
             </Link>
           </div>

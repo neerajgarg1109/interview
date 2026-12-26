@@ -1,6 +1,8 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
+import Link from 'next/link';
+import { Check, Share2 } from 'lucide-react';
 import { MCQS, type McqQuestion } from '@/data/mcqs';
 import { getTrack, TRACKS } from '@/data/tracks';
 import { useApp } from './AppProvider';
@@ -16,11 +18,12 @@ interface QuizSession {
   finished: boolean;
 }
 
-export function QuizClient() {
+export function QuizClient({ initialTrack = 'all' }: { initialTrack?: string }) {
   const { state, hydrated, recordQuizAnswer, finishQuizRun } = useApp();
-  const [track, setTrack] = useState('all');
+  const [track, setTrack] = useState(initialTrack);
   const [length, setLength] = useState('10');
   const [session, setSession] = useState<QuizSession | null>(null);
+  const [copied, setCopied] = useState(false);
 
   useEffect(() => {
     if (!session || session.finished || session.timeLeft === null) return;
@@ -93,7 +96,9 @@ export function QuizClient() {
   if (!session) {
     return (
       <div className="page-wrap" style={{ maxWidth: 760 }}>
-        <h1 style={{ margin: 0, fontSize: '1.9rem', fontWeight: 800, letterSpacing: '-0.02em' }}>MCQ Quiz Lab</h1>
+        <h1 style={{ margin: 0, fontSize: '1.9rem', fontWeight: 800, letterSpacing: '-0.02em' }}>
+          {initialTrack === 'all' ? 'MCQ Quiz Lab' : `${getTrack(initialTrack)?.name || initialTrack} MCQ Quiz`}
+        </h1>
         <p style={{ color: 'var(--muted-foreground)', margin: '0.35rem 0 1.4rem' }}>
           Practice B.Tech/MCA core subjects, Spring Boot 3.4, and languages. Missed questions automatically enter your Mistakes List.
         </p>
@@ -111,7 +116,7 @@ export function QuizClient() {
               <select className="select" value={length} onChange={(e) => setLength(e.target.value)}>
                 <option value="5">Quick 5 (untimed)</option>
                 <option value="10">Standard 10 (5 min timer)</option>
-                <option value="all">Full Bank ({MCQS.length} max)</option>
+                <option value="all">Full Bank ({track === 'all' ? MCQS.length : MCQS.filter((q) => q.trackId === track).length} max)</option>
               </select>
             </label>
           </div>
@@ -130,6 +135,26 @@ export function QuizClient() {
           <div className="card stat-card"><div className="stat-label">Accuracy</div><div className="stat-val tnum">{hydrated && state.quizStats.total ? `${Math.round((state.quizStats.correct / state.quizStats.total) * 100)}%` : '—'}</div></div>
           <div className="card stat-card"><div className="stat-label">Open Mistakes</div><div className="stat-val tnum" style={{ color: 'var(--error)' }}>{hydrated ? state.mistakes.length : 0}</div></div>
         </div>
+
+        <div className="card" style={{ padding: '1rem 1.15rem', marginTop: '1.1rem' }}>
+          <div style={{ fontSize: '0.76rem', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.04em', color: 'var(--muted-foreground)', marginBottom: '0.65rem' }}>
+            Practice by Subject
+          </div>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.45rem' }}>
+            {TRACKS.map((t) => {
+              const cnt = MCQS.filter((q) => q.trackId === t.id).length;
+              return (
+                <Link
+                  key={t.id}
+                  href={`/quiz/${t.id}`}
+                  className={`btn btn-sm ${initialTrack === t.id ? 'btn-primary' : 'btn-outline'}`}
+                >
+                  {t.shortName} ({cnt})
+                </Link>
+              );
+            })}
+          </div>
+        </div>
       </div>
     );
   }
@@ -142,6 +167,26 @@ export function QuizClient() {
       byTrack[q.trackId].total++;
       if (session.answers[i] === q.ans) byTrack[q.trackId].ok++;
     });
+    const activeTrackName = track === 'all' ? 'Mixed CS' : (getTrack(track)?.shortName || track);
+    const shareScore = async () => {
+      const shareUrl = `${window.location.origin}${track === 'all' ? '/quiz' : `/quiz/${track}`}`;
+      const text = `I scored ${session.correct}/${session.questions.length} (${pct}%) on the ${activeTrackName} MCQ Quiz at TechInterviewReady!`;
+      try {
+        if (navigator.share) {
+          await navigator.share({ title: `${activeTrackName} Quiz Score`, text, url: shareUrl });
+          return;
+        }
+      } catch {
+        // User canceled native share dialog; fall back gracefully
+      }
+      try {
+        await navigator.clipboard.writeText(`${text} ${shareUrl}`);
+        setCopied(true);
+        setTimeout(() => setCopied(false), 2000);
+      } catch {
+        // Ignore clipboard denial in restricted contexts
+      }
+    };
 
     return (
       <div className="page-wrap" style={{ maxWidth: 760, display: 'flex', flexDirection: 'column', gap: '1.1rem' }}>
@@ -153,6 +198,10 @@ export function QuizClient() {
           <p className="tnum" style={{ color: 'var(--muted-foreground)', margin: '0 0 1.2rem' }}>Elapsed: {session.elapsedSec}s</p>
           <div style={{ display: 'flex', justifyContent: 'center', gap: '0.6rem', flexWrap: 'wrap' }}>
             <button className="btn btn-primary" onClick={() => setSession(null)}>New Quiz</button>
+            <button className="btn btn-outline" onClick={shareScore}>
+              {copied ? <Check size={15} /> : <Share2 size={15} />}
+              {copied ? 'Score Copied!' : 'Share Score'}
+            </button>
             {state.mistakes.length > 0 && (
               <button className="btn btn-danger-soft" onClick={() => start(true)}>Retry Mistakes ({state.mistakes.length})</button>
             )}

@@ -10,6 +10,8 @@ import { mdxComponents } from '@/components/mdx/MdxComponents';
 import { SidebarNav } from '@/components/SidebarNav';
 import { LessonActions } from '@/components/LessonActions';
 import { ProseWrapper } from '@/components/ProseWrapper';
+import { ReadingProgress } from '@/components/ReadingProgress';
+import { getSiteUrl, safeJsonLd, SITE_NAME } from '@/lib/site';
 
 interface PageProps {
   params: Promise<{ track: string; slug: string }>;
@@ -23,9 +25,26 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   const { track, slug } = await params;
   const lesson = getLesson(track, slug);
   if (!lesson) return { title: 'Lesson not found' };
+  const trackInfo = getTrack(track);
+  const fullUrl = `${getSiteUrl()}${lesson.href}`;
   return {
     title: lesson.title,
-    description: lesson.summary
+    description: lesson.summary,
+    keywords: [...(lesson.tags || []), trackInfo?.name || track, 'interview preparation', SITE_NAME],
+    alternates: { canonical: lesson.href },
+    openGraph: {
+      type: 'article',
+      url: fullUrl,
+      title: `${lesson.title} | ${SITE_NAME}`,
+      description: lesson.summary,
+      siteName: SITE_NAME,
+      tags: lesson.tags
+    },
+    twitter: {
+      card: 'summary_large_image',
+      title: lesson.title,
+      description: lesson.summary
+    }
   };
 }
 
@@ -38,9 +57,44 @@ export default async function LessonPage({ params }: PageProps) {
   const allLessons = getAllLessons();
   const { prev, next } = getAdjacentLessons(trackId, slug);
   const lessonKey = `${trackId}/${slug}`;
+  const siteUrl = getSiteUrl();
+  const lessonUrl = `${siteUrl}${lesson.href}`;
+
+  const schema = {
+    '@context': 'https://schema.org',
+    '@graph': [
+      {
+        '@type': 'BreadcrumbList',
+        itemListElement: [
+          { '@type': 'ListItem', position: 1, name: 'Home', item: siteUrl },
+          { '@type': 'ListItem', position: 2, name: 'Tutorials', item: `${siteUrl}/tutorials` },
+          { '@type': 'ListItem', position: 3, name: track?.name || trackId, item: `${siteUrl}/interview/${trackId}` },
+          { '@type': 'ListItem', position: 4, name: lesson.shortTitle || lesson.title, item: lessonUrl }
+        ]
+      },
+      {
+        '@type': 'TechArticle',
+        headline: lesson.title,
+        description: lesson.summary,
+        url: lessonUrl,
+        inLanguage: 'en',
+        proficiencyLevel: lesson.level,
+        keywords: (lesson.tags || []).join(', '),
+        timeRequired: `PT${lesson.readMin}M`,
+        author: { '@type': 'Organization', name: SITE_NAME, url: siteUrl },
+        publisher: { '@type': 'Organization', name: SITE_NAME, url: siteUrl },
+        mainEntityOfPage: { '@type': 'WebPage', '@id': lessonUrl }
+      }
+    ]
+  };
 
   return (
     <div className="docs-shell">
+      <ReadingProgress />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: safeJsonLd(schema) }}
+      />
       <SidebarNav lessons={allLessons} activeKey={lessonKey} />
 
       <article className="docs-article">
@@ -50,7 +104,7 @@ export default async function LessonPage({ params }: PageProps) {
           <span>/</span>
           <Link href="/tutorials">Tutorials</Link>
           <span>/</span>
-          <span>{track?.name || trackId}</span>
+          <Link href={`/interview/${trackId}`}>{track?.name || trackId}</Link>
         </div>
 
         {/* Title & Lead */}
@@ -67,7 +121,7 @@ export default async function LessonPage({ params }: PageProps) {
           <span className="badge">{lesson.level}</span>
           <span className="badge tnum">{lesson.readMin} min read</span>
           <span className="badge">Verified {lesson.updated}</span>
-          <LessonActions mode="top" lessonKey={lessonKey} href={lesson.href} trackId={trackId} trackName={track?.shortName || trackId} />
+          <LessonActions mode="top" lessonKey={lessonKey} href={lesson.href} title={lesson.title} trackId={trackId} trackName={track?.shortName || trackId} />
         </div>
 
         {/* Rendered MDX with interactive React components */}
@@ -88,7 +142,7 @@ export default async function LessonPage({ params }: PageProps) {
 
         {/* Footer actions & Prev / Next */}
         <div style={{ marginTop: '2.25rem', paddingTop: '1.35rem', borderTop: '1px solid var(--border)', display: 'flex', flexDirection: 'column', gap: '1.1rem' }}>
-          <LessonActions mode="bottom" lessonKey={lessonKey} href={lesson.href} trackId={trackId} trackName={track?.shortName || trackId} />
+          <LessonActions mode="bottom" lessonKey={lessonKey} href={lesson.href} title={lesson.title} trackId={trackId} trackName={track?.shortName || trackId} />
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '0.75rem' }}>
             {prev ? (
               <Link href={prev.href} className="card card-interactive" style={{ padding: '0.9rem 1rem' }}>
@@ -119,8 +173,9 @@ export default async function LessonPage({ params }: PageProps) {
           ))}
         </ul>
         <div style={{ marginTop: '1.5rem', paddingTop: '1rem', borderTop: '1px solid var(--border)', display: 'flex', flexDirection: 'column', gap: '0.45rem', fontSize: '0.78rem' }}>
+          <Link href={`/interview/${trackId}`} style={{ color: 'var(--muted-foreground)' }}>{track?.shortName || trackId} Interview Qs →</Link>
+          <Link href={`/quiz/${trackId}`} style={{ color: 'var(--muted-foreground)' }}>{track?.shortName || trackId} MCQ Quiz →</Link>
           <Link href="/playground" style={{ color: 'var(--muted-foreground)' }}>Open Playground →</Link>
-          <Link href="/quiz" style={{ color: 'var(--muted-foreground)' }}>Take MCQ Quiz →</Link>
         </div>
       </aside>
     </div>

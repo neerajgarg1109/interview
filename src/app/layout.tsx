@@ -9,17 +9,54 @@ import { getAllLessons } from '@/lib/content';
 import { INTERVIEW_QS } from '@/data/interview';
 import { PLAYGROUND_PRESETS } from '@/data/playground';
 import { getTrack } from '@/data/tracks';
+import { getSiteUrl, safeJsonLd, SITE_DESCRIPTION, SITE_KEYWORDS, SITE_NAME } from '@/lib/site';
 
 const inter = Inter({ subsets: ['latin'], variable: '--font-sans' });
 const mono = JetBrains_Mono({ subsets: ['latin'], variable: '--font-mono' });
 
+const siteUrl = getSiteUrl();
+
 export const metadata: Metadata = {
+  metadataBase: new URL(siteUrl),
   title: {
-    default: 'TechInterviewReady — Modern CS, B.Tech/MCA, Spring Boot & MDX Tutorials',
-    template: '%s | TechInterviewReady'
+    default: `${SITE_NAME} — Modern CS, B.Tech/MCA, Spring Boot & Interview Prep`,
+    template: `%s | ${SITE_NAME}`
   },
-  description:
-    'Distraction-free engineering docs covering DBMS, OS, Computer Networks, Compiler Design, DAA, Spring Boot 3.4, Java 21, ES2025, and Python 3.13 with interactive visualizers and active recall.'
+  description: SITE_DESCRIPTION,
+  keywords: SITE_KEYWORDS,
+  applicationName: SITE_NAME,
+  authors: [{ name: SITE_NAME }],
+  creator: SITE_NAME,
+  alternates: {
+    canonical: '/'
+  },
+  openGraph: {
+    type: 'website',
+    locale: 'en_IN',
+    url: siteUrl,
+    siteName: SITE_NAME,
+    title: `${SITE_NAME} — Crack Tech Interviews & CS Exams`,
+    description: SITE_DESCRIPTION
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: `${SITE_NAME} — Modern CS & Interview Prep`,
+    description: SITE_DESCRIPTION
+  },
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: {
+      index: true,
+      follow: true,
+      'max-snippet': -1,
+      'max-image-preview': 'large',
+      'max-video-preview': -1
+    }
+  },
+  verification: process.env.GOOGLE_SITE_VERIFICATION
+    ? { google: process.env.GOOGLE_SITE_VERIFICATION }
+    : undefined
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
@@ -49,9 +86,35 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     }))
   ];
 
+  const websiteSchema = {
+    '@context': 'https://schema.org',
+    '@graph': [
+      {
+        '@type': 'Organization',
+        '@id': `${siteUrl}/#organization`,
+        name: SITE_NAME,
+        url: siteUrl,
+        description: SITE_DESCRIPTION
+      },
+      {
+        '@type': 'WebSite',
+        '@id': `${siteUrl}/#website`,
+        url: siteUrl,
+        name: SITE_NAME,
+        description: SITE_DESCRIPTION,
+        publisher: { '@id': `${siteUrl}/#organization` },
+        inLanguage: 'en'
+      }
+    ]
+  };
+
   return (
     <html lang="en" className={`${inter.variable} ${mono.variable}`} suppressHydrationWarning>
       <body>
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: safeJsonLd(websiteSchema) }}
+        />
         <AppProvider>
           <Header totalLessons={lessons.length} />
           <main className="site-main">{children}</main>

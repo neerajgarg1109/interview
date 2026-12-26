@@ -1,27 +1,41 @@
 import type { MetadataRoute } from 'next';
 import { getAllLessons } from '@/lib/content';
 import { TRACKS } from '@/data/tracks';
-
-function getSiteUrl(): string {
-  if (process.env.NEXT_PUBLIC_SITE_URL) return process.env.NEXT_PUBLIC_SITE_URL.replace(/\/$/, '');
-  if (process.env.VERCEL_PROJECT_PRODUCTION_URL) return `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`;
-  if (process.env.VERCEL_URL) return `https://${process.env.VERCEL_URL}`;
-  return 'https://techinterviewready.vercel.app';
-}
+import { getSiteUrl } from '@/lib/site';
 
 export default function sitemap(): MetadataRoute.Sitemap {
   const base = getSiteUrl();
-  const staticRoutes = ['', '/tutorials', '/interview', '/quiz', '/playground', '/roadmap'].map((r) => ({
-    url: `${base}${r}`,
-    lastModified: new Date()
-  }));
-  const interviewTrackRoutes = TRACKS.map((t) => ({
+  const now = new Date();
+
+  const staticRoutes: MetadataRoute.Sitemap = [
+    { url: `${base}/`, lastModified: now, changeFrequency: 'weekly', priority: 1.0 },
+    { url: `${base}/tutorials`, lastModified: now, changeFrequency: 'weekly', priority: 0.9 },
+    { url: `${base}/interview`, lastModified: now, changeFrequency: 'weekly', priority: 0.9 },
+    { url: `${base}/quiz`, lastModified: now, changeFrequency: 'weekly', priority: 0.85 },
+    { url: `${base}/playground`, lastModified: now, changeFrequency: 'monthly', priority: 0.8 },
+    { url: `${base}/roadmap`, lastModified: now, changeFrequency: 'weekly', priority: 0.85 }
+  ];
+
+  const interviewTrackRoutes: MetadataRoute.Sitemap = TRACKS.map((t) => ({
     url: `${base}/interview/${t.id}`,
-    lastModified: new Date()
+    lastModified: now,
+    changeFrequency: 'weekly',
+    priority: 0.9
   }));
-  const lessonRoutes = getAllLessons().map((l) => ({
+
+  const quizTrackRoutes: MetadataRoute.Sitemap = TRACKS.map((t) => ({
+    url: `${base}/quiz/${t.id}`,
+    lastModified: now,
+    changeFrequency: 'weekly',
+    priority: 0.85
+  }));
+
+  const lessonRoutes: MetadataRoute.Sitemap = getAllLessons().map((l) => ({
     url: `${base}${l.href}`,
-    lastModified: new Date()
+    lastModified: now,
+    changeFrequency: 'monthly',
+    priority: 0.85
   }));
-  return [...staticRoutes, ...interviewTrackRoutes, ...lessonRoutes];
+
+  return [...staticRoutes, ...interviewTrackRoutes, ...quizTrackRoutes, ...lessonRoutes];
 }
