@@ -325,5 +325,32 @@ export const ROADMAPS: Roadmap[] = [
         ]
       }
     ]
+  },
+  {
+    id: 'cn-mastery',
+    title: 'Computer Networks Mastery Plan (2 Weeks)',
+    subtitle: 'Full B.Tech/MCA, GATE & backend interview prep: OSI/TCP-IP, ARP/switching/routing, CIDR, TCP handshake, DNS/HTTP/3/TLS 1.3, flow/congestion control, DHCP, NAT, and IPv6.',
+    weeks: [
+      {
+        week: 'Week 1',
+        focus: 'Layers, Switching, Routing & Subnetting',
+        tasks: [
+          { id: 'cn-1', label: 'OSI vs TCP/IP & Encapsulation', href: '/tutorials/cn/osi-vs-tcp-ip', kind: 'Lesson' },
+          { id: 'cn-2', label: 'Data Link Layer, ARP, Switching & Routing (OSPF vs BGP)', href: '/tutorials/cn/data-link-arp-switching-routing', kind: 'Lesson' },
+          { id: 'cn-3', label: 'CIDR Subnetting Made Fast', href: '/tutorials/cn/subnetting-cidr', kind: 'Lesson' },
+          { id: 'cn-4', label: 'Drill 28 Computer Networks Interview Flashcards', href: '/interview/cn', kind: 'Interview' }
+        ]
+      },
+      {
+        week: 'Week 2',
+        focus: 'TCP, DNS/HTTP/3, TLS 1.3, NAT & Verification',
+        tasks: [
+          { id: 'cn-5', label: 'TCP 3-Way Handshake, Flow & Congestion Control', href: '/tutorials/cn/tcp-three-way-handshake', kind: 'Lesson' },
+          { id: 'cn-6', label: 'Type a URL: DNS, HTTP/1.1 → HTTP/3 & TLS 1.3', href: '/tutorials/cn/dns-http-https-tls', kind: 'Lesson' },
+          { id: 'cn-7', label: 'Flow Control, Congestion Control, DHCP, NAT & IPv6', href: '/tutorials/cn/nat-dhcp-congestion-security', kind: 'Lesson' },
+          { id: 'cn-8', label: 'Pass the 20-Question Computer Networks MCQ Sprint', href: '/quiz/cn', kind: 'Quiz' }
+        ]
+      }
+    ]
   }
 ];

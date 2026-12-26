@@ -44,7 +44,7 @@ export const TRACKS: Track[] = [
     level: 'Beginner → Mid',
     accentColor: 'var(--chart-3)',
     semesterHint: 'B.Tech Sem 5 / MCA',
-    summary: 'OSI vs TCP/IP, 3-way handshake, congestion control, DNS/HTTP lifecycle, and CIDR subnetting.'
+    summary: 'OSI vs TCP/IP, ARP/switching/OSPF/BGP, CIDR subnetting, TCP 3-way handshake, DNS/HTTP/3 QUIC/TLS 1.3, congestion control, DHCP, NAT, and IPv6.'
   },
   {
     id: 'compiler-design',

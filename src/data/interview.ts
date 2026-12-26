@@ -638,6 +638,127 @@ export const INTERVIEW_QS: InterviewQuestion[] = [
   },
   /* ---------- COMPUTER NETWORKS ---------- */
   {
+    id: 'iq-cn-osi-vs-tcpip',
+    trackId: 'cn',
+    difficulty: 'Fresher',
+    tags: ['OSI', 'TCP/IP'],
+    q: 'Compare the 7-layer OSI model with the practical 4-layer TCP/IP stack and name each PDU.',
+    hint: 'Presentation & Session collapse into Application; Data Link + Physical merge into Link.',
+    a: 'OSI separates Application (7), Presentation (6: encoding/TLS), and Session (5), whereas TCP/IP combines them into a single **Application** layer (`Data/Message`). Below that: **Transport** (`Segment/Datagram`, TCP/UDP/QUIC), **Internet/Network** (`Packet`, IP/ICMP/BGP), and **Link** (`Frame` / `Bits`, Ethernet/Wi-Fi/ARP).',
+    followUp: 'Which layer does a load balancer operating on URL paths belong to (Layer 7)?',
+    pitfall: 'Claiming TLS sits strictly at Layer 4—it operates above TCP at the Application/Presentation boundary.'
+  },
+  {
+    id: 'iq-cn-mac-vs-ip',
+    trackId: 'cn',
+    difficulty: 'Fresher',
+    tags: ['Addressing', 'L2/L3'],
+    q: 'Compare MAC addresses vs IP addresses—which one changes at every router hop?',
+    hint: 'Hop-by-hop local frame delivery vs end-to-end logical addressing.',
+    a: '**IP address (Layer 3, logical)** identifies the original source and final destination across networks—it stays unchanged end-to-end (except when rewritten by NAT). **MAC address (Layer 2, physical, 48-bit)** identifies the immediate next-hop interface on the current LAN link, so **every router replaces both source and destination MAC headers** when forwarding.',
+    followUp: 'Why can’t the global internet route solely by flat 48-bit MAC addresses?',
+    pitfall: 'Saying destination IP gets replaced by each intermediate router.'
+  },
+  {
+    id: 'iq-cn-arp',
+    trackId: 'cn',
+    difficulty: 'Fresher',
+    tags: ['L2', 'ARP'],
+    q: 'How does ARP resolve an IP address to a MAC address, and what happens for a remote IP?',
+    hint: 'Layer-2 broadcast request, unicast reply, cached temporarily.',
+    a: 'To send a frame on the LAN, the host checks its **ARP cache**. On a miss, it broadcasts an ARP request (`FF:FF:FF:FF:FF:FF`): *"Who has IP X?"* Only the matching owner replies via **unicast** with its MAC address. If the destination IP is on a **different subnet**, the host runs ARP for its **default gateway router’s IP**, NOT the remote server’s IP.',
+    followUp: 'What is ARP Spoofing (cache poisoning) and how does a Man-in-the-Middle attack use it?',
+    pitfall: 'Thinking ARP broadcasts cross routers onto the public internet.'
+  },
+  {
+    id: 'iq-cn-hub-switch-router',
+    trackId: 'cn',
+    difficulty: 'Fresher',
+    tags: ['Devices', 'L1-L3'],
+    q: 'Compare Hub, Switch, and Router by OSI layer, collision domains, and broadcast domains.',
+    hint: '1 shared domain vs per-port collision domain vs per-interface broadcast domain.',
+    a: '**Hub (L1):** blindly repeats bits to every port → 1 collision domain, 1 broadcast domain. **Switch (L2):** forwards frames using a learned MAC table → **1 collision domain per port**, 1 shared broadcast domain (split further using **VLANs**). **Router (L3):** forwards packets via IP routing tables (longest prefix match) → breaks **both** collision and broadcast domains per interface.',
+    followUp: 'How does a switch initially learn which MAC address lives on which port?',
+    pitfall: 'Saying switches block broadcast traffic by default.'
+  },
+  {
+    id: 'iq-cn-crc-error-detection',
+    trackId: 'cn',
+    difficulty: 'Mid-Level',
+    tags: ['L2', 'Error Control'],
+    q: 'Compare Parity Bit, Checksum, CRC, and Hamming Code for error detection/correction.',
+    hint: 'Burst errors vs software speed vs forward error correction.',
+    a: '**Single Parity Bit:** catches only odd numbers of flipped bits (misses 2-bit errors). **Checksum** (IPv4/TCP/UDP): fast 1s-complement sum in software. **CRC (Cyclic Redundancy Check):** polynomial mod-2 division used in Ethernet/Wi-Fi—catches **burst errors** reliably in hardware. **Hamming Code:** detects *and corrects* 1-bit errors without retransmission.',
+    followUp: 'Why does Ethernet rely on CRC while TCP uses a lighter checksum?',
+    pitfall: 'Assuming a single parity bit detects every possible bit corruption.'
+  },
+  {
+    id: 'iq-cn-csma-cd-ca',
+    trackId: 'cn',
+    difficulty: 'Mid-Level',
+    tags: ['L2', 'Wi-Fi'],
+    q: 'Compare CSMA/CD (Ethernet) vs CSMA/CA (Wi-Fi)—why can’t Wi-Fi just detect collisions?',
+    hint: 'Radio self-interference + hidden terminal problem (`RTS/CTS`).',
+    a: '**CSMA/CD (Collision Detection)** listens while transmitting on half-duplex wired Ethernet, aborting with exponential backoff on collision (largely obsolete with full-duplex switches). **CSMA/CA (Collision Avoidance)** is used in Wi-Fi (802.11) because radios cannot reliably listen for remote collisions while blasting their own signal—plus the **hidden terminal problem** requires `RTS/CTS` handshakes and random wait timers.',
+    followUp: 'What is the minimum Ethernet frame size (64 bytes) tied to in CSMA/CD?',
+    pitfall: 'Saying modern switched full-duplex Ethernet suffers constant CSMA/CD collisions.'
+  },
+  {
+    id: 'iq-cn-routing-ospf-bgp',
+    trackId: 'cn',
+    difficulty: 'Mid-Level',
+    tags: ['Routing', 'L3'],
+    q: 'Compare RIP, OSPF, and BGP routing protocols.',
+    hint: 'Bellman-Ford distance vector vs Dijkstra link state vs Internet path vector.',
+    a: '**RIP (Distance Vector):** Bellman-Ford, metric = hop count (max 15), slow convergence & count-to-infinity loops. **OSPF (Link State):** floods topology so every router builds the full graph and runs **Dijkstra** (metric = cost/bandwidth); fast convergence for **intra-AS** orgs. **BGP (Path Vector):** exchanges policy-driven AS-PATH routes between Autonomous Systems—the **inter-AS** glue of the global internet.',
+    followUp: 'How do Split Horizon and Poison Reverse mitigate the Count-to-Infinity problem?',
+    pitfall: 'Confusing OSPF (inside one org/AS) with BGP (across ISPs and clouds).'
+  },
+  {
+    id: 'iq-cn-cidr',
+    trackId: 'cn',
+    difficulty: 'Mid-Level',
+    tags: ['Subnetting', 'IP'],
+    q: 'How many usable host IPv4 addresses exist in a /26 CIDR subnet?',
+    hint: 'Total addresses = 2^(32 - prefix). Subtract network and broadcast.',
+    a: 'A /26 mask leaves 32 - 26 = 6 host bits, giving 2^6 = 64 total addresses. Subtracting the network address (all 0s) and the broadcast address (all 1s) leaves 62 usable host IPv4 addresses (subnet mask 255.255.255.192).',
+    followUp: 'How does a /31 point-to-point link save addresses?',
+    pitfall: 'Forgetting to subtract 2 for network and broadcast addresses in standard LAN subnets.'
+  },
+  {
+    id: 'iq-cn-private-ips-nat',
+    trackId: 'cn',
+    difficulty: 'Fresher',
+    tags: ['IPv4', 'NAT'],
+    q: 'List the three RFC 1918 private IPv4 ranges and explain how NAT/PAT lets a whole office share one public IP.',
+    hint: '10/8, 172.16/12, 192.168/16 + `(privateIP:port) <-> (publicIP:uniquePort)`.',
+    a: 'Private non-routable IPv4 ranges: **`10.0.0.0/8`**, **`172.16.0.0/12`** (Docker bridges!), and **`192.168.0.0/16`** (home routers). **NAT / PAT** rewrites outgoing source `(privateIP:srcPort)` to `(publicIP:mappedPort)` and records it in a translation table so return packets route back to the right LAN device—conserving scarce IPv4 addresses.',
+    followUp: 'Why does NAT make direct peer-to-peer WebRTC/gaming connections tricky (STUN/TURN)?',
+    pitfall: 'Thinking `172.32.0.1` is private (the private range ends at `172.31.255.255`!).'
+  },
+  {
+    id: 'iq-cn-dhcp-dora',
+    trackId: 'cn',
+    difficulty: 'Fresher',
+    tags: ['Protocols', 'DHCP'],
+    q: 'Trace the 4 steps of DHCP (DORA) and explain which transport protocol and ports it uses.',
+    hint: 'Discover → Offer → Request → Acknowledge over UDP 67/68.',
+    a: 'A newly booted host has no IP yet, so it uses **UDP ports 68 (client) → 67 (server)** broadcasts: (1) **D**iscover (broadcast), (2) **O**ffer (server proposes IP + lease), (3) **R**equest (client formally accepts one offer), (4) **A**cknowledge (server confirms lease, mask, default gateway, DNS).',
+    followUp: 'Why does DHCP use UDP instead of TCP?',
+    pitfall: 'Claiming a client without an IP address could open a TCP 3-way handshake first.'
+  },
+  {
+    id: 'iq-cn-ipv4-vs-ipv6',
+    trackId: 'cn',
+    difficulty: 'Fresher',
+    tags: ['IPv6', 'L3'],
+    q: 'Give the key differences between IPv4 and IPv6 (size, header, NAT, broadcast).',
+    hint: '32-bit vs 128-bit; variable vs fixed 40-byte header; multicast replaces broadcast.',
+    a: 'IPv4 uses **32-bit** addresses (~4.3B, heavily relying on NAT), variable **20–60 byte** headers, and broadcast packets. IPv6 uses **128-bit** addresses (~3.4 × 10³⁸—eliminating NAT need), a fixed **40-byte** header (faster router forwarding; drops IP-layer checksum and router fragmentation!), and **replaces broadcast with multicast**.',
+    followUp: 'How does Dual-Stack allow IPv4 and IPv6 networks to coexist smoothly?',
+    pitfall: 'Saying IPv6 still uses ARP broadcasts (it uses **NDP — Neighbor Discovery Protocol** over ICMPv6).'
+  },
+  {
     id: 'iq-cn-tcp-handshake',
     trackId: 'cn',
     difficulty: 'Fresher',
@@ -648,6 +769,17 @@ export const INTERVIEW_QS: InterviewQuestion[] = [
     code: `Client --[SYN, seq=x]--> Server\nClient <--[SYN-ACK, seq=y, ack=x+1]-- Server\nClient --[ACK, ack=y+1]--> Server`,
     followUp: 'How does TLS 1.3 cut round trips compared to TLS 1.2?',
     pitfall: 'Forgetting that connection teardown requires 4 segments (or 3 with piggybacked FIN+ACK).'
+  },
+  {
+    id: 'iq-cn-tcp-time-wait',
+    trackId: 'cn',
+    difficulty: 'Senior',
+    tags: ['TCP', 'Linux'],
+    q: 'Why does the side initiating a TCP close enter `TIME_WAIT` for `2 × MSL`?',
+    hint: 'Two reasons: lost final ACK + stray delayed packets from the old connection.',
+    a: '1. Ensure the peer receives the final **`ACK`** (if it gets lost, the peer retransmits `FIN`, and the `TIME_WAIT` socket can re-ACK it cleanly). 2. Let any **stale delayed segments** from the old connection expire in the network so they cannot corrupt a brand-new connection reusing the same `(srcIP:srcPort, dstIP:dstPort)` 4-tuple. (Usually `60s` on Linux.)',
+    followUp: 'How does `SO_REUSEADDR` / connection pooling help high-QPS servers with many `TIME_WAIT` sockets?',
+    pitfall: 'Calling `TIME_WAIT` a memory leak—it is a vital TCP reliability safeguard (unlike stuck `CLOSE_WAIT`, which IS an app bug forgetting `.close()`!).'
   },
   {
     id: 'iq-cn-tcp-udp',
@@ -661,15 +793,158 @@ export const INTERVIEW_QS: InterviewQuestion[] = [
     pitfall: 'Saying "UDP is never used for reliable protocols" (QUIC proves otherwise).'
   },
   {
-    id: 'iq-cn-cidr',
+    id: 'iq-cn-flow-vs-congestion',
     trackId: 'cn',
     difficulty: 'Mid-Level',
-    tags: ['Subnetting', 'IP'],
-    q: 'How many usable host IPv4 addresses exist in a /26 CIDR subnet?',
-    hint: 'Total addresses = 2^(32 - prefix). Subtract network and broadcast.',
-    a: 'A /26 mask leaves 32 - 26 = 6 host bits, giving 2^6 = 64 total addresses. Subtracting the network address (all 0s) and the broadcast address (all 1s) leaves 62 usable host IPv4 addresses (subnet mask 255.255.255.192).',
-    followUp: 'How does a /31 point-to-point link save addresses?',
-    pitfall: 'Forgetting to subtract 2 for network and broadcast addresses in standard LAN subnets.'
+    tags: ['TCP', 'Performance'],
+    q: 'Distinguish TCP Flow Control (`rwnd`) from Congestion Control (`cwnd`).',
+    hint: 'Protecting the receiver’s buffer vs protecting intermediate routers.',
+    a: '**Flow Control** stops a fast sender from overflowing a slow **receiver’s socket buffer** via the advertised receive window (`rwnd`) inside every TCP header. **Congestion Control** stops senders from overloading **intermediate routers/links** via the dynamic congestion window (`cwnd`). Effective unacknowledged bytes in flight are capped at **`min(rwnd, cwnd)`**.',
+    followUp: 'What is the Silly Window Syndrome and Nagle’s Algorithm (and why latency-sensitive apps set `TCP_NODELAY`)?',
+    pitfall: 'Using Flow Control and Congestion Control as synonyms.'
+  },
+  {
+    id: 'iq-cn-tcp-congestion-phases',
+    trackId: 'cn',
+    difficulty: 'Mid-Level',
+    tags: ['TCP', 'Congestion'],
+    q: 'Trace TCP Reno congestion control: Slow Start, AIMD, 3 Duplicate ACKs vs Timeout.',
+    hint: 'Exponential → linear → halve on 3 dup ACKs vs reset to 1 MSS on timeout.',
+    a: '**Slow Start:** `cwnd` doubles every RTT (`1 → 2 → 4...`) until `ssthresh`. **Congestion Avoidance (AIMD):** grows linearly (`+1 MSS` per RTT). On **3 Duplicate ACKs** (mild loss; packets still arriving), Fast Retransmit/Recovery cuts `ssthresh = cwnd/2` and sets `cwnd = ssthresh`. On a **Timeout** (severe loss), set `ssthresh = cwnd/2`, crash **`cwnd = 1 MSS`**, and restart Slow Start.',
+    followUp: 'How does modern **TCP BBR** (Google) differ from loss-based Reno/CUBIC?',
+    pitfall: 'Confusing Slow Start’s *name* with slow growth (it grows **exponentially**!).'
+  },
+  {
+    id: 'iq-cn-gbn-vs-sr',
+    trackId: 'cn',
+    difficulty: 'Mid-Level',
+    tags: ['ARQ', 'Exam Core'],
+    q: 'Compare Stop-and-Wait, Go-Back-N (GBN), and Selective Repeat (SR) ARQ protocols.',
+    hint: 'Receiver window size, retransmission waste, and sequence-number range.',
+    a: '**Stop-and-Wait:** 1 frame in flight—low link efficiency. **Go-Back-N:** receiver buffer = `1`; losing 1 frame forces sender to retransmit that frame **and every subsequent frame** in the window (sender max window = `2^k - 1`). **Selective Repeat:** receiver buffers out-of-order frames and ACKs individually; sender retransmits **only the lost frame(s)** (max window = `2^(k-1)`).',
+    followUp: 'Calculate Stop-and-Wait efficiency `1 / (1 + 2a)` where `a = T_prop / T_trans`.',
+    pitfall: 'Using window size `2^k - 1` for Selective Repeat (allows sequence-number ambiguity!).'
+  },
+  {
+    id: 'iq-cn-url-lifecycle',
+    trackId: 'cn',
+    difficulty: 'Mid-Level',
+    tags: ['HTTP', 'DNS', 'Full-Stack'],
+    q: 'Walk through what happens when you type `https://example.com` in a browser and hit Enter.',
+    hint: 'DNS → TCP/QUIC → TLS 1.3 → HTTP request/response → DOM/CSSOM render.',
+    a: '1. Parse URL + check HSTS/browser/OS DNS caches. 2. Recursive **DNS lookup** (Root → `.com` TLD → Authoritative server) returns IP (`A`/`AAAA`). 3. Open TCP 3-way handshake + **TLS 1.3** (1-RTT) on port 443 — or **HTTP/3 QUIC** in 1-RTT. 4. Browser sends `GET /` with headers/cookies; server responds `200 OK` + compressed HTML. 5. Browser parses HTML → DOM, CSS → CSSOM, runs JS, layouts, and paints pixels.',
+    followUp: 'Where does a CDN edge PoP intercept this request to cut cross-continent latency?',
+    pitfall: 'Skipping DNS caching layers or forgetting TLS symmetric key negotiation.'
+  },
+  {
+    id: 'iq-cn-dns-records',
+    trackId: 'cn',
+    difficulty: 'Fresher',
+    tags: ['DNS', 'Protocols'],
+    q: 'Explain `A`, `AAAA`, `CNAME`, `MX`, `TXT`, and `NS` DNS records—and why DNS uses UDP port 53.',
+    hint: 'Small fast queries use UDP; zone transfers and >512-byte replies fall back to TCP.',
+    a: '`A` → IPv4; `AAAA` → IPv6; `CNAME` → domain alias (cannot sit at root apex in standard DNS); `MX` → mail exchangers with priority; `TXT` → domain verification/SPF/DKIM/DMARC; `NS` → authoritative nameserver delegation. DNS queries normally use **UDP 53** because single-packet request/reply avoids TCP handshake latency—switching to **TCP 53** for large responses (DNSSEC) or zone transfers.',
+    followUp: 'What is the trade-off between a 60-second DNS TTL vs a 24-hour TTL during migrations?',
+    pitfall: 'Saying DNS *never* uses TCP.'
+  },
+  {
+    id: 'iq-cn-http1-http2-http3',
+    trackId: 'cn',
+    difficulty: 'Mid-Level',
+    tags: ['HTTP', 'QUIC'],
+    q: 'Compare HTTP/1.1, HTTP/2, and HTTP/3 (QUIC)—specifically Head-of-Line (HOL) blocking.',
+    hint: 'HTTP pipelining → multiplexed streams over 1 TCP → independent streams over UDP.',
+    a: '**HTTP/1.1:** plaintext headers, no true multiplexing (browsers open ~6 TCP conns/host), HTTP-level HOL blocking. **HTTP/2:** binary framing, HPACK header compression, multiplexed streams over **1 TCP connection**—solves HTTP HOL, but **1 lost TCP packet stalls ALL streams**. **HTTP/3 (QUIC over UDP):** independent encrypted streams eliminate TCP HOL blocking, adds 1-RTT/0-RTT setup, and supports connection migration when switching Wi-Fi ↔ 5G!',
+    followUp: 'Why does mobile connection migration work better in QUIC than TCP?',
+    pitfall: 'Thinking HTTP/2 eliminated *all* Head-of-Line blocking.'
+  },
+  {
+    id: 'iq-cn-http-methods-idempotency',
+    trackId: 'cn',
+    difficulty: 'Fresher',
+    tags: ['HTTP', 'REST'],
+    q: 'Compare HTTP GET, POST, PUT, PATCH, and DELETE across safety and idempotency.',
+    hint: 'Safe = no state change; Idempotent = repeating N times leaves same server state.',
+    a: '**GET / HEAD:** Safe & Idempotent (read-only). **PUT:** Idempotent (replaces full resource at known URI—calling 3× yields identical state). **DELETE:** Idempotent (resource ends up deleted). **POST:** neither Safe nor Idempotent (repeating creates duplicate orders unless guarded by an `Idempotency-Key`!). **PATCH:** partial update (not strictly guaranteed idempotent, e.g., `{ "$inc": 1 }`).',
+    followUp: 'Why is `PUT` better than `POST` for retrying resource uploads cleanly?',
+    pitfall: 'Confusing `PUT` (full replace) with `PATCH` (partial update) or calling `POST` idempotent.'
+  },
+  {
+    id: 'iq-cn-http-status-codes',
+    trackId: 'cn',
+    difficulty: 'Fresher',
+    tags: ['HTTP', 'REST'],
+    q: 'Distinguish `401` vs `403`, `301` vs `302`, and `502` vs `503` vs `504`.',
+    hint: 'AuthN vs AuthZ; permanent vs temporary redirect; upstream proxy failures.',
+    a: '**`401 Unauthorized`** = unauthenticated (missing/expired credentials); **`403 Forbidden`** = authenticated, lacking permission. **`301`** = permanent redirect (aggressively cached by browsers/SEO); **`302`** = temporary redirect. **`502 Bad Gateway`** = reverse proxy got invalid response from upstream; **`503 Service Unavailable`** = overloaded/maintenance; **`504 Gateway Timeout`** = upstream didn’t reply in time.',
+    followUp: 'When should a REST API return **`304 Not Modified`** (using `ETag` / `If-None-Match`)?',
+    pitfall: 'Returning `200 OK` with `{ error: "not found" }` in JSON—breaks HTTP caching, monitoring, and retry logic.'
+  },
+  {
+    id: 'iq-cn-tls-handshake',
+    trackId: 'cn',
+    difficulty: 'Mid-Level',
+    tags: ['TLS', 'Security'],
+    q: 'Why does HTTPS use BOTH asymmetric and symmetric encryption, and how fast is TLS 1.3?',
+    hint: 'Asymmetric authenticates & exchanges keys; symmetric encrypts bulk data fast.',
+    a: 'Asymmetric crypto (RSA/ECDSA/ECDH) is great for proving identity via **CA-signed certificates** and safely agreeing on a shared secret over an untrusted network—but it is computationally slow. Once established, both sides switch to fast **symmetric encryption** (AES-GCM / ChaCha20) for all HTTP traffic. **TLS 1.3** streamlined the handshake to **1 RTT** (down from 2 RTT in TLS 1.2), dropped weak legacy ciphers, and enabled 0-RTT resumption.',
+    followUp: 'What prevents an attacker from presenting a fake self-signed certificate for `bank.com`?',
+    pitfall: 'Claiming HTTPS encrypts every single HTTP payload byte with RSA public/private keys directly.'
+  },
+  {
+    id: 'iq-cn-websockets-sse-polling',
+    trackId: 'cn',
+    difficulty: 'Mid-Level',
+    tags: ['HTTP', 'Real-Time'],
+    q: 'Compare Long Polling, Server-Sent Events (SSE), and WebSockets.',
+    hint: 'One-way server push over HTTP vs full-duplex binary TCP framing.',
+    a: '**Long Polling:** client holds HTTP GET until server has data, then immediately reconnects (simple fallback, extra header overhead). **SSE (`text/event-stream`):** lightweight **unidirectional** server→client push over standard HTTP/2 with built-in auto-reconnect (great for AI token streaming, live scores, notifications). **WebSockets (`wss://`):** upgraded **full-duplex** bi-directional socket (chat apps, multiplayer games, collaborative docs).',
+    followUp: 'Why can SSE multiplex effortlessly over HTTP/2 while WebSockets upgrade a connection?',
+    pitfall: 'Using heavy WebSockets when the app only streams one-way progress bars from server to client.'
+  },
+  {
+    id: 'iq-cn-cookies-sessions-cors',
+    trackId: 'cn',
+    difficulty: 'Fresher',
+    tags: ['HTTP', 'Security'],
+    q: 'What are `SameSite`, `HttpOnly`, and `Secure` cookie flags, and what is a CORS `OPTIONS` preflight?',
+    hint: 'Defense against XSS, HTTP sniffing, CSRF, and cross-origin writes.',
+    a: '**`HttpOnly`:** hides cookie from `document.cookie` (mitigates XSS theft). **`Secure`:** sends cookie only over HTTPS. **`SameSite=Lax/Strict`:** restricts cross-site cookie attachment (mitigates CSRF). **CORS** lets servers opt in cross-origin browser requests via `Access-Control-Allow-*` headers; for non-simple calls (JSON `POST`, `PUT`/`DELETE`, custom `Authorization` headers), browsers first send an **`OPTIONS` preflight** check.',
+    followUp: 'Why does `curl` succeed even when a browser fails with a CORS error?',
+    pitfall: 'Setting `Access-Control-Allow-Origin: *` together with `Access-Control-Allow-Credentials: true` (browsers reject it!).'
+  },
+  {
+    id: 'iq-cn-mtu-fragmentation',
+    trackId: 'cn',
+    difficulty: 'Senior',
+    tags: ['L3', 'Performance'],
+    q: 'What is MTU (typically 1500 bytes on Ethernet), and why does dropping ICMP break Path MTU Discovery?',
+    hint: 'DF (Don’t Fragment) bit + `ICMP Fragmentation Needed`.',
+    a: '**MTU (Maximum Transmission Unit)** is the largest Layer-2 payload frame a link carries (`1500 bytes` on standard Ethernet; lower on VPN/tunnel links due to outer headers). TCP uses the **DF (Don’t Fragment)** bit so routers drop oversized packets and send back `ICMP Type 3 Code 4 (Fragmentation Needed)` telling the sender to lower packet size. Blindly blocking ALL ICMP at a firewall causes a "MTU black hole" where small pings work yet large HTTPS responses hang forever!',
+    followUp: 'How does TCP MSS clamping fix VPN tunnel stalls?',
+    pitfall: 'Blocking 100% of ICMP traffic on production firewalls.'
+  },
+  {
+    id: 'iq-cn-syn-flood-ddos',
+    trackId: 'cn',
+    difficulty: 'Mid-Level',
+    tags: ['Security', 'TCP'],
+    q: 'How does a TCP SYN Flood attack work and how do **SYN Cookies** stop it?',
+    hint: 'Exhausting the server’s half-open backlog queue without completing step 3.',
+    a: 'Attackers spoof millions of `SYN` packets without ever sending the final `ACK`, filling the kernel’s **half-open (`SYN_RCVD`) queue** so real users can’t connect. **SYN Cookies** avoid allocating connection state during step 1: the server encodes connection parameters cryptographically inside its `SYN-ACK` sequence number (`ISN`) and creates the socket **only** when a valid `ACK` returns.',
+    followUp: 'How do Anycast CDNs and rate limiting defend against volumetric UDP/HTTP DDoS floods?',
+    pitfall: 'Assuming simply increasing application server thread pools stops a kernel SYN flood.'
+  },
+  {
+    id: 'iq-cn-ports-cheatsheet',
+    trackId: 'cn',
+    difficulty: 'Fresher',
+    tags: ['Protocols', 'Quick Ref'],
+    q: 'Name the default well-known ports for DNS, HTTP, HTTPS, SSH, SMTP, PostgreSQL, MySQL, and Redis.',
+    hint: 'Ports 0–1023 are privileged system ports.',
+    a: '**SSH:** `22` · **SMTP:** `25` (submission `587`) · **DNS:** `53` (UDP/TCP) · **DHCP:** `67/68` (UDP) · **HTTP:** `80` · **HTTPS:** `443` (TCP + UDP for HTTP/3) · **MySQL:** `3306` · **PostgreSQL:** `5432` · **Redis:** `6379`. Knowing these speeds up `ss -tulpn`, firewall rules, and K8s `NetworkPolicy` debugging immediately.',
+    followUp: 'Which port range is reserved for ephemeral client source ports on Linux?',
+    pitfall: 'Mixing up `443/TCP` (HTTP/1.1 & HTTP/2) vs `443/UDP` (HTTP/3 QUIC).'
   },
   /* ---------- COMPILER DESIGN ---------- */
   {

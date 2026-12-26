@@ -1,0 +1,64 @@
+---
+title: "Data Link Layer, ARP, Switching & Routing (OSPF vs BGP)"
+shortTitle: "ARP, Switching & Routing"
+summary: "Connect MAC vs IP addresses, trace ARP broadcasts, compare Hub/Switch/Router, master CRC error detection, and distinguish Distance Vector, Link State, and BGP."
+version: "2026 Ed."
+level: "Beginner → Mid"
+updated: "Dec 2026"
+order: 2
+tags: ["cn", "arp", "switching", "routing", "ospf", "bgp"]
+---
+
+Understanding how packets jump **hop-by-hop across local links** (MAC addresses) while maintaining an **end-to-end destination** (IP addresses) separates true networking fluency from memorized OSI acronyms.
+
+## MAC Address vs IP Address
+
+- **IP Address (Layer 3 — logical):** Identifies the final source/destination host across networks; **stays the same** end-to-end (except when rewritten by NAT).
+- **MAC Address (Layer 2 — physical):** Identifies the *next hop* interface on the current LAN; **changes at every router hop**!
+
+## How ARP Works (IP → MAC)
+
+When your laptop wants to reach `192.168.1.5` (same subnet) or its default gateway `192.168.1.1` (different subnet):
+1. Checks its local **ARP cache** (`arp -a` / `ip neigh`).
+2. On miss, sends a **Layer 2 Broadcast** (`FF:FF:FF:FF:FF:FF`): *"Who has 192.168.1.1?"*
+3. Only the owner replies via **Unicast** with its MAC address; the laptop caches it temporarily.
+
+## Hub vs Switch vs Router
+
+| Device | Layer | Collision Domain | Broadcast Domain | Forwarding Basis |
+| --- | :---: | :---: | :---: | :--- |
+| **Hub** | L1 | Single shared | Single shared | Blind electrical repeat to all ports |
+| **Switch** | L2 | **1 per port** | Single shared (unless VLANs) | Learned **MAC address table** |
+| **Router** | L3 | 1 per port | **1 per interface** | **IP routing table** (longest prefix match) |
+
+## Error Detection & MAC Protocols
+
+- **Checksum:** Used by IPv4/TCP/UDP; fast in software, detects basic bit flips.
+- **CRC (Cyclic Redundancy Check):** Polynomial modulo-2 division used in Ethernet frames; catches **burst errors** reliably in hardware.
+- **Hamming Code:** Detects *and* corrects single-bit errors (forward error correction).
+- **CSMA/CD (Ethernet):** *Collision Detection* (wired half-duplex; obsolete on modern switched full-duplex Ethernet).
+- **CSMA/CA (Wi-Fi 802.11):** *Collision Avoidance* (`RTS/CTS` + backoff) because wireless radios cannot reliably transmit and detect collisions simultaneously.
+
+## Routing Protocols: RIP vs OSPF vs BGP
+
+| Protocol | Type | Algorithm / Metric | Scope |
+| --- | --- | --- | --- |
+| **RIP** | Distance Vector | Bellman-Ford / **Hop count** (max 15) | Legacy small LANs |
+| **OSPF** | Link State | **Dijkstra** / Link cost (bandwidth) | **Intra-AS** (inside one org/ISP) |
+| **BGP** | Path Vector | Policy + AS-PATH length | **Inter-AS** (glues the global Internet!) |
+
+<Callout type="tip" title="Count-to-Infinity Problem">
+Classic Distance Vector (RIP) suffers slow convergence and routing loops when links fail (**count-to-infinity**). Mitigations include Split Horizon, Poison Reverse, and RIP's max hop count of 15.
+</Callout>
+
+<Checkpoint
+  question="As a packet travels from your laptop through 6 home/ISP routers to reach a web server, which address changes at every single router hop?"
+  options={[
+    "Destination IP address",
+    "Source and Destination TCP ports",
+    "Source and Destination Layer-2 MAC addresses",
+    "HTTP Host header"
+  ]}
+  answer={2}
+  explanation="Each router decapsulates the incoming Layer-2 frame and wraps the IP packet inside a fresh frame addressed to the next hop's MAC address."
+/>

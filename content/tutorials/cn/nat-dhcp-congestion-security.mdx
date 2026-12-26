@@ -1,0 +1,71 @@
+---
+title: "Flow Control, Congestion Control, DHCP, NAT & IPv6"
+shortTitle: "Flow, Congestion & NAT"
+summary: "Contrast TCP flow vs congestion control (Slow Start, AIMD, Fast Recovery), Go-Back-N vs Selective Repeat, DHCP DORA, NAT, private IPv4 ranges, and IPv6."
+version: "2026 Ed."
+level: "Intermediate"
+updated: "Dec 2026"
+order: 6
+tags: ["cn", "tcp", "congestion-control", "nat", "dhcp", "ipv6"]
+---
+
+This lesson wraps up the highest-scoring GATE/B.Tech exam formulas and real-world infrastructure protocols powering home routers and cloud VPCs.
+
+## Flow Control vs Congestion Control
+
+| Trait | Flow Control | Congestion Control |
+| --- | --- | --- |
+| Protects | **The receiver** (don't overflow its buffer) | **The network** (don't overload routers/links) |
+| Signal | Receiver's advertised window (**`rwnd`**) in TCP header | Packet loss / timeouts / RTT (`cwnd`) |
+| Mechanism | Sliding Window ARQ | Slow Start, AIMD, Fast Retransmit/Recovery |
+
+Effective send rate is capped by **`min(rwnd, cwnd)`**!
+
+### Sliding Window ARQ Protocols
+- **Stop-and-Wait:** 1 frame in flight—terrible utilization on high-bandwidth-delay links.
+- **Go-Back-N (GBN):** Receiver buffer size `= 1`; on 1 lost frame, sender **retransmits that frame and ALL following frames** (wastes bandwidth on noisy links).
+- **Selective Repeat (SR):** Receiver buffers out-of-order frames; sender retransmits **only the missing frame(s)**.
+
+## TCP Congestion Control Phases
+
+1. **Slow Start:** `cwnd` starts small and **doubles every RTT** (exponential growth: `1 → 2 → 4 → 8...`) until reaching `ssthresh`.
+2. **Congestion Avoidance (AIMD):** **Additive Increase** (`+1 MSS` per RTT) probing gently for bandwidth.
+3. **Packet Loss Response:**
+   - **3 Duplicate ACKs** (mild congestion): **Fast Retransmit + Fast Recovery** — cut `ssthresh = cwnd / 2`, set `cwnd = ssthresh` (**Multiplicative Decrease**).
+   - **Timeout** (severe congestion): set `ssthresh = cwnd / 2`, reset `cwnd = 1 MSS`, restart Slow Start!
+
+## DHCP (DORA) & NAT
+
+- **DHCP (UDP 67/68) — DORA:** **D**iscover (broadcast) → **O**ffer → **R**equest → **A**cknowledge. Assigns IP, subnet mask, default gateway, and DNS server automatically.
+- **NAT / PAT (Network/Port Address Translation):** Lets hundreds of private LAN devices share **one** public IPv4 address by rewriting `(privateIP:port) ↔ (publicIP:uniquePort)` in a router translation table.
+
+### RFC 1918 Private IPv4 Ranges (Memorize!)
+- `10.0.0.0/8` (huge corporate/cloud VPCs)
+- `172.16.0.0/12` (Docker default bridges!)
+- `192.168.0.0/16` (home/office Wi-Fi routers)
+- Loopback: `127.0.0.0/8` (`localhost`)
+
+## IPv4 vs IPv6 & TCP vs UDP
+
+| Trait | IPv4 | IPv6 |
+| --- | --- | --- |
+| Address Size | **32-bit** (~4.3B addresses) | **128-bit** (~3.4 × 10³⁸ addresses) |
+| Format | Dotted decimal (`192.168.1.1`) | Hex groups (`2001:db8::1`) |
+| Header | Variable (20–60 bytes) | Fixed **40 bytes** (faster routing!) |
+| Broadcast / NAT | Broadcast + heavy NAT | No broadcast (uses **multicast**); end-to-end global IPs |
+
+<Callout type="info" title="TCP vs UDP in One Line">
+Use **TCP** when every byte must arrive in order (HTTP/1.1–2, SQL, SSH, email). Use **UDP** when ultra-low latency or custom reliability matters (DNS, live video/VoIP, gaming, **HTTP/3 QUIC**).
+</Callout>
+
+<Checkpoint
+  question="During TCP congestion control, a sender with `cwnd = 32 MSS` receives 3 Duplicate ACKs (NOT a timeout). Under standard TCP Reno, what happens to `ssthresh` and `cwnd`?"
+  options={[
+    "cwnd resets to 1 MSS and restarts Slow Start",
+    "ssthresh becomes 16 MSS and cwnd halves to 16 MSS (Fast Recovery)",
+    "cwnd doubles to 64 MSS immediately",
+    "The TCP connection closes with RST"
+  ]}
+  answer={1}
+  explanation="3 Duplicate ACKs indicate packets are still flowing (mild congestion), so TCP Reno halves cwnd instead of collapsing back to 1 MSS like a timeout does."
+/>
