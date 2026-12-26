@@ -112,6 +112,16 @@ export const TRACKS: Track[] = [
     summary: 'IoC & DI lifecycle, layered REST APIs with Spring Data JPA, validation, problem details, and stateless JWT security.'
   },
   {
+    id: 'php-laravel',
+    name: 'PHP 8.4 & Laravel 12',
+    shortName: 'PHP / Laravel',
+    category: 'Backend & Frameworks',
+    version: 'PHP 8.4 / Laravel 12',
+    level: 'Beginner → Senior',
+    accentColor: 'var(--chart-4)',
+    summary: 'PHP-FPM vs Octane, OPcache/JIT, Property Hooks/Enums/Traits, Service Container/Providers/Facades, Eloquent N+1/locks/chunkById, Sanctum/Policies, Redis Queues/Horizon, afterCommit & Pest.'
+  },
+  {
     id: 'react-nextjs',
     name: 'React 19 & Next.js 16',
     shortName: 'React / Next',

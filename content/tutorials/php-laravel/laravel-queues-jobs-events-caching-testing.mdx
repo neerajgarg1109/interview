@@ -1,0 +1,68 @@
+---
+title: "Laravel Queues, Jobs, Events, Caching & Pest Testing"
+shortTitle: "Queues, Events & Testing"
+summary: "Scale Laravel with Redis Queues & Horizon, afterCommit events, atomic Cache::lock, idempotent jobs with backoff, Task Scheduler, and Pest/PHPUnit fakes."
+version: "Laravel 12"
+level: "Mid → Senior"
+updated: "Dec 2026"
+order: 5
+tags: ["laravel", "queues", "horizon", "redis", "caching", "pest", "testing"]
+---
+
+Never send emails, generate PDFs, call slow webhooks, or resize images **inside the HTTP request thread**. Offloading async work to **Laravel Queues** keeps API `p95` latency under `100 ms`.
+
+## 1. Queues, Jobs & Horizon
+
+```php
+class SendInvoiceJob implements ShouldQueue, ShouldBeUnique
+{
+    use Queueable;
+
+    public int $tries = 5;
+    public array $backoff = [10, 60, 300]; // exponential retry delays (s)
+    public int $timeout = 60;              // MUST be < retry_after!
+
+    public function __construct(public int $invoiceId) {}
+
+    public function handle(InvoiceMailer $mailer): void
+    {
+        // Fetch fresh state, check idempotency before side effect!
+        $invoice = Invoice::findOrFail($this->invoiceId);
+        if ($invoice->sent_at) return;
+        $mailer->send($invoice);
+        $invoice->update(['sent_at' => now()]);
+    }
+}
+```
+
+- **Redis + Laravel Horizon:** production dashboard monitoring queue throughput, runtime metrics, failed jobs, and autoscaling worker processes!
+- **Critical worker trap:** **`$timeout` MUST be shorter than queue `retry_after`!** Otherwise a second worker picks up the "timed-out" job **while worker 1 is still running it** → duplicate payments/emails!
+- **`afterCommit()`:** always dispatch jobs/events **after the DB transaction commits** (`SendInvoiceJob::dispatch($id)->afterCommit()` or `ShouldDispatchAfterCommit`) so workers never hit `ModelNotFoundException` reading an uncommitted row!
+- **`Bus::batch([...])`:** fan out parallel jobs with `then()`, `catch()`, and `finally()` callbacks; **`Bus::chain([...])`** runs dependent jobs sequentially!
+- **Failed jobs:** inspect via `failed_jobs` table (`php artisan queue:retry all`); always restart workers on deploy (`php artisan queue:restart` or Horizon `terminate`) because workers keep **old PHP code in RAM**!
+
+## 2. Events, Listeners & Scheduler
+
+- **Events & Listeners** decouple side effects (`OrderPlaced` → `ReserveInventory`, `SendReceipt`, `UpdateAnalytics`). Mark slow listeners **`implements ShouldQueue`**.
+- **Scheduler (`routes/console.php`):** one single cron entry (`* * * * * php artisan schedule:run`) orchestrates everything — add **`->withoutOverlapping()`** and **`->onOneServer()`** (uses Redis atomic lock across multi-server deployments!).
+
+## 3. Caching & Atomic Locks
+
+- **`Cache::remember("stats:{$orgId}", now()->addMinutes(5), fn () => ...)`** — clean cache-aside pattern.
+- **Prevent double-clicks / race conditions** across multiple servers with an **atomic Redis lock**:
+  ```php
+  Cache::lock("payout:{$id}", 30)->block(5, function () use ($id) {
+      // Exclusive critical section across all app servers!
+  });
+  ```
+- **Cache stampede defense:** **`Cache::flexible('key', [5, 10], fn () => ...)`** (Laravel 11/12 SWR — stale-while-revalidate!) serves stale cache instantly while 1 background task refreshes!
+
+## 4. Testing with Pest / PHPUnit
+
+- **`RefreshDatabase` trait:** wraps each test inside a fast DB transaction (rolled back automatically after every test!).
+- **Built-in Fakes (zero real external calls!):**
+  - `Queue::fake()` + `Queue::assertPushed(SendInvoiceJob::class)`
+  - `Mail::fake()` / `Notification::fake()` / `Event::fake()`
+  - `Http::fake(['api.stripe.com/*' => Http::response(['ok' => true], 200)])`
+  - `Storage::fake('s3')`
+- **Pest syntax:** crisp expressive `it('rejects duplicate checkout', function () { ... })` plus architecture tests (`arch()->expect('App\Models')->toExtend(Model::class)`)!

@@ -1,0 +1,62 @@
+---
+title: "Modern PHP 8.4: Types, OPcache, Octane, OOP, Traits & PSR-4"
+shortTitle: "PHP 8.4 & Internals"
+summary: "Master PHP-FPM vs Octane/FrankenPHP, OPcache & JIT, strict_types, == vs ===, PHP 8.4 property hooks, Enums, Traits vs Interfaces, self vs static, and PSR-4."
+version: "PHP 8.4"
+level: "Beginner → Senior"
+updated: "Dec 2026"
+order: 1
+tags: ["php", "php84", "opcache", "octane", "traits", "psr4"]
+---
+
+Forget outdated PHP 5 stereotypes — modern **PHP 8.4** delivers strong typing, backed **Enums**, **readonly** DTOs, **Property Hooks**, **OPcache + JIT**, and long-running workers via **Laravel Octane / FrankenPHP**.
+
+## 1. Execution Model: PHP-FPM vs Laravel Octane
+
+- **Classic PHP-FPM (shared-nothing):** every HTTP request boots the framework, handles the request, and tears down all memory — simple & zero state leaks, ~`10–30 ms` bootstrap overhead.
+- **OPcache:** caches compiled bytecode in shared memory so `.php` files aren't re-parsed on every request *(mandatory in production!)*. PHP 8+ adds tracing **JIT** for CPU-heavy math/parsing.
+- **Laravel Octane (FrankenPHP / Swoole / RoadRunner):** boots Laravel **once** into RAM and serves thousands of requests/sec! *(Trap: never store per-user data inside `static` properties or singleton fields across requests!)*
+
+## 2. Type Safety & Loose vs Strict Comparison
+
+Always start files with **`declare(strict_types=1);`**!
+
+| Expression | `==` (Loose juggling) | `===` (Strict: value **AND** type) |
+| --- | --- | --- |
+| `0 == "0"` / `0 === "0"` | `true` | **`false`** |
+| `0 == "abc"` (PHP 8+) | `false` *(was `true` in PHP 7!)* | **`false`** |
+| `null == false` | `true` | **`false`** |
+| `in_array($val, $arr, true)` | 3rd arg **`true`** prevents loose type bugs! | Always pass `strict: true`! |
+
+### Standout PHP 8.1–8.4 Features
+- **Backed Enums:** `enum Status: string { case Paid = 'paid'; case Failed = 'failed'; }`
+- **Match expression** (strict `===`, exhaustive, returns value — beats `switch`!)
+- **Constructor Property Promotion + `readonly class`:**
+  ```php
+  final readonly class Money {
+      public function __construct(
+          public int $paise,
+          public string $currency = 'INR',
+      ) {}
+  }
+  ```
+- **PHP 8.4 Property Hooks & Asymmetric Visibility:**
+  ```php
+  public private(set) string $slug {
+      set => strtolower(trim($value));
+  }
+  ```
+
+## 3. OOP: Abstract Class vs Interface vs Trait
+
+| Mechanism | Multiple Allowed? | State/Properties? | Purpose |
+| --- | --- | --- | --- |
+| **Abstract Class** | Single (`extends`) | Yes + constructors | Shared base behavior for tight `"is-a"` hierarchy |
+| **Interface** | Multiple (`implements`) | Constants only (hooks in 8.4!) | Pure contract / polymorphism |
+| **Trait** | Multiple (`use`) | Yes (horizontal reuse!) | Share methods across unrelated classes (`SoftDeletes`, `HasUuid`) |
+
+- **Trait collision:** resolve explicitly with `insteadof` and alias with `as`!
+- **Late Static Binding (`static::` vs `self::`):**
+  - **`self::`** binds to the class where the method is **defined** (compile-time).
+  - **`static::`** binds to the **actual subclass called at runtime** — powers Eloquent's `User::find(1)` returning a `User` instead of a base `Model`!
+- **Composer PSR-4 Autoloading:** maps namespace prefixes (`"App\\": "app/"`) directly to folder paths; run `composer dump-autoload -o` in production for an optimized classmap!

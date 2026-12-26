@@ -1,0 +1,46 @@
+---
+title: "Laravel Auth (Sanctum/Passport), Middleware, Validation & Security"
+shortTitle: "Auth, Sanctum & Security"
+summary: "Master Laravel middleware onion, Form Requests, Sessions vs Sanctum vs Passport, Gates vs Policies, CSRF, SQLi/XSS defenses, and RateLimiter."
+version: "Laravel 12"
+level: "Beginner → Senior"
+updated: "Dec 2026"
+order: 4
+tags: ["laravel", "sanctum", "security", "policies", "middleware", "validation"]
+---
+
+Laravel ships **secure defaults out of the box** — knowing *how* those layers work (and the exact escape hatches that disable them!) is critical for backend interviews.
+
+## 1. Auth Choices: Sessions vs Sanctum vs Passport
+
+| Package / Driver | How It Works | Best Fit |
+| --- | --- | --- |
+| **Native Web Session** | Server-side session (Redis/DB) + `HttpOnly` cookie + CSRF | Blade / Inertia / Livewire web apps |
+| **Laravel Sanctum** *(Default API choice!)* | **SPA cookie auth** (same-site CSRF + Session) **AND** lightweight SHA-256 hashed **Personal Access Tokens** | First-party SPAs (React/Vue/Next) & mobile apps |
+| **Laravel Passport** | Full **OAuth 2.0 Authorization Server** (grants, scopes, client credentials) | Third-party ecosystem integrations ("Sign in with YourApp") |
+
+*(Note: Sanctum stores a **SHA-256 hash** of opaque Bearer tokens in `personal_access_tokens` — instant revocation in 1 SQL `DELETE`!)*
+
+## 2. Authorization: Gates vs Policies
+
+- **Gates:** simple closure checks for **non-model** actions (`Gate::define('view-admin', fn (User $u) => $u->is_admin)`).
+- **Policies:** organized classes tied **1:1 to an Eloquent Model** (`OrderPolicy`: `view`, `update`, `delete`) — stops **IDOR / BOLA** (`Gate::authorize('update', $order)`)!
+- Always authorize **both** at route/controller level and scope DB queries to `auth()->user()->orders()`!
+
+## 3. Middleware & Form Requests
+
+- **Middleware** wraps requests like an onion (`bootstrap/app.php` in Laravel 11/12 replaces legacy `Kernel.php`): global, route groups, route-level (`auth:sanctum`, `throttle:api`).
+- **Form Requests (`php artisan make:request StoreOrderRequest`):** encapsulate `authorize()` + `rules()` **outside controllers**! Always persist `$request->validated()`, **never** `$request->all()`.
+
+## 4. Top 4 Laravel Security Traps
+
+| Risk | Built-in Safe Default | Dangerous Escape Hatch |
+| --- | --- | --- |
+| **SQL Injection** | Eloquent / Query Builder bindings (`where('email', $e)`) | `whereRaw("email = '$e'")` or unvalidated `orderBy($request->sort)`! *(Allowlist sort columns!)* |
+| **XSS** | Blade **`{{ $userInput }}`** (auto `htmlspecialchars`) | **`{!! $userInput !!}`** (raw unescaped HTML — sanitize with HTML Purifier first!) |
+| **CSRF** | `@csrf` token + `VerifyCsrfToken` + `SameSite=lax` | Blindly adding `'*'` to CSRF exceptions |
+| **Rate Limiting** | `RateLimiter::for('api', fn ($req) => Limit::perMinute(60)->by($req->user()?->id ?: $req->ip()))` | Leaving `/login`, `/otp`, and password reset unthrottled! |
+
+<Callout type="tip" title="Password Hashing & Signed URLs">
+Laravel hashes passwords with **`bcrypt` or `Argon2id`** automatically via the `'password' => 'hashed'` cast, and provides tamper-proof temporary download/verification links via **`URL::temporarySignedRoute(...)`** (verified with the `signed` middleware)!
+</Callout>

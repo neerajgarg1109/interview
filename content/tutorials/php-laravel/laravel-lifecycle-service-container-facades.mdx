@@ -1,0 +1,60 @@
+---
+title: "Laravel 12 Lifecycle, Service Container, Providers & Facades"
+shortTitle: "Container, Providers & Facades"
+summary: "Trace Laravel's request lifecycle, bind/singleton/scoped DI lifetimes, Service Providers (register vs boot), Facades magic proxies, and production config caching."
+version: "Laravel 12"
+level: "Beginner → Senior"
+updated: "Dec 2026"
+order: 2
+tags: ["laravel", "service-container", "dependency-injection", "facades", "providers"]
+---
+
+Understanding Laravel's **Service Container** separates developers who merely memorize Artisan commands from senior engineers who design clean, testable, extensible Laravel apps.
+
+## 1. The Laravel HTTP Request Lifecycle
+
+```text
+public/index.php
+  ──> bootstrap/app.php (Application + Service Container)
+  ──> HTTP Kernel (Global Middleware onion)
+  ──> Service Providers (register() all, then boot() all)
+  ──> Router + Route Middleware + Route Model Binding
+  ──> Controller / Action
+  ──> Response unwinds back through Middleware (incl. terminate())
+```
+
+## 2. Service Container & Binding Lifetimes
+
+The container resolves constructor dependencies **automatically via PHP Reflection** (zero-config autowiring for concrete classes!). When binding interfaces (`Contracts`):
+
+```php
+// Inside AppServiceProvider::register()
+$this->app->bind(PaymentGateway::class, StripeGateway::class);      // New instance every resolve
+$this->app->singleton(MetricsClient::class, fn () => new MetricsClient()); // Shared once per app
+$this->app->scoped(TenantContext::class, fn () => new TenantContext());    // Reset per HTTP request (Octane-safe!)
+```
+
+| Binding | Lifetime | Safe for Request State (Octane)? |
+| --- | --- | --- |
+| **`bind()`** | Fresh instance on every resolve | Yes |
+| **`singleton()`** | Shared across entire process | **NO** (only stateless/config services!) |
+| **`scoped()`** | Shared within **1 HTTP request / job**, flushed after! | **YES** (best for tenant/request context!) |
+
+## 3. Service Providers: `register()` vs `boot()`
+
+- **`register()`:** **bind services into the container ONLY.** NEVER resolve other services, query DB, or register routes/listeners here — sibling providers may not be registered yet!
+- **`boot()`:** runs **after ALL providers have registered**. Safe to read resolved dependencies, register event listeners, policies, observers, `Model::preventLazyLoading()`, and route macros.
+
+## 4. Facades — Are They Bad Global Singletons?
+
+```php
+Cache::get('settings');  // Actually resolves $app['cache']->get('settings') via __callStatic()!
+```
+- **No — they are dynamic static proxies to the Service Container!**
+- Every Facade resolves its real underlying object from the container at call time, so in tests you can effortlessly call **`Cache::shouldReceive('get')`**, **`Http::fake()`**, **`Queue::fake()`**, or **`Mail::fake()`**!
+- **Trade-off:** Prefer **constructor DI** inside domain services for explicit dependency graphs; Facades shine inside controllers, jobs, and quick expressive code.
+
+<Callout type="warning" title="Production Deployment Checklist & env() Trap">
+- **NEVER call `env('FOO')` outside `config/*.php`!** Once you run **`php artisan config:cache`**, `.env` is no longer loaded and **`env()` returns `null` everywhere**! Always read **`config('services.foo.key')`**.
+- Deploy optimization command: **`php artisan optimize`** (caches config, routes, events & Blade views in one shot!).
+</Callout>

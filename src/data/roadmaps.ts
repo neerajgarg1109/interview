@@ -898,5 +898,31 @@ export const ROADMAPS: Roadmap[] = [
         ]
       }
     ]
+  },
+  {
+    id: 'php-laravel-mastery',
+    title: 'PHP 8.4 & Laravel 12 Mastery (2 Weeks)',
+    subtitle: 'Modern PHP backend prep: OPcache/Octane, Traits & Late Static Binding, Service Container/Facades, Eloquent N+1/locks/chunkById, Sanctum/Policies, Queues/Horizon & Pest testing.',
+    weeks: [
+      {
+        week: 'Week 1',
+        focus: 'PHP 8.4 Internals, Container & Eloquent ORM',
+        tasks: [
+          { id: 'pl-1', label: 'Modern PHP 8.4: Types, OPcache, Octane, Traits & PSR-4', href: '/tutorials/php-laravel/php84-types-opcache-oop-traits-fibers', kind: 'Lesson' },
+          { id: 'pl-2', label: 'Laravel Lifecycle, Service Container, Providers & Facades', href: '/tutorials/php-laravel/laravel-lifecycle-service-container-facades', kind: 'Lesson' },
+          { id: 'pl-3', label: 'Eloquent ORM: Relationships, N+1, Locks & Large Datasets', href: '/tutorials/php-laravel/eloquent-orm-relationships-n1-transactions', kind: 'Lesson' },
+          { id: 'pl-4', label: 'Drill 28 PHP & Laravel Interview Flashcards', href: '/interview/php-laravel', kind: 'Interview' }
+        ]
+      },
+      {
+        week: 'Week 2',
+        focus: 'Auth, Security, Queues, Caching & Testing',
+        tasks: [
+          { id: 'pl-5', label: 'Auth (Sanctum/Passport), Middleware, Validation & Security', href: '/tutorials/php-laravel/laravel-auth-sanctum-middleware-validation-security', kind: 'Lesson' },
+          { id: 'pl-6', label: 'Queues, Horizon, Events, Cache::lock & Pest Testing', href: '/tutorials/php-laravel/laravel-queues-jobs-events-caching-testing', kind: 'Lesson' },
+          { id: 'pl-7', label: 'Pass the 20-Question PHP & Laravel MCQ Sprint', href: '/quiz/php-laravel', kind: 'Quiz' }
+        ]
+      }
+    ]
   }
 ];

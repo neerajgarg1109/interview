@@ -1,0 +1,71 @@
+---
+title: "Eloquent ORM: Relationships, N+1, Transactions & Large Datasets"
+shortTitle: "Eloquent, N+1 & Locks"
+summary: "Master Eloquent relationships, eager loading (with/load/preventLazyLoading), mass assignment, transactions & lockForUpdate(), and chunkById()/lazy() streaming."
+version: "Laravel 12"
+level: "Beginner → Senior"
+updated: "Dec 2026"
+order: 3
+tags: ["laravel", "eloquent", "n-plus-1", "orm", "transactions", "performance"]
+---
+
+Eloquent makes PHP database code remarkably expressive — and is the #1 culprit behind slow Laravel APIs when **N+1 lazy queries** or **memory explosions** slip into production.
+
+## 1. Active Record (Eloquent) vs Data Mapper (Doctrine)
+
+- **Eloquent (Active Record):** Model *IS* the DB row (`$user->save()`, `User::where(...)->get()`). Fastest developer velocity for CRUD/SaaS apps; slightly couples domain logic to schema.
+- **Doctrine (Data Mapper, Symfony):** Pure POPO domain entities persisted via separate `EntityManager`. Cleaner DDD separation, heavier boilerplate.
+
+## 2. Core Relationships & Pivot Tables
+
+- **`hasOne` / `belongsTo`:** foreign key always lives on the **`belongsTo`** table (`orders.user_id → users.id`).
+- **`hasMany`:** one-to-many (`User` hasMany `Order`).
+- **`belongsToMany`:** many-to-many via pivot table (`order_product`) — chain **`->withPivot('qty', 'price')->withTimestamps()`**!
+- **Polymorphic (`morphTo` / `morphMany`):** one `comments` table attaches to both `Post` and `Video` via `(commentable_type, commentable_id)` + **composite index**!
+
+## 3. Fixing N+1 Queries (Classic Interview Must-Know!)
+
+```php
+// ❌ N+1: 1 query for 100 orders + 100 queries for each customer!
+$orders = Order::all();
+foreach ($orders as $order) {
+    echo $order->user->name;
+}
+
+// ✅ 2 queries total: SELECT * FROM orders; SELECT * FROM users WHERE id IN (...);
+$orders = Order::with('user:id,name')->select('id', 'user_id', 'total')->get();
+```
+
+- **`.with('user')`:** eager-load upfront during query build.
+- **`.load('user')`:** lazy-eager load on an already-fetched collection (`$orders->loadMissing('user')`).
+- **Catch N+1 automatically in Dev/Staging!** Add to `AppServiceProvider::boot()`:
+  ```php
+  Model::preventLazyLoading(! app()->isProduction());
+  ```
+
+## 4. Mass Assignment, Casts & Soft Deletes
+
+- **Mass Assignment protection:** always explicitly whitelist **`protected $fillable = ['name', 'email'];`** (never pass `$request->all()` into `Model::create(...)` — attackers could inject `is_admin=1`!). Use `$request->validated()`.
+- **Model Casts (`casts()` method in Laravel 11/12):** auto-convert JSON → arrays, dates → Carbon, status strings → **PHP Backed Enums**, and secrets → **`encrypted`**!
+- **Soft Deletes (`SoftDeletes` trait):** adds `deleted_at` timestamp (remember to include `deleted_at IS NULL` awareness on **unique DB indexes**!).
+
+## 5. Transactions, Pessimistic Locking & Giant Tables
+
+```php
+DB::transaction(function () use ($fromId, $toId, $amount) {
+    // Lock rows consistently by ID order to prevent deadlocks!
+    $from = Wallet::whereKey($fromId)->lockForUpdate()->firstOrFail();
+    if ($from->balance < $amount) {
+        throw new InsufficientFundsException();
+    }
+    $from->decrement('balance', $amount);
+    Wallet::whereKey($toId)->increment('balance', $amount);
+}, attempts: 3); // retries automatically on transient deadlocks!
+```
+
+<Callout type="warning" title="Processing 1 Million Rows Without OOM!">
+Never run `User::all()` in a CLI job — it blows PHP's `memory_limit`!
+- **`chunkById(1000, ...)`:** safe keyset pagination even when updating rows during iteration (`chunk()` uses `OFFSET` and **skips rows** when updating the `WHERE` column!).
+- **`lazyById(1000)`:** ergonomic Generator-style `foreach` with constant low RAM.
+- **`cursor()`:** holds **1 single DB cursor** (lowest PHP RAM, but holds the DB query open longer).
+</Callout>
