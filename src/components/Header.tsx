@@ -3,8 +3,9 @@
 import React from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Moon, Search, Sun, Terminal } from 'lucide-react';
+import { Moon, Search, Sun } from 'lucide-react';
 import { useApp } from './AppProvider';
+import { BrandLogo } from './BrandLogo';
 
 const NAV = [
   { href: '/', label: 'Home' },
@@ -25,10 +26,10 @@ export function Header({ totalLessons }: { totalLessons: number }) {
   return (
     <header className="site-header">
       <div className="container header-inner">
-        <Link href="/" className="brand-link" aria-label="TechInterviewReady Home">
-          <span className="brand-mark"><Terminal size={17} strokeWidth={2.5} /></span>
+        <Link href="/" className="brand-link" aria-label="Tech Interview Ready Home">
+          <BrandLogo size={32} />
           <span className="brand-text">
-            <span className="brand-title">TechInterviewReady</span>
+            <span className="brand-title">Tech Interview Ready</span>
             <span className="brand-sub">CS, Cloud &amp; AI Prep</span>
           </span>
         </Link>

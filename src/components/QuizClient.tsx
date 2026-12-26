@@ -170,7 +170,7 @@ export function QuizClient({ initialTrack = 'all' }: { initialTrack?: string }) 
     const activeTrackName = track === 'all' ? 'Mixed CS' : (getTrack(track)?.shortName || track);
     const shareScore = async () => {
       const shareUrl = `${window.location.origin}${track === 'all' ? '/quiz' : `/quiz/${track}`}`;
-      const text = `I scored ${session.correct}/${session.questions.length} (${pct}%) on the ${activeTrackName} MCQ Quiz at TechInterviewReady!`;
+      const text = `I scored ${session.correct}/${session.questions.length} (${pct}%) on the ${activeTrackName} MCQ Quiz at Tech Interview Ready!`;
       try {
         if (navigator.share) {
           await navigator.share({ title: `${activeTrackName} Quiz Score`, text, url: shareUrl });

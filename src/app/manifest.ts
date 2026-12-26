@@ -8,8 +8,13 @@ export default function manifest(): MetadataRoute.Manifest {
     description: SITE_DESCRIPTION,
     start_url: '/',
     display: 'standalone',
-    background_color: '#0b0f17',
-    theme_color: '#2563eb',
+    background_color: '#0b1220',
+    theme_color: '#0f766e',
+    icons: [
+      { src: '/icon.svg', sizes: 'any', type: 'image/svg+xml' },
+      { src: '/logo.svg', sizes: '512x512', type: 'image/svg+xml', purpose: 'maskable' },
+      { src: '/apple-icon', sizes: '180x180', type: 'image/png' }
+    ],
     categories: ['education', 'developer tools', 'reference']
   };
 }

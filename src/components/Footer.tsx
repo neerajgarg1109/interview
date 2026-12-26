@@ -3,15 +3,19 @@
 import React from 'react';
 import Link from 'next/link';
 import { useApp } from './AppProvider';
+import { BrandLogo } from './BrandLogo';
 
 export function Footer() {
   const { resetProgress } = useApp();
   return (
     <footer className="site-footer">
       <div className="container footer-inner">
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.75rem', alignItems: 'center' }}>
-          <strong style={{ color: 'var(--foreground)' }}>TechInterviewReady</strong>
-          <span>Zero ads • Version-tagged MDX • Active recall</span>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.6rem', alignItems: 'center' }}>
+          <Link href="/" style={{ display: 'inline-flex', alignItems: 'center', gap: '0.45rem', color: 'var(--foreground)', fontWeight: 750 }}>
+            <BrandLogo size={20} />
+            <span>Tech Interview Ready</span>
+          </Link>
+          <span>• Zero ads • Version-tagged MDX • Active recall</span>
         </div>
         <nav className="footer-links" aria-label="Footer">
           <Link href="/tutorials">Tutorials</Link>

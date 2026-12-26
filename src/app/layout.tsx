@@ -94,6 +94,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         '@id': `${siteUrl}/#organization`,
         name: SITE_NAME,
         url: siteUrl,
+        logo: `${siteUrl}/logo.svg`,
         description: SITE_DESCRIPTION
       },
       {

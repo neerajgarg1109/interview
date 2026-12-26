@@ -1,4 +1,4 @@
-# TechInterviewReady
+# Tech Interview Ready
 
 Modern CS, B.Tech/MCA, Spring Boot, and programming tutorials built with **Next.js App Router**, **TypeScript**, **Vanilla CSS**, and **MDX authoring**.
 
