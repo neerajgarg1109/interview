@@ -21,16 +21,16 @@ export function BrandLogo({ size = 30 }: { size?: number }) {
       <rect width="36" height="36" rx="9" fill="url(#tir-brand-grad)" />
       <rect x="0.75" y="0.75" width="34.5" height="34.5" rx="8.25" stroke="rgba(255,255,255,0.2)" strokeWidth="1.5" />
       <path
-        d="M9.5 11.5L16.5 18L9.5 24.5"
+        d="M7.5 11.5L14 18L7.5 24.5"
         stroke="#FFFFFF"
-        strokeWidth="3.2"
+        strokeWidth="3"
         strokeLinecap="round"
         strokeLinejoin="round"
       />
       <path
-        d="M17.5 20.5L21 24L27.5 14"
+        d="M19 19.5L22.5 23.5L29 13"
         stroke="#99f6e4"
-        strokeWidth="3.2"
+        strokeWidth="3"
         strokeLinecap="round"
         strokeLinejoin="round"
       />
