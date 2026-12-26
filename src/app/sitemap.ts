@@ -1,8 +1,15 @@
 import type { MetadataRoute } from 'next';
 import { getAllLessons } from '@/lib/content';
 
+function getSiteUrl(): string {
+  if (process.env.NEXT_PUBLIC_SITE_URL) return process.env.NEXT_PUBLIC_SITE_URL.replace(/\/$/, '');
+  if (process.env.VERCEL_PROJECT_PRODUCTION_URL) return `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`;
+  if (process.env.VERCEL_URL) return `https://${process.env.VERCEL_URL}`;
+  return 'https://stackpath.example.com';
+}
+
 export default function sitemap(): MetadataRoute.Sitemap {
-  const base = 'https://stackpath.example.com';
+  const base = getSiteUrl();
   const staticRoutes = ['', '/tutorials', '/interview', '/quiz', '/playground', '/roadmap'].map((r) => ({
     url: `${base}${r}`,
     lastModified: new Date()
