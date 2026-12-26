@@ -1,0 +1,85 @@
+---
+title: "Hooks Deep Dive: State, Effects, Refs & Race Conditions"
+shortTitle: "Hooks & Effect Traps"
+summary: "Master functional state updates, AbortController cleanup in useEffect, stale closures, useLayoutEffect vs useEffect, and why React Compiler changes memoization."
+version: "React 19"
+level: "Beginner → Mid"
+updated: "Dec 2026"
+order: 2
+tags: ["react", "hooks", "useeffect", "usestate", "memoization"]
+---
+
+Almost every React coding screen tests whether you understand **closures inside hooks**, **when NOT to reach for `useEffect`**, and **how to cancel stale async requests**.
+
+## `useState`: Snapshot Semantics & Functional Updates
+
+State inside a render is a **const snapshot**. Calling `setCount(count + 1)` three times in one handler reads the same `count` and adds only `1`:
+
+```tsx
+// Bug: increments by 1
+setCount(count + 1);
+setCount(count + 1);
+setCount(count + 1);
+
+// Fix: queues updater functions, increments by 3
+setCount((c) => c + 1);
+setCount((c) => c + 1);
+setCount((c) => c + 1);
+```
+
+**Lazy initialization:** Pass a function `useState(() => JSON.parse(localStorage.getItem('k') ?? '{}'))` so expensive reads run **only on mount**, not on every re-render.
+
+## `useEffect` Is for External Synchronization (Not Derived State)
+
+<LegacyVsModern
+  title="Derived Values Inside useEffect"
+  legacy="Storing `fullName` or `filteredItems` in separate state and updating it inside `useEffect`—causes an extra wasted render and brief stale frame."
+  modern="Compute derived values directly during render (`const filtered = items.filter(...)`). Reach for `useEffect` only to sync with DOM APIs, timers, sockets, or analytics."
+/>
+
+### Preventing Fetch Race Conditions
+
+If a user types `a` then `ab`, and the slower response for `a` arrives *last*, it overwrites `ab`. Cancel superseded fetches with `AbortController`:
+
+```tsx
+useEffect(() => {
+  const controller = new AbortController();
+  fetch(`/api/search?q=${encodeURIComponent(query)}`, { signal: controller.signal })
+    .then((r) => r.json())
+    .then((data) => setItems(data))
+    .catch((err) => {
+      if (err.name !== 'AbortError') setError(err);
+    });
+  return () => controller.abort(); // cleanup before next effect or unmount
+}, [query]);
+```
+
+## `useEffect` vs `useLayoutEffect` vs `useRef`
+
+| Hook | Timing / Behavior | Best Use Case |
+| --- | --- | --- |
+| `useEffect` | Runs **asynchronously after** browser paints | Network calls, subscriptions, logging |
+| `useLayoutEffect` | Runs **synchronously before** browser paints | Measure DOM rects/scroll height without visual flicker |
+| `useRef` | Mutable `.current` box; changes **never** trigger re-render | DOM node refs, timer IDs, previous value tracking |
+
+## `useMemo`, `useCallback` & React Compiler
+
+- **`React.memo(Comp)`** skips re-rendering when props are shallowly equal (`Object.is`).
+- Passing a fresh inline object `{ a: 1 }` or arrow `() => ...` breaks `React.memo` unless stabilized with `useMemo` / `useCallback` (or automatically memoized by **React Compiler**).
+- Don't blindly wrap every expression in `useMemo`—memoization itself costs memory and dependency comparison overhead.
+
+<Callout type="info" title="Why StrictMode Double-Invokes Effects in Dev">
+In React development mode, `<StrictMode>` intentionally mounts → unmounts → remounts components to expose **missing cleanup functions** (leaked intervals, duplicate WebSocket listeners, un-aborted fetches). It never double-runs in production.
+</Callout>
+
+<Checkpoint
+  question="You need to display `total = price * qty` whenever `price` or `qty` state changes. Where should you compute `total`?"
+  options={[
+    "Store `total` in useState and update it in useEffect",
+    "Compute `const total = price * qty` directly during render",
+    "Save `total` inside useRef",
+    "Trigger a second setState inside an onClick handler"
+  ]}
+  answer={1}
+  explanation="Derived state should be computed inline during render—zero extra render cycle, zero risk of out-of-sync state."
+/>

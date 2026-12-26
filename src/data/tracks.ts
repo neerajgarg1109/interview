@@ -79,6 +79,16 @@ export const TRACKS: Track[] = [
     summary: 'IoC & DI lifecycle, layered REST APIs with Spring Data JPA, validation, problem details, and stateless JWT security.'
   },
   {
+    id: 'react-nextjs',
+    name: 'React 19 & Next.js 16',
+    shortName: 'React / Next',
+    category: 'Backend & Frameworks',
+    version: 'React 19 / Next 16',
+    level: 'Beginner → Senior',
+    accentColor: 'var(--chart-1)',
+    summary: 'Fiber reconciliation, hooks & race conditions, React 19 Actions & RSC, Next.js 16 caching & Server Action security, and Core Web Vitals.'
+  },
+  {
     id: 'java',
     name: 'Java 21 LTS',
     shortName: 'Java 21',

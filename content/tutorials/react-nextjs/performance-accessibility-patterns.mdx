@@ -1,0 +1,59 @@
+---
+title: "Frontend Performance, State Management & Core Web Vitals"
+shortTitle: "Perf, State & CWV"
+summary: "Choose between Context, Zustand, Redux Toolkit, and TanStack Query; optimize LCP, INP, and CLS; apply Error Boundaries and scalable component patterns."
+version: "React 19 / Next 16"
+level: "Mid → Senior"
+updated: "Dec 2026"
+order: 5
+tags: ["react", "nextjs", "performance", "web-vitals", "state-management"]
+---
+
+Senior frontend interviews rarely stop at hook syntax—they ask **how you keep a large app fast, accessible, and maintainable**.
+
+## Core Web Vitals (The Big 3 Metrics)
+
+| Metric | What It Measures | Good Target | Top Fixes |
+| --- | --- | --- | --- |
+| **LCP** (Largest Contentful Paint) | Loading speed of main hero image/text | **`≤ 2.5s`** | `priority` on hero image, SSR/SSG, preload fonts, CDN |
+| **INP** (Interaction to Next Paint) | Responsiveness to clicks/taps/keys | **`≤ 200ms`** | Split long tasks, `useTransition`, virtualize huge lists |
+| **CLS** (Cumulative Layout Shift) | Unexpected layout jumps while loading | **`≤ 0.1`** | Explicit `width`/`height`/`aspect-ratio` on images & embeds |
+
+## Choosing the Right State Management Tool
+
+Separate **client UI state** from **server cache state**—that single distinction avoids 80% of bloated Redux stores:
+
+| Need | Best Tool | Why |
+| --- | --- | --- |
+| Low-frequency global UI (theme, locale, modal) | **React Context** | Built-in; note **all** consumers re-render when value changes |
+| Complex local state machine | **`useReducer`** | Predictable transitions without extra deps |
+| High-frequency shared client state (cart, filters) | **Zustand** | Selector subscriptions avoid Context broadcast re-renders |
+| Enterprise app with strict audit/middleware | **Redux Toolkit** | DevTools time-travel, RTK Query, standardized slices |
+| Remote API fetching, caching, retries, deduping | **TanStack Query** / RSC | Eliminates manual `useEffect` loading/error boilerplate |
+
+## Bundle & Runtime Optimizations
+
+- **Code Splitting:** Route-level splitting is automatic in Next.js App Router; lazy-load heavy modals/charts/editors with `next/dynamic` or `React.lazy`.
+- **List Virtualization:** Rendering 10,000 DOM rows destroys INP and memory—render only the visible viewport slice (`@tanstack/react-virtual`).
+- **Optimize Images & Fonts:** Use `next/image` (WebP/AVIF, responsive `srcset`, automatic dimensions) and `next/font` (self-hosted at build time, zero layout shift).
+- **Avoid Barrel-File Bloat:** Importing `{ Button } from '@/components'` can pull entire icon/component trees in older bundlers unless tree-shaking or direct imports are configured.
+
+## Error Boundaries & Resilience
+
+`try/catch` does **not** catch errors thrown during rendering child components. Wrap independent UI sections (e.g., chart widgets, sidebar panels) in Error Boundaries (or Next.js `error.tsx`) so one broken widget never crashes the entire page.
+
+<Callout type="tip" title="Component Design Pattern: Compound Components">
+Instead of one mega-component with 18 boolean props (`<Card showHeader hasFooter footerAlign="right" ... />`), compose clean sub-components (`<Card><Card.Header /><Card.Body /><Card.Footer /></Card>`)—easier to read, tree-shake, and extend.
+</Callout>
+
+<Checkpoint
+  question="A user clicks a filter button and the browser freezes for 600 ms before highlighting the button and updating a large table. Which Core Web Vital is failing?"
+  options={[
+    "LCP (Largest Contentful Paint)",
+    "CLS (Cumulative Layout Shift)",
+    "INP (Interaction to Next Paint)",
+    "TTFB (Time to First Byte)"
+  ]}
+  answer={2}
+  explanation="INP measures end-to-end input responsiveness until the next visual paint; heavy synchronous work during the click handler spikes INP above 200 ms."
+/>

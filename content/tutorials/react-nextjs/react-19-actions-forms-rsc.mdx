@@ -1,0 +1,85 @@
+---
+title: "React 19 New APIs: Actions, use(), Optimistic UI & Server Components"
+shortTitle: "React 19 & RSC"
+summary: "Learn the biggest React 19 shifts asked in 2026 interviews: useActionState, useOptimistic, useFormStatus, the use() hook, ref-as-prop, and RSC boundaries."
+version: "React 19"
+level: "Mid → Senior"
+updated: "Dec 2026"
+order: 3
+tags: ["react-19", "server-components", "actions", "use-optimistic", "suspense"]
+---
+
+React 19 eliminated huge amounts of manual boilerplate around forms, pending states, optimistic updates, refs, and server-side data loading.
+
+## 1. Actions & `useActionState`
+
+React 19 lets async functions run directly inside `<form action={fn}>` or `startTransition`, automatically tracking pending status, errors, and state updates:
+
+```tsx
+'use client';
+import { useActionState } from 'react';
+
+async function saveProfile(prev: { error?: string }, formData: FormData) {
+  const name = String(formData.get('name') || '').trim();
+  if (!name) return { error: 'Name is required' };
+  await updateUser(name);
+  return { error: undefined };
+}
+
+export function ProfileForm() {
+  const [state, formAction, isPending] = useActionState(saveProfile, {});
+  return (
+    <form action={formAction}>
+      <input name="name" required />
+      <button disabled={isPending}>{isPending ? 'Saving...' : 'Save'}</button>
+      {state.error && <p role="alert">{state.error}</p>}
+    </form>
+  );
+}
+```
+
+- **`useFormStatus()`** (called inside a *child* component of `<form>`) reads `{ pending, data, method, action }` without prop-drilling `isSubmitting`.
+
+## 2. Instant UX with `useOptimistic`
+
+Update the UI immediately while the mutation is in flight; React automatically rolls back to the authoritative state if the server action fails:
+
+```tsx
+const [optimisticLikes, addOptimisticLike] = useOptimistic(
+  likes,
+  (current, delta: number) => current + delta
+);
+```
+
+## 3. The `use()` API & No More `forwardRef`
+
+- **`use(promise)`** suspends until the promise resolves (works inside `if`/loops, unlike regular hooks!). Pair with `<Suspense>` and an Error Boundary.
+- **`use(MyContext)`** can also be called conditionally after early returns.
+- **`ref` as a regular prop:** Function components now receive `({ ref, ...props })` directly—`forwardRef` is no longer required for new code.
+- **Native Document Metadata:** `<title>`, `<meta>`, and `<link>` rendered inside components automatically hoist to `<head>`.
+
+## 4. React Server Components (RSC) vs Client Components
+
+| Capability | Server Component (default) | Client Component (`'use client'`) |
+| --- | --- | --- |
+| Runs where? | Server only (**0 KB client JS**) | Pre-rendered on server + hydrated on client |
+| Direct DB / secrets / `fs` | **Yes** | No |
+| `useState`, `useEffect`, `onClick` | No | **Yes** |
+| Import Client Component? | **Yes** | Yes |
+| Import Server Component directly? | Yes | **No** (pass as `children` prop instead!) |
+
+<Callout type="tip" title="Golden RSC Rule: Push 'use client' to the Leaves">
+Keep page shells, data fetching, and heavy static markdown/syntax highlighters as Server Components. Mark only small interactive islands (like buttons, search modals, or form inputs) with `'use client'`. Remember: **all props crossing the Server → Client boundary must be JSON-serializable** (no functions, no class instances).
+</Callout>
+
+<Checkpoint
+  question="You have a Server Component `<Sidebar />` that must sit inside an interactive Client Component `<CollapsiblePanel />`. What is the valid React 19 / Next.js composition pattern?"
+  options={[
+    "Import `<Sidebar />` directly inside `<CollapsiblePanel />`",
+    "Render `<CollapsiblePanel><Sidebar /></CollapsiblePanel>` from a parent Server Component, passing it as `children`",
+    "Add `'use server'` at the top of `<Sidebar />`",
+    "Serialize `<Sidebar />` with JSON.stringify()"
+  ]}
+  answer={1}
+  explanation="A Client Component cannot import a Server Component directly, but it can render pre-rendered Server Component output passed via the `children` (or any ReactNode) prop."
+/>

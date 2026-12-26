@@ -1,0 +1,67 @@
+---
+title: "React Rendering, Fiber Reconciliation & Concurrent UI"
+shortTitle: "Fiber & Reconciliation"
+summary: "Understand what actually triggers a re-render, how React Fiber schedules interruptible work, why array index keys break state, and when to use useTransition."
+version: "React 19"
+level: "Beginner → Mid"
+updated: "Dec 2026"
+order: 1
+tags: ["react", "fiber", "reconciliation", "keys", "concurrent"]
+---
+
+In React interviews, saying *"the Virtual DOM makes React faster than the real DOM"* is a red flag. React is declarative and maintainable first—its real superpower is **scheduling and minimal surgical DOM commits** via **React Fiber**.
+
+## The Three Phases of a React Update
+
+1. **Trigger:** Initial mount or a state setter (`setState`, reducer dispatch, parent re-render, subscribed context change).
+2. **Render (Pure & Interruptible):** React calls component functions to build the new Fiber tree and compute diffs. No DOM mutations happen here.
+3. **Commit (Synchronous):** React applies only the changed DOM nodes, updates refs, then fires `useLayoutEffect` (before paint) and `useEffect` (after paint).
+
+<Callout type="warning" title="Re-render Does NOT Mean DOM Update">
+A parent re-rendering causes all non-memoized child components to **re-execute** their JS functions, even if their props are unchanged. React only touches the real DOM if the rendered output actually differs.
+</Callout>
+
+## Reconciliation Rules & the `key` Trap
+
+React compares trees in **`O(n)`** instead of `O(n³)` using two heuristics:
+- **Different element type** (e.g., `<div>` → `<section>`) → tear down the entire subtree and remount fresh state.
+- **Same element type + `key`** → keep the component instance and preserve its state/DOM node across reorders.
+
+Why using `index` as a `key` causes bugs on sortable/filterable lists:
+- Deleting item `0` shifts item `1` into index `0`. React thinks item `0` *updated* instead of unmounting—leaving uncontrolled `<input>` values, checkboxes, or animations attached to the **wrong row**.
+- **Bonus trick:** Changing a component's `key` intentionally (e.g., `<ProfileEditor key={userId} />`) cleanly resets all internal state without a messy `useEffect`.
+
+## React Fiber & Concurrent Rendering
+
+Old React (Stack Reconciler) rendered synchronously—a huge tree blocked typing and scrolling until finished. **Fiber** turns each component into a linked-list work unit that React can **pause, abort, or prioritize**:
+
+| Hook | What It Marks as Low-Priority | Real Use Case |
+| --- | --- | --- |
+| `useTransition()` | A **state update** (`startTransition(() => setFilter(q))`) | Keep search input snappy while filtering 10,000 rows |
+| `useDeferredValue(val)` | A **derived value** received as prop/state | Defer expensive chart re-render behind urgent typing |
+
+```tsx
+const [query, setQuery] = useState('');
+const [isPending, startTransition] = useTransition();
+
+function onChange(next: string) {
+  setQuery(next);                        // Urgent: input updates immediately
+  startTransition(() => setResults(next)); // Interruptible: yields to typing
+}
+```
+
+## Automatic Batching
+
+Since React 18+, **all** state updates—inside event handlers, `setTimeout`, Promises, and native listeners—are batched into a single re-render. Calling `setA(1); setB(2);` inside `fetch().then(...)` renders once, not twice.
+
+<Checkpoint
+  question="What happens if you render an editable list of comments using the array index as the React key and delete the first comment?"
+  options={[
+    "React throws a fatal build error",
+    "Uncontrolled input state from the deleted row can stay attached to the new first row because React matches by index",
+    "React automatically generates UUIDs instead",
+    "Only CSS styles break while state moves accurately"
+  ]}
+  answer={1}
+  explanation="After deletion, the second item becomes index 0, so React reuses the old index-0 component instance and preserves its local state for the wrong item."
+/>

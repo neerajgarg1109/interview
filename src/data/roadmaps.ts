@@ -220,5 +220,31 @@ export const ROADMAPS: Roadmap[] = [
         ]
       }
     ]
+  },
+  {
+    id: 'react-nextjs-mastery',
+    title: 'React 19 & Next.js 16 Mastery Plan (2 Weeks)',
+    subtitle: 'Full frontend & full-stack interview prep: Fiber, hooks/effects, React 19 Actions & RSC, App Router caching, Server Action security, and Core Web Vitals.',
+    weeks: [
+      {
+        week: 'Week 1',
+        focus: 'React Internals, Hooks & React 19 APIs',
+        tasks: [
+          { id: 'rn-1', label: 'React Rendering, Fiber Reconciliation & Concurrent UI', href: '/tutorials/react-nextjs/rendering-fiber-reconciliation', kind: 'Lesson' },
+          { id: 'rn-2', label: 'Hooks Deep Dive: State, Effects & Race Conditions', href: '/tutorials/react-nextjs/hooks-state-effects-traps', kind: 'Lesson' },
+          { id: 'rn-3', label: 'React 19 Actions, use(), Optimistic UI & RSC', href: '/tutorials/react-nextjs/react-19-actions-forms-rsc', kind: 'Lesson' },
+          { id: 'rn-4', label: 'Drill 28 React & Next.js Interview Flashcards', href: '/interview/react-nextjs', kind: 'Interview' }
+        ]
+      },
+      {
+        week: 'Week 2',
+        focus: 'Next.js 16 App Router, Performance & Verification',
+        tasks: [
+          { id: 'rn-5', label: 'Next.js 16 App Router, Caching & Server Actions Security', href: '/tutorials/react-nextjs/nextjs-app-router-caching', kind: 'Lesson' },
+          { id: 'rn-6', label: 'Frontend Performance, State Management & Core Web Vitals', href: '/tutorials/react-nextjs/performance-accessibility-patterns', kind: 'Lesson' },
+          { id: 'rn-7', label: 'Pass the 20-Question React/Next.js MCQ Sprint', href: '/quiz/react-nextjs', kind: 'Quiz' }
+        ]
+      }
+    ]
   }
 ];

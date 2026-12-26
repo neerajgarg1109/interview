@@ -1,0 +1,82 @@
+---
+title: "Next.js 16 App Router: Streaming, Caching & Server Actions Security"
+shortTitle: "Next.js App Router"
+summary: "Navigate App Router conventions, SSR vs SSG vs ISR vs Streaming, Partial Prerendering, dynamic routing, Middleware/Proxy, and securing Server Actions."
+version: "Next.js 16"
+level: "Mid → Senior"
+updated: "Dec 2026"
+order: 4
+tags: ["nextjs", "app-router", "ssr", "caching", "server-actions"]
+---
+
+Next.js interviews focus heavily on **where code runs**, **how caching & invalidation work**, and **why Server Actions are public HTTP endpoints** that require real authentication.
+
+## App Router File Conventions
+
+| File | Role |
+| --- | --- |
+| `layout.tsx` | Shared shell; **preserves state** across child route navigations |
+| `template.tsx` | Like `layout`, but **remounts** fresh state on every navigation |
+| `loading.tsx` | Automatic `<Suspense>` fallback while a route segment streams |
+| `error.tsx` | Automatic Error Boundary (`'use client'`, receives `error` & `reset`) |
+| `route.ts` | REST/Webhook HTTP handler (`GET`, `POST`, etc.)—cannot coexist with `page.tsx` in the same folder |
+
+## Rendering Strategies Compared
+
+| Strategy | When HTML Is Built | Best For |
+| --- | --- | --- |
+| **SSG** (Static) | Build time (`generateStaticParams`) | Docs, blogs, marketing pages (fastest CDN TTFB) |
+| **ISR** (Revalidate) | Build time + background refresh / `revalidateTag` | E-commerce catalogs, news feeds |
+| **SSR** (Dynamic) | Per request (cookies, headers, `searchParams`) | User dashboards, live personalized feeds |
+| **Streaming + PPR** | Static shell instant + dynamic `<Suspense>` holes streamed | Pages mixing static nav/hero with live personalized widgets |
+
+## Modern Caching & Cache Components
+
+In Next.js 15–16, `fetch()` is **no longer cached implicitly by default** (explicit opt-in avoids stale-data surprises):
+- Opt into caching with `cacheComponents: true` + `'use cache'` directive (or explicit `next: { revalidate, tags }`).
+- Invalidate targeted entries on mutation with **`revalidateTag('posts')`** or **`revalidatePath('/tutorials')`**.
+- **Async Request APIs:** In Next.js 15/16, `params`, `searchParams`, `cookies()`, and `headers()` are Promises—always `await` them!
+
+## Securing Server Actions (Critical Senior Question!)
+
+<Callout type="warning" title="Server Actions Are Public POST Endpoints">
+Marking a function `'use server'` exposes an externally callable HTTP POST endpoint—even if no button renders for logged-out users! Always: (1) authenticate & authorize **inside every Server Action**, (2) validate `FormData`/arguments with Zod, and (3) never trust hidden form fields like `userId` or `price`.
+</Callout>
+
+```tsx
+'use server';
+import { z } from 'zod';
+import { revalidatePath } from 'next/cache';
+
+const Schema = z.object({ title: z.string().min(3).max(120) });
+
+export async function createPost(formData: FormData) {
+  const session = await requireAuth(); // 1. AuthN/AuthZ check inside action
+  const parsed = Schema.safeParse({ title: formData.get('title') }); // 2. Validate
+  if (!parsed.success) return { error: 'Invalid title' };
+
+  await db.post.create({
+    data: { title: parsed.data.title, authorId: session.userId } // 3. Derive userId from session
+  });
+  revalidatePath('/posts');
+}
+```
+
+## Avoiding Hydration Mismatches
+
+Hydration errors occur when server HTML differs from the client's first render—typically caused by:
+- Rendering `Date.now()`, `Math.random()`, or `window.innerWidth` directly in JSX.
+- Reading `localStorage` during the initial render pass (fix: read inside `useEffect` after mount, guarded by a `hydrated` boolean).
+- Invalid HTML nesting (e.g., `<button>` inside `<button>`, `<p>` wrapping `<div>`).
+
+<Checkpoint
+  question="Why must you run authentication and authorization checks INSIDE every Next.js Server Action even if the button calling it is hidden behind a logged-in UI?"
+  options={[
+    "React removes hidden buttons only in development",
+    "Server Actions compile into public HTTP POST endpoints that any attacker can invoke directly",
+    "TypeScript requires auth checks for async functions",
+    "Hidden buttons bypass browser CORS rules"
+  ]}
+  answer={1}
+  explanation="UI hiding is never security—anyone can send a forged POST request straight to the Server Action endpoint."
+/>
