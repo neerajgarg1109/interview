@@ -1,0 +1,54 @@
+---
+title: "Async/Await, Task vs ValueTask, ThreadPool & Concurrency"
+shortTitle: "Async/Await & Concurrency"
+summary: "Avoid deadlocks and ThreadPool starvation: Task vs ValueTask, async void trap, ConfigureAwait(false), CancellationToken, Channel<T>, SemaphoreSlim, and Lock."
+version: "C# 13 / .NET 9"
+level: "Mid → Senior"
+updated: "Dec 2026"
+order: 3
+tags: ["csharp", "dotnet", "async-await", "valuetask", "concurrency", "channels"]
+---
+
+C#'s `async`/`await` compiler state machine revolutionized concurrent I/O — yet **`.Result` deadlocks**, **`async void` crashes**, and **misused `ValueTask<T>`** remain top interview traps.
+
+## 1. How `async` / `await` Works (No Extra Thread!)
+
+- For **I/O-bound work** (`HttpClient`, EF Core `ToListAsync`, file streams), `await` **releases the ThreadPool thread back to serve other requests** until the OS completion port (IOCP / `epoll`) fires!
+- Only use `Task.Run(...)` to offload **CPU-bound** work — wrapping DB queries in `Task.Run` wastes a ThreadPool thread ("async over sync" anti-pattern).
+
+## 2. `Task<T>` vs `ValueTask<T>`
+
+| Feature | `Task<T>` *(Default)* | `ValueTask<T>` *(Hot-Path Optimization)* |
+| --- | --- | --- |
+| **Type** | Reference type (heap allocated) | Discriminated **struct** (zero alloc on sync hit!) |
+| **Can `await` multiple times?** | **Yes** | **NO!** (Undefined behavior!) |
+| **Can run `Task.WhenAll` directly?** | **Yes** | Convert via `.AsTask()` first |
+| **Best Use** | Normal async methods | High-frequency APIs that **frequently return synchronously** (e.g., L1 memory cache hit!) |
+
+## 3. Top 4 Async Pitfalls in Production .NET
+
+1. **Sync-over-async (`.Result` / `.Wait()` / `.GetAwaiter().GetResult()`):** blocks a ThreadPool thread — causes **deadlocks** under a `SynchronizationContext` (UI/legacy ASP.NET) and **ThreadPool starvation** under burst load in ASP.NET Core! Always **"async all the way down."**
+2. **`async void`:** caller cannot `await` it, and **any unhandled exception crashes the entire process!** Reserve `async void` *strictly* for UI event handlers — always return **`async Task`**.
+3. **Ignoring `CancellationToken`:** pass `ct` through every controller → service → EF Core → `HttpClient` call so aborted HTTP requests free DB connections immediately!
+4. **Missing `ConfigureAwait(false)` in shared libraries:** reusable NuGet libraries call `.ConfigureAwait(false)` so continuations don't needlessly marshal back to a caller's UI `SynchronizationContext`. *(ASP.NET Core has **no** `SynchronizationContext`, so app code doesn't need it.)*
+
+## 4. Parallel Execution & Modern Concurrency Primitives
+
+```csharp
+// Run independent I/O calls concurrently instead of sequentially!
+var userTask = api.GetUserAsync(id, ct);
+var ordersTask = api.GetOrdersAsync(id, ct);
+await Task.WhenAll(userTask, ordersTask);
+```
+
+| Primitive | Purpose |
+| --- | --- |
+| **`System.Threading.Lock`** *(.NET 9)* | Faster, cleaner mutual exclusion for **short synchronous** blocks (`lock (_gate) { ... }`) |
+| **`SemaphoreSlim(max)`** | Async-friendly throttling (`await sem.WaitAsync(ct)`) — **never `await` inside `lock {}`!** |
+| **`Channel<T>`** | Modern bounded/unbounded async **producer–consumer** queue (`System.Threading.Channels`) |
+| **`ConcurrentDictionary<K, V>`** | Lock-striped thread-safe dictionary (note: `GetOrAdd` factory can run twice under contention!) |
+| **`Interlocked.Increment`** | Lock-free atomic counter updates |
+
+<Callout type="warning" title="Parallel.ForEachAsync vs Task.WhenAll">
+Firing `Task.WhenAll` over `10,000` URLs launches all 10,000 sockets simultaneously and overwhelms downstream APIs! Use **`Parallel.ForEachAsync`** with `MaxDegreeOfParallelism = 10` (or `SemaphoreSlim`) to cap concurrency cleanly.
+</Callout>

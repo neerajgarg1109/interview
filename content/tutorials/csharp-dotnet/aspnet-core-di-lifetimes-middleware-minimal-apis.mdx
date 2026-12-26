@@ -1,0 +1,57 @@
+---
+title: "ASP.NET Core: DI Lifetimes, Middleware Pipeline & HttpClientFactory"
+shortTitle: "ASP.NET Core, DI & APIs"
+summary: "Master Transient/Scoped/Singleton DI & Captive Dependency bugs, middleware ordering, Options pattern, Minimal APIs, ProblemDetails, and IHttpClientFactory."
+version: ".NET 9 / ASP.NET"
+level: "Mid → Senior"
+updated: "Dec 2026"
+order: 4
+tags: ["dotnet", "aspnet-core", "dependency-injection", "middleware", "httpclient"]
+---
+
+ASP.NET Core powers high-throughput cloud APIs using a lean **Middleware pipeline**, built-in **Dependency Injection (DI)**, and **Minimal APIs**.
+
+## 1. DI Service Lifetimes & The Captive Dependency Bug
+
+| Lifetime | Created | Safe For |
+| --- | --- | --- |
+| **`Transient`** | **Every time** requested | Tiny stateless lightweight helpers |
+| **`Scoped`** | **Once per HTTP request** | **EF Core `DbContext`**, Unit of Work, per-request user context |
+| **`Singleton`** | **Once for app lifetime** | Thread-safe caches, config, stateless services, `IMemoryCache` |
+
+<Callout type="warning" title="Captive Dependency Trap (Instant Interview Red Flag!)">
+**NEVER inject a `Scoped` service (like `DbContext`) into a `Singleton`!** The `DbContext` gets captured forever — causing thread-safety crashes and stale cached entities across *all* users! (.NET's `ValidateScopes` catches this in Development.) If a `Singleton` background worker needs a scoped DB call, inject **`IServiceScopeFactory`** and call `using var scope = factory.CreateScope();`!
+</Callout>
+
+## 2. Middleware Pipeline & Exact Ordering
+
+Each middleware wraps the next like Russian dolls (`request` goes forward, `response` unwinds backward!):
+
+```csharp
+app.UseExceptionHandler();       // 1. Catch exceptions from EVERYTHING below
+app.UseHsts();                   // 2. HTTPS hardening
+app.UseHttpsRedirection();
+app.UseCors();                   // 3. Before Auth & endpoints!
+app.UseRateLimiter();            // 4. Reject bursts early
+app.UseAuthentication();         // 5. Who are you? (parses JWT/cookie -> User)
+app.UseAuthorization();          // 6. What can you do? (checks roles/policies)
+app.MapGet("/health", () => "ok"); // 7. Endpoint execution
+```
+
+- **`app.Use(...)`:** calls `await next(ctx)` to continue pipeline (can short-circuit!).
+- **`app.Run(...)`:** **terminal** middleware — never calls `next`.
+- **`app.Map(...)`:** branches pipeline by path prefix.
+
+## 3. `IHttpClientFactory` — Fixing Socket Exhaustion & DNS Bugs
+
+Creating `using var client = new HttpClient();` inside every request leaves TCP sockets lingering in **`TIME_WAIT`**, exhausting server ports (**Socket Exhaustion**)! Conversely, caching one static `HttpClient` forever ignores **DNS changes**!
+
+**Fix:** register **`builder.Services.AddHttpClient<IPayClient, PayClient>()`** — `IHttpClientFactory` pools underlying `SocketsHttpHandler` connections **and** rotates them safely (default `PooledConnectionLifetime` / handler lifetime `2 min`) so DNS updates take effect cleanly! Pair with **`AddStandardResilienceHandler()`** (Polly retries, timeouts, circuit breakers built into .NET 8/9!).
+
+## 4. Options Pattern & Minimal APIs vs Controllers
+
+- **`IOptions<T>`:** singleton snapshot read once at startup (ignores live config reloads).
+- **`IOptionsSnapshot<T>`:** **scoped** — reloads updated config on every new HTTP request.
+- **`IOptionsMonitor<T>`:** **singleton** — receives live `OnChange` notifications anytime.
+- **Minimal APIs vs Controllers:** Minimal APIs offer lower ceremony, faster cold start, and NativeAOT compatibility; MVC Controllers shine in large teams preferring attribute filters, conventions, and grouped class structure.
+- **Global Errors:** implement **`IExceptionHandler`** + `AddProblemDetails()` to return standardized RFC 9457 JSON error envelopes instead of leaking stack traces!

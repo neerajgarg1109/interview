@@ -1,0 +1,59 @@
+---
+title: "CLR, Value vs Reference Types, Records, Span<T> & .NET GC"
+shortTitle: "CLR, Types, Span & GC"
+summary: "Master the CLR & NativeAOT, struct vs class, boxing/unboxing, records, Span<T> zero-copy slicing, Generational GC (Gen 0/1/2 & LOH), and IDisposable/using."
+version: "C# 13 / .NET 9"
+level: "Beginner → Senior"
+updated: "Dec 2026"
+order: 1
+tags: ["csharp", "dotnet", "clr", "gc", "span", "records", "memory"]
+---
+
+Modern **.NET 9** is cross-platform, open-source, and one of the fastest web/cloud runtimes on Earth — powered by **RyuJIT**, **NativeAOT**, **`Span<T>`**, and a battle-tested **Generational GC**.
+
+## 1. Execution Pipeline: Source → IL → Native
+
+```text
+C# Source ──(Roslyn)──> IL + Metadata (.dll) ──(RyuJIT / Tiered PGO)──> Native Machine Code
+                                                └─ OR NativeAOT (build-time native binary!)
+```
+- **Tiered Compilation + Dynamic PGO:** starts fast with Tier-0 JIT, then recompiles hot methods with optimized Tier-1 machine code guided by real runtime profiles.
+- **NativeAOT:** skips JIT entirely — instant startup, tiny memory footprint for containers/serverless (trade-off: limited runtime reflection/dynamic codegen).
+
+## 2. Value Types (`struct`) vs Reference Types (`class`)
+
+| Dimension | Value Type (`struct`, `int`, `enum`) | Reference Type (`class`, `string`, `array`) |
+| --- | --- | --- |
+| **Memory** | Inline (stack local, or inside enclosing object/array!) | Heap-allocated; variable holds reference pointer |
+| **Assignment** | Copies the **entire value** | Copies the **reference** (both point to same object) |
+| **Nullability** | Non-nullable (unless `int?` / `Nullable<T>`) | Nullable reference annotations (`string?`) |
+| **Boxing** | Wrapping a `struct` into `object` / interface **allocates on heap!** | Already a reference |
+
+- **Records (`record class` / `record struct`):** concise immutable DTOs with **compiler-generated value-based `Equals`/`GetHashCode`**, pretty `ToString()`, and non-destructive **`with` expressions**:
+  ```csharp
+  public record UserDto(int Id, string Name);
+  var u2 = u1 with { Name = "Asha" }; // copies & replaces cleanly!
+  ```
+- **Strings:** immutable UTF-16 objects — concatenating inside a loop creates `O(n²)` garbage! Use **`StringBuilder`** or `string.Create`.
+
+## 3. `Span<T>` & `ReadOnlySpan<T>` (Zero-Allocation Slicing)
+
+```csharp
+ReadOnlySpan<char> line = "order:42:paid".AsSpan();
+ReadOnlySpan<char> id = line.Slice(6, 2); // ZERO heap allocation!
+```
+- **`Span<T>`** is a `ref struct` representing a contiguous slice of **stack, heap, or unmanaged native memory**.
+- Because it lives **strictly on the stack**, it cannot be boxed, stored in a class field, or held across `await` (use **`Memory<T>`** across async boundaries!).
+
+## 4. .NET Generational GC & `IDisposable`
+
+| Generation | Holds | Collection Frequency |
+| --- | --- | --- |
+| **Gen 0** | Brand-new short-lived objects (DTOs, iterators) | Very frequent & ultra-fast (`< 1 ms`) |
+| **Gen 1** | Buffer between short-lived & long-lived | Moderate |
+| **Gen 2** | Long-lived objects (caches, singletons) | Rare, expensive (Full GC) |
+| **LOH (Large Object Heap)** | Single objects **`≥ 85,000 bytes`** (huge arrays) | Collected with Gen 2; **not compacted by default!** (fragmentation risk) |
+
+<Callout type="warning" title="GC Frees Memory, NOT Unmanaged Resources">
+Always wrap files, DB connections, sockets, and streams implementing **`IDisposable` / `IAsyncDisposable`** in **`using var conn = ...;`** (or `await using`). Avoid writing finalizers (`~MyClass()`) unless directly holding raw OS handles — finalizers promote objects to Gen 1/2 and hurt throughput!
+</Callout>

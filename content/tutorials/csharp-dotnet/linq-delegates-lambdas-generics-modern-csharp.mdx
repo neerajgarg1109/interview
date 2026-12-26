@@ -1,0 +1,60 @@
+---
+title: "LINQ, IEnumerable vs IQueryable, Delegates & Modern C# 13"
+shortTitle: "LINQ, Delegates & C# 13"
+summary: "Master deferred vs immediate LINQ execution, IEnumerable vs IQueryable SQL traps, reified generics, Func/Action/events, pattern matching, and C# 12/13 syntax."
+version: "C# 13 / .NET 9"
+level: "Beginner → Senior"
+updated: "Dec 2026"
+order: 2
+tags: ["csharp", "linq", "iqueryable", "delegates", "generics", "pattern-matching"]
+---
+
+**LINQ (Language Integrated Query)** and **reified generics** are two of C#'s crown jewels — and the source of the #1 `.NET` backend interview bug: **accidentally pulling an entire SQL table into RAM**.
+
+## 1. `IEnumerable<T>` vs `IQueryable<T>` (Critical Production Trap!)
+
+| Feature | `IEnumerable<T>` | `IQueryable<T>` |
+| --- | --- | --- |
+| **Namespace** | `System.Collections.Generic` | `System.Linq` |
+| **Where Filter Runs** | **In-memory (.NET process)** | Translated via **Expression Trees** to **SQL** (runs on DB server!) |
+| **Lambda Type** | Compiled delegate `Func<T, bool>` | Data structure `Expression<Func<T, bool>>` |
+| **Trap** | Calling `.ToList()` or `AsEnumerable()` *before* `.Where()` fetches **ALL rows** from SQL into RAM! | Putting non-translatable C# helpers inside `.Where(...)` throws runtime translation error |
+
+```csharp
+// ❌ Pulls 1,000,000 rows from PostgreSQL, then filters in C# RAM!
+var bad = db.Orders.AsEnumerable().Where(o => o.Total > 5000).Take(20).ToList();
+
+// ✅ Translates cleanly to: SELECT * FROM Orders WHERE Total > 5000 LIMIT 20
+var good = await db.Orders.Where(o => o.Total > 5000).Take(20).ToListAsync();
+```
+
+## 2. Deferred vs Immediate LINQ Execution
+
+- **Deferred (lazy):** `.Where()`, `.Select()`, `.OrderBy()`, `.Skip()`, `.Take()` **only build a query pipeline** — they execute **zero work** until iterated!
+  - *Multiple enumeration trap:* iterating an `IEnumerable<T>` query twice re-runs the DB/computation **twice**! Materialize once with `.ToList()` if iterating repeatedly.
+- **Immediate:** `.ToList()`, `.ToArray()`, `.ToDictionary()`, `.Count()`, `.First()`, `.Single()`, `.Any()`.
+- **`First` vs `Single`:**
+  - `FirstOrDefault()`: returns first match or `default` (allows multiple rows!).
+  - `SingleOrDefault()`: **throws** if **> 1 row** matches (use when uniqueness is an invariant!).
+- **`Any()` beats `Count() > 0`** (`EXISTS (SELECT 1 ...)` stops at row 1!).
+
+## 3. Delegates, `Func`/`Action`, Events & Closures
+
+- **`Action<T>`:** returns `void` (`0–16` inputs).
+- **`Func<T, TResult>`:** returns `TResult` (last type param is always the return type!).
+- **`Predicate<T>`:** shorthand for `Func<T, bool>` (used by `List<T>.Find`).
+- **`event` keyword:** restricts external callers to `+=` / `-=` only — prevents outsiders from wiping all subscribers (`= null`) or invoking the event directly! *(Always unsubscribe `-=` on long-lived publishers to prevent classic C# memory leaks!)*
+
+## 4. Reified Generics (No Type Erasure!)
+
+Unlike Java (which erases `List<Integer>` to raw `List` at runtime), **.NET preserves generic type arguments at runtime**:
+- `List<int>` stores **unboxed contiguous `int`s** in memory — zero boxing overhead!
+- Value-type instantiations (`List<int>`, `List<double>`) get specialized JIT machine code; reference-type instantiations share code safely.
+
+## 5. Modern C# 12 / 13 Features Worth Knowing
+
+- **Primary Constructors** on classes/structs: `public class UserService(IUserRepo repo) { ... }`.
+- **Collection Expressions:** `int[] nums = [1, 2, ..other];`.
+- **Pattern Matching:** `switch` expressions with relational/property/list patterns (`>= 90 => "A"`, `{ Status: "Paid", Total: > 0 }`).
+- **C# 13 `params ReadOnlySpan<T>`:** zero-allocation variadic calls!
+- **C# 13 `System.Threading.Lock`:** dedicated faster lock type replacing `lock (new object())`.

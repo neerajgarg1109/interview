@@ -320,6 +320,16 @@ export const TRACKS: Track[] = [
     level: 'Beginner → Senior',
     accentColor: 'var(--chart-5)',
     summary: 'Ownership/Borrowing/Lifetimes, &str vs String, Option/Result & thiserror/anyhow, Traits/Orphan Rule/Monomorphization vs dyn Trait, Rc/Arc/Weak/RefCell/Mutex, Send/Sync, Async/Tokio, Pin & unsafe.'
+  },
+  {
+    id: 'csharp-dotnet',
+    name: 'C# 13 & .NET 9 Platform',
+    shortName: 'C# / .NET 9',
+    category: 'Languages',
+    version: 'C# 13 / .NET 9',
+    level: 'Beginner → Senior',
+    accentColor: 'var(--chart-3)',
+    summary: 'CLR/NativeAOT, struct vs class vs record, Span<T> & Generational GC (LOH), LINQ IEnumerable vs IQueryable, reified generics, Task vs ValueTask, ASP.NET Core DI/middleware/HttpClientFactory & EF Core 9.'
   }
 ];
 

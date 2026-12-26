@@ -846,5 +846,31 @@ export const ROADMAPS: Roadmap[] = [
         ]
       }
     ]
+  },
+  {
+    id: 'csharp-dotnet-mastery',
+    title: 'C# 13, .NET 9 & EF Core Mastery (2 Weeks)',
+    subtitle: 'Modern enterprise .NET prep: CLR/GC/LOH, Span<T>, LINQ IQueryable traps, Task vs ValueTask, ASP.NET Core DI/Middleware/HttpClientFactory, EF Core N+1/Split Queries & xUnit.',
+    weeks: [
+      {
+        week: 'Week 1',
+        focus: 'CLR, LINQ & Async Concurrency',
+        tasks: [
+          { id: 'cs-1', label: 'CLR, Value vs Ref Types, Records, Span<T> & .NET GC', href: '/tutorials/csharp-dotnet/clr-types-value-ref-records-span-gc', kind: 'Lesson' },
+          { id: 'cs-2', label: 'LINQ, IEnumerable vs IQueryable, Delegates & C# 13', href: '/tutorials/csharp-dotnet/linq-delegates-lambdas-generics-modern-csharp', kind: 'Lesson' },
+          { id: 'cs-3', label: 'Async/Await, Task vs ValueTask, Channels & Lock', href: '/tutorials/csharp-dotnet/async-await-task-valuetask-concurrency', kind: 'Lesson' },
+          { id: 'cs-4', label: 'Drill 28 C# & .NET Interview Flashcards', href: '/interview/csharp-dotnet', kind: 'Interview' }
+        ]
+      },
+      {
+        week: 'Week 2',
+        focus: 'ASP.NET Core, EF Core 9 & Testing',
+        tasks: [
+          { id: 'cs-5', label: 'ASP.NET Core DI Lifetimes, Middleware & HttpClientFactory', href: '/tutorials/csharp-dotnet/aspnet-core-di-lifetimes-middleware-minimal-apis', kind: 'Lesson' },
+          { id: 'cs-6', label: 'EF Core Tracking, N+1, Split Queries, Bulk Ops & xUnit', href: '/tutorials/csharp-dotnet/ef-core-change-tracking-n1-migrations-testing', kind: 'Lesson' },
+          { id: 'cs-7', label: 'Pass the 20-Question C# & .NET MCQ Sprint', href: '/quiz/csharp-dotnet', kind: 'Quiz' }
+        ]
+      }
+    ]
   }
 ];

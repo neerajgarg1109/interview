@@ -1,0 +1,54 @@
+---
+title: "Entity Framework Core: Tracking, N+1, Bulk Ops & Testing"
+shortTitle: "EF Core & Testing"
+summary: "Optimize EF Core 9: AsNoTracking(), fixing N+1 & Cartesian explosions (AsSplitQuery), ExecuteUpdateAsync bulk ops, optimistic concurrency, migrations & testing."
+version: "EF Core 9 / .NET 9"
+level: "Mid → Senior"
+updated: "Dec 2026"
+order: 5
+tags: ["dotnet", "ef-core", "orm", "n-plus-1", "performance", "xunit"]
+---
+
+Entity Framework Core eliminates 80% of repetitive CRUD SQL — and causes 80% of `.NET` database outages when developers ignore **Change Tracking**, **N+1 queries**, and **Cartesian explosions**.
+
+## 1. Change Tracking & `AsNoTracking()`
+
+By default, every entity loaded by `DbContext` is stored in the **Change Tracker** so `SaveChangesAsync()` can diff modified properties and emit `UPDATE` SQL.
+
+- **Read-only GET endpoints / reports:** ALWAYS chain **`.AsNoTracking()`** — cuts CPU & memory allocations dramatically (often `2–3×` faster!).
+- **Global read-only opt-in** (if a read context never mutates): `ChangeTracker.QueryTrackingBehavior = QueryTrackingBehavior.NoTracking;`.
+- **Single-entity vs bulk identity:** `AsNoTrackingWithIdentityResolution()` deduplicates repeated parent object references inside complex read graphs without enabling update tracking.
+
+## 2. Fixing N+1 Queries & Cartesian Explosions
+
+| Problem | What Happens | Fix |
+| --- | --- | --- |
+| **N+1 Query** | 1 query loads 100 Orders + 100 lazy queries load each Order's Customer | **Eager load** `.Include(o => o.Customer)` OR **project directly** with `.Select(o => new OrderDto(...))` *(best!)* |
+| **Cartesian Explosion** | `.Include(u => u.Orders).Include(u => u.Roles)` multiplies `50 × 20 = 1,000` duplicated SQL rows per user! | Chain **`.AsSplitQuery()`** (issues clean separate `SELECT`s!) |
+| **Over-fetching** | `Include()` returns 30 columns including giant `byte[]` blobs | Project only needed columns with **`.Select(...)`** |
+
+<Callout type="tip" title="Projection (.Select) Beats Include()">
+Using `.Select(o => new OrderSummary(o.Id, o.Customer.Name, o.Total))` fetches **zero unused columns**, skips the Change Tracker automatically, avoids Cartesian bloat, and executes one lean SQL query!
+</Callout>
+
+## 3. Bulk Ops Without Loading Entities (`ExecuteUpdateAsync`)
+
+```csharp
+// ✅ Single SQL statement: UPDATE "Sessions" SET "Expired" = true WHERE ...
+await db.Sessions
+    .Where(s => s.ExpiresAt < now)
+    .ExecuteUpdateAsync(setters => setters.SetProperty(s => s.Expired, true));
+```
+- `ExecuteUpdateAsync` and `ExecuteDeleteAsync` execute directly in SQL — bypassing Change Tracker completely (note: they do **not** update already-tracked in-memory entities!).
+- **Compiled Queries (`EF.CompileAsyncQuery`):** pre-compile LINQ expression-tree translation on ultra-hot paths.
+- **Raw SQL:** `FromSqlInterpolated($"SELECT * FROM Users WHERE Email = {email}")` — **always parameterized** (safe from SQLi!), unlike `FromSqlRaw` with string concatenation!
+
+## 4. Optimistic Concurrency & Safe Migrations
+
+- Add a **`[Timestamp]` / `byte[] RowVersion`** (SQL Server) or PostgreSQL **`xmin`** concurrency token — EF appends `WHERE Id = @id AND RowVersion = @orig` and throws **`DbUpdateConcurrencyException`** if someone else updated the row first!
+- **Migrations in production:** never call `db.Database.Migrate()` blindly on startup across 10 scaled-out pods (race condition!). Generate **idempotent SQL scripts** (`dotnet ef migrations script --idempotent`) and run them once inside CI/CD before rolling app containers.
+
+## 5. Testing .NET APIs (xUnit + `WebApplicationFactory`)
+
+- **Unit tests:** **xUnit** (`[Fact]`, `[Theory]` + `[InlineData]`) + **NSubstitute / Moq** + **FluentAssertions / Shouldly**.
+- **Integration tests:** **`WebApplicationFactory<Program>`** spins up the real ASP.NET Core middleware, DI, routing & auth pipeline in-memory — pair with **Testcontainers** (real PostgreSQL/SQL Server in Docker!) instead of EF Core's **InMemory provider** (which skips constraints, transactions, and real SQL translation bugs!).
