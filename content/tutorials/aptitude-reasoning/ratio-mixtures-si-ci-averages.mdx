@@ -1,0 +1,99 @@
+---
+title: "Ratio, Mixtures, Alligation, Averages & SI/CI"
+shortTitle: "Ratios, Mixtures & SI/CI"
+summary: "Crack Ratio & Proportion, Partnerships, Weighted Averages, Alligation & repeated replacement, Simple vs Compound Interest shortcuts, and installment math."
+version: "2026 Ed."
+level: "Fresher → Mid"
+updated: "Dec 2026"
+order: 3
+tags: ["aptitude", "ratio", "mixtures", "alligation", "averages", "si-ci"]
+---
+
+These five topics share a single mental model: **weighted balance**. Once you master **Alligation** and **CI-vs-SI differences**, placement questions that look algebraic solve in under 25 seconds.
+
+## 1. Ratio, Proportion & Partnerships
+
+- **Combining ratios (`A:B = 2:3`, `B:C = 4:5`):** scale the common term `B` to `LCM(3, 4) = 12` → `A:B:C = 8:12:15`.
+- **Componendo–Dividendo:** if `a/b = c/d`, then `(a + b)/(a − b) = (c + d)/(c − d)`.
+- **Mean proportional** of `a, b` = `sqrt(a × b)`.
+- **Third proportional** to `a, b` = `b² / a`.
+- **Fourth proportional** to `a, b, c` = `(b × c) / a`.
+- **Partnership profit split:** always divide by **`Capital × Time`** (months invested). Active working partner gets agreed salary first; remaining profit splits by `C × T`.
+
+## 2. Averages & Replacement Shortcut
+
+- **Sum identity:** `Sum = Average × Count`.
+- **Adding/replacing one person:**
+  ```text
+  New member = Old average + (Change in average × New count)
+  Replaced   = Leaving person + (Change in average × Same count)
+  ```
+  *Example:* Average weight of 10 students jumps by `+0.5 kg` when a `50 kg` student is replaced → new student = `50 + (0.5 × 10) = 55 kg`.
+- **Arithmetic Progression (AP) shortcut:** For consecutive integers, consecutive evens/odds, or any AP, `Average = (First + Last) / 2` = **exact middle term**.
+
+## 3. Alligation Cross Rule (Mixtures)
+
+Use Alligation whenever two groups with rates `C` (cheaper) and `D` (dearer) combine into mean rate `M`:
+
+```text
+   Cheaper (C)          Dearer (D)
+          \              /
+              Mean (M)
+          /              \
+      (D − M)     :     (M − C)
+
+Ratio of quantities = (Quantity_C / Quantity_D) = (D − M) / (M − C)
+```
+
+<Callout type="warning" title="Alligation Must Use the Same Unit & Metric">
+Never mix **Cost Price** of ingredients with **Selling Price** of the mixture! Convert mixture SP → CP first (`CP = SP × 100 / (100 + Profit%)`), and ensure all three values track the **exact same thing** (e.g., all `% milk`, all `% water`, or all `₹/kg CP`).
+</Callout>
+
+### Repeated Replacement Formula
+A vessel holds `V` liters of pure milk. You draw `x` liters and refill with water, repeating **`n`** times:
+
+```text
+Milk remaining = V × (1 − x / V)^n
+```
+*Example:* `40 L` milk, remove `4 L` & refill with water, done twice → `40 × (1 − 4/40)² = 40 × 0.81 = 32.4 L` milk left (`7.6 L` water).
+
+## 4. Simple Interest (SI) vs Compound Interest (CI)
+
+Let `P` = principal, `R` = annual rate %, `T` = years:
+
+```text
+SI = (P × R × T) / 100
+CI Amount = P × (1 + R/100)^T
+```
+
+### Must-Know CI–SI Difference Shortcuts
+```text
+For 2 years:   CI − SI = P × (R / 100)²
+For 3 years:   CI − SI = P × (R / 100)² × (3 + R / 100)
+```
+*Example:* `P = ₹10,000`, `R = 10%`, `T = 2 yrs` → `CI − SI = 10000 × (0.1)² = ₹100`.
+
+### Compounding Frequency Adjustments
+| Compounded | Rate Used | Time (`n`) Used |
+| --- | --- | --- |
+| Annually | `R` | `T` |
+| Half-yearly | `R / 2` | `2T` |
+| Quarterly | `R / 4` | `4T` |
+
+### Effective Rate for 2 Years (Successive %)
+`R_eff = 2R + R²/100` → at `10%` CI for 2 yrs, effective interest is **`21%`** (not `20%`!).
+
+### Doubling Shortcuts
+- **At SI:** If money doubles in `t` years (`+100%`), it becomes `k` times in `(k − 1) × t` years.
+- **At CI:** Money grows **multiplicatively**! If it doubles in `5` years, it becomes `4×` in `10` years, `8×` in `15` years (`2^3 = 8`).
+
+## 5. Ages Problems (Zero-Equation Tip)
+
+The **age difference between two people NEVER changes**. Scale both ratios so their difference matches:
+
+```text
+Present A:B = 2:3 (diff = 1)
+6 yrs later = 4:5 (diff = 1)
+Jump = +2 parts = 6 years -> 1 part = 3 years!
+Present ages: A = 6, B = 9.
+```

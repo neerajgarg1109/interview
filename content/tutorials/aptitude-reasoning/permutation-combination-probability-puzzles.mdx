@@ -1,0 +1,70 @@
+---
+title: "Permutations, Combinations, Probability & Puzzles"
+shortTitle: "P&C, Probability & Puzzles"
+summary: "Master nPr vs nCr, string & gap methods, circular seating, stars-and-bars, conditional/Bayes probability, and the top 8 interview puzzles."
+version: "2026 Ed."
+level: "Fresher → Senior"
+updated: "Dec 2026"
+order: 4
+tags: ["aptitude", "permutation", "combination", "probability", "puzzles", "bayes"]
+---
+
+Product-company Online Assessments (Google, Amazon, Microsoft, Goldman Sachs, DE Shaw) heavily test **combinatorics, probability, and classic logic puzzles** alongside DSA.
+
+## 1. Fundamental Counting Principle & `nPr` vs `nCr`
+
+- **AND → Multiply**, **OR → Add**.
+- **Permutation (`nPr`) — ORDER MATTERS** (arrangements, passwords, podium ranks):
+  `nPr = n! / (n − r)!`
+- **Combination (`nCr`) — ORDER DOES NOT MATTER** (teams, committees, handshakes):
+  `nCr = n! / (r! × (n − r)!)`  *(Handshakes among `n` people = `nC2 = n(n−1)/2`)*
+
+### 5 Classic P&C Patterns
+
+| Pattern | Formula / Trick | Example |
+| --- | --- | --- |
+| **Repeated letters** | `n! / (p! q! ...)` | `"MISSISSIPPI"` → `11! / (4! 4! 2!)` |
+| **Items always together (String/Tie)** | Bundle into 1 block, then arrange inside | Vowels together in `"CODING"` → `(5! × 2!)` |
+| **Items never together (Gap method)** | Place others first; insert into `m + 1` gaps | No 2 vowels together in `"EQUATION"` |
+| **Circular permutation** | `(n − 1)!` (necklace/beads: `(n − 1)! / 2`) | 6 people around round table → `5! = 120` |
+| **Stars & Bars (identical objects)** | Non-neg `x1+..+xr = n`: `(n+r−1)C(r−1)` | Distribute 10 identical coins to 3 kids |
+
+*(Positive integers `xi ≥ 1`: give 1 to each first → `(n − 1)C(r − 1)`.)*
+
+**Derangements `D(n)`** (no letter goes into its own envelope):
+`D(1) = 0, D(2) = 1, D(3) = 2, D(4) = 9, D(5) = 44`.
+
+## 2. Probability Essentials
+
+```text
+P(A) = Favorable / Total
+P(A ∪ B) = P(A) + P(B) − P(A ∩ B)
+P(at least one) = 1 − P(none)     <-- Use this 90% of the time!
+```
+
+- **Independent events:** `P(A ∩ B) = P(A) × P(B)` (coin flips, draws *with* replacement).
+- **Mutually exclusive events:** `P(A ∩ B) = 0` (cannot happen together).
+- **Cards deck (52):** 4 suits × 13 ranks; 26 red / 26 black; **12 face cards** (J, Q, K — Ace is NOT a face card!).
+- **2 dice sum symmetry (total 36):** Sum `7` has max count (`6` ways); `2` and `12` have `1` way each; `6` and `8` have `5` ways.
+- **Conditional Probability & Bayes' Theorem:**
+  ```text
+  P(A | B) = P(B | A) × P(A) / P(B)
+  ```
+  *False-positive intuition:* If a disease affects `1%` of people and a test is `99%` accurate, testing positive does **NOT** mean `99%` sick! Out of `1,000`: `~10` truly sick test `+`, and `~10` healthy give false `+` → real probability ≈ **`50%`**!
+
+<Callout type="warning" title="Expected Value & Linearity">
+**Expected Value** `E[X] = Σ x · P(x)`. Even for *dependent* events, `E[X + Y] = E[X] + E[Y]` (Linearity of Expectation). Fair coin expected flips until first Head = **`2`**; until **HH** = **`6`**; until **HT** = **`4`**.
+</Callout>
+
+## 3. Top 8 Interview Puzzles (Cheat Sheet)
+
+| Puzzle | Optimal Answer & Core Idea |
+| --- | --- |
+| **25 Horses, 5-track (Top 3 fastest)** | **7 races** — 5 heats, 1 race of winners (5), then 5 candidates left (`A2, A3, B1, B2, C1`) race once! |
+| **3 Bulbs & 3 Switches outside room** | **1 entry** — turn S1 on for 5 min then off, turn S2 on, enter: **lit=S2, warm-off=S1, cold-off=S3**. |
+| **100 Doors toggled by pass `1..100`** | **10 doors open** — only **perfect squares** (`1, 4, 9, ..., 100`) have an odd number of divisors! |
+| **9 Balls, 1 heavier (balance scale)** | **2 weighings** (`3 vs 3`, then `1 vs 1`). General rule for `N` balls: `ceil(log3(N))`. |
+| **1000 Wine Bottles, 1 poisoned (1 test round)** | **10 rats** — binary encode bottle IDs `0..999` (`2^10 = 1024 ≥ 1000`). |
+| **Bridge & Torch (`1, 2, 5, 10` min, max 2)** | **17 min** — send `(1,2)→` (2), `1←` (1), `(5,10)→` (10), `2←` (2), `(1,2)→` (2)! |
+| **Two Ropes (each burns unevenly in 60 min)** | **Measure 45 min** — light R1 at **both ends** + R2 at **one end**. When R1 finishes (30 min), light R2's other end (+15 min = 45 min). |
+| **2 Eggs & 100 Floors (worst-case min drops)** | **14 drops** — triangular jumps: `x(x+1)/2 ≥ 100 → x = 14` (drop at 14, 27, 39, 50, ...). |

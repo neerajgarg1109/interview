@@ -1,0 +1,105 @@
+---
+title: "Time & Work, Pipes, Speed-Distance & Trains"
+shortTitle: "Work, Pipes & Speed"
+summary: "Solve Time & Work and Pipes using the LCM efficiency method, and crack relative speed, trains, boats & streams, circular tracks, and average-speed traps."
+version: "2026 Ed."
+level: "Fresher → Mid"
+updated: "Dec 2026"
+order: 2
+tags: ["aptitude", "time-work", "pipes", "speed-distance", "trains", "boats"]
+---
+
+Avoid fractional rates like `1/12 + 1/18`. Every **Time & Work** and **Pipes & Cisterns** problem collapses into whole-number arithmetic using the **LCM Total-Work Method**, and every **TSD** problem reduces to `D = S × T` plus relative speed.
+
+## 1. Time & Work — The LCM Efficiency Method
+
+```text
+Example: A finishes a job in 12 days, B in 18 days. Working together?
+  1. Total Work = LCM(12, 18) = 36 units
+  2. Efficiency of A = 36 / 12 = 3 units/day
+  3. Efficiency of B = 36 / 18 = 2 units/day
+  4. Combined = 3 + 2 = 5 units/day
+  5. Time together = 36 / 5 = 7.2 days
+```
+
+- **Chain Rule (MDH Formula):**
+  ```text
+  (M1 × D1 × H1) / W1  =  (M2 × D2 × H2) / W2
+  ```
+  Where `M` = workers, `D` = days, `H` = hours/day, `W` = work output.
+- **Wages split:** Paid strictly in proportion to **work done** (not days attended). If everyone works the same duration, split by **efficiency**.
+- **Leaving early vs leaving after:**
+  - *A leaves 2 days before completion:* pretend A stays and **add** A's 2 days of work to Total Work, then divide by `(A + B)`.
+  - *A works for 2 days then leaves:* **subtract** A's 2 days of work from Total Work, then divide by `B`.
+
+## 2. Pipes & Cisterns (Negative Efficiency)
+
+Treat a leak or outlet pipe as **negative work** (`units/hour`):
+
+```text
+Inlet A fills in 10h (+6 u/h), Inlet B in 12h (+5 u/h), Outlet C empties in 20h (-3 u/h).
+  Total Tank = LCM(10, 12, 20) = 60 units
+  Net rate   = +6 + 5 − 3 = +8 units/hour
+  Fill time  = 60 / 8 = 7.5 hours
+```
+
+<Callout type="warning" title="Alternate-Hour Fill Trap">
+When an inlet (`+4`) and outlet (`−3`) work on **alternate hours** to fill a `12`-unit tank, do NOT compute `12 / 1 = 12` cycles (`24 h`)! Once the tank hits full on the inlet's turn, it never drains again.
+```text
+Target before final inlet turn = 12 − 4 = 8 units
+8 cycles (16 h) fill 8 units.
+17th hour: inlet adds +4 -> 12 units (FULL!). Answer = 17 hours!
+```
+</Callout>
+
+## 3. Unit Conversion & Average Speed
+
+- **Conversion:**
+  - `km/hr → m/s`: multiply by **`5/18`** (`36 km/h = 10 m/s`, `72 km/h = 20 m/s`, `90 km/h = 25 m/s`).
+  - `m/s → km/hr`: multiply by **`18/5`**.
+- **Average Speed = Total Distance / Total Time** *(NOT `(S1 + S2) / 2`!)*:
+  - **Equal distances** at `S1` and `S2` (harmonic mean):
+    ```text
+    Avg Speed = (2 × S1 × S2) / (S1 + S2)
+    ```
+  - **Equal times** at `S1` and `S2` (arithmetic mean): `(S1 + S2) / 2`.
+- **Constant distance ratio rule:** Speed is inversely proportional to time (`S1/S2 = T2/T1`). If speed drops to `3/4` of normal, time becomes `4/3` — an extra `1/3` of normal time.
+
+## 4. Relative Speed, Trains & Circular Tracks
+
+| Scenario | Relative Speed / Distance Rule |
+| --- | --- |
+| Moving in **opposite directions** | `S_rel = S1 + S2` |
+| Moving in **same direction** | `S_rel = |S1 − S2|` |
+| Train crosses **pole / standing man** | Distance = `L_train` |
+| Train crosses **platform / bridge / tunnel** | Distance = `L_train + L_platform` |
+| Train crosses **another train** | Distance = `L1 + L2` *(both same & opposite!)* |
+| **Man sitting inside moving train** | Distance = length of the **other** train only! |
+
+### Circular Track (Circumference `C`, Speeds `S1`, `S2`)
+- **First meeting anywhere (opposite):** `C / (S1 + S2)`
+- **First meeting anywhere (same):** `C / |S1 − S2|`
+- **First meeting at STARTING point:** `LCM(C/S1, C/S2)`
+
+## 5. Boats & Streams
+
+Let `B` = boat speed in still water, `W` = stream speed:
+
+```text
+Downstream speed (D) = B + W
+Upstream speed   (U) = B − W
+
+Solve directly:
+  B = (D + U) / 2      W = (D − U) / 2
+```
+
+- **Round-trip equal distance shortcut:** If a boat takes total time `T` to go distance `d` downstream and return upstream:
+  ```text
+  d = T × (B² − W²) / (2 × B)
+  ```
+
+<Callout type="tip" title="Race Terminology">
+- **"A beats B by 20 m"** in a 100 m race → when A finishes `100 m`, B has run `80 m` (`Speed ratio A:B = 5:4`).
+- **"A gives B a start of 20 m"** → A runs `100 m` while B only needs to run `80 m`.
+- **"A beats B by 5 seconds"** → B takes 5 s more than A to finish the full race distance.
+</Callout>

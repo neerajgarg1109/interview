@@ -1,0 +1,85 @@
+---
+title: "Logical Reasoning, Seating, Clocks, Calendars & DI"
+shortTitle: "Reasoning, Clocks & DI"
+summary: "Master Syllogisms, Blood Relations, Seating Arrangements, Number Series, Clocks & Calendars odd-days, Directions, and Data Interpretation estimation."
+version: "2026 Ed."
+level: "Fresher → Mid"
+updated: "Dec 2026"
+order: 5
+tags: ["aptitude", "logical-reasoning", "syllogisms", "seating", "clocks", "calendars", "di"]
+---
+
+Logical Reasoning and Data Interpretation (DI) reward **structured notation** and **elimination**, not raw calculation. Drawing a 5-second diagram prevents 90% of careless errors.
+
+## 1. Syllogisms (Venn Rules + Traps)
+
+Draw the **minimum-overlap (basic) diagram** first for definite conclusions; test an **alternate valid diagram** for *"possibility"* conclusions.
+
+- **All A are B:** A circle sits inside B *(converse "All B are A" is FALSE; "Some B are A" is TRUE)*.
+- **No A is B:** Disjoint circles *(both "No B is A" and "Some A are not B" are TRUE)*.
+- **"Only a few A are B":** Means **BOTH** *Some A are B* **AND** *Some A are NOT B*!
+- **Complementary "Either–Or" pair** — ALL 3 must hold:
+  1. Both individual conclusions are **individually false (uncertain)**.
+  2. Same subject & predicate terms.
+  3. Opposite pair: `Some + No` or `Some + Some not` *(note: `All + No` is NOT either–or!)*.
+
+## 2. Clocks & Calendars
+
+### Clock Angle Formula (`H` hour, `M` minutes)
+```text
+Angle θ = |30H − (11/2)M|
+(If θ > 180°, reflex/smaller angle = 360° − θ)
+```
+*Example:* At `3:30` → `|30(3) − 5.5(30)| = |90 − 165| = 75°` *(NOT 90° — the hour hand moved `15°`!)*.
+
+- In **12 hours**: hands **coincide (0°)** `11` times, **opposite (180°)** `11` times, **right angle (90°)** `22` times.
+- In **24 hours**: coincide `22`, opposite `22`, right angle **`44`** times.
+- Minute hand gains **`5.5°/min`** over the hour hand.
+
+### Calendars (Odd Days = `days mod 7`)
+- Ordinary year (`365` days) = **`1` odd day**; Leap year (`366` days) = **`2` odd days**.
+- Leap year rule: divisible by `4`, **except** century years unless divisible by **`400`** (`1900` = NOT leap, `2000` = leap!).
+- Century odd days shortcut: **`100 yrs = 5`, `200 yrs = 3`, `300 yrs = 1`, `400 yrs = 0`**.
+- Day code (`odd days mod 7`): `0=Sun, 1=Mon, 2=Tue, 3=Wed, 4=Thu, 5=Fri, 6=Sat`.
+- **Calendar repeat rule:** Leap year repeats in **+28 yrs**; `Leap+1` → **+6 yrs**; `Leap+2` or `Leap+3` → **+11 yrs** *(except across non-leap centuries like 1900)*.
+
+## 3. Blood Relations, Directions & Seating
+
+- **Blood Relations notation (fixed symbols):**
+  - Male = `+` (or box), Female = `−` (or circle).
+  - Married couple = `=` (double horizontal line).
+  - Siblings = `—` (single horizontal line); Parent → Child = vertical arrow `↓`.
+  - **Backward parsing trick:** For *"pointing to a photo, A says..."*, always translate from **`"my"`** outward!
+- **Directions:** Always track `(x, y)` coordinates (`N: +y, S: −y, E: +x, W: −x`) and apply Pythagoras `sqrt(dx² + dy²)`.
+  - **Shadow trap:** At **sunrise (East)** shadows fall **West**; at **sunset (West)** shadows fall **East**; at noon virtually no side shadow.
+- **Seating Arrangements:**
+  - Anchor **definite statements** first; keep conditional ones as side-notes.
+  - Facing **center** of circle: *Right = anti-clockwise*, *Left = clockwise*.
+  - Facing **outward**: opposite!
+  - In a row facing **North**, your own left/right matches the page.
+
+## 4. Coding–Decoding & Number Series
+
+- **EJOTY anchor:** `E=5, J=10, O=15, T=20, Y=25`. Opposite letter pairs sum to **`27`** (`A↔Z=27, B↔Y=27, C↔X=27`).
+- **6-step Number Series checklist:**
+  1. Check **1st & 2nd differences** (linear or quadratic).
+  2. Check **multiplication ratios** (`×2 + 1`, `×1.5`, `×n + n`).
+  3. Check **squares/cubes ± 1** (`n²±1`, `n³±n`: `0, 6, 24, 60, 120`).
+  4. Check **alternating** interleaved series (odd vs even indices).
+  5. Check **Fibonacci-like** sums.
+  6. Check **prime** numbers (`2, 3, 5, 7, 11, 13, 17, 19, ...`).
+
+## 5. Data Interpretation (DI) Speed Tricks
+
+- **Never divide to 4 decimals!** Round to 2–3 significant digits and compare option gaps:
+  - Compare `a/b` vs `c/d` by **cross-multiplying** `a×d` vs `c×b`.
+- **10% / 1% / 5% mental anchors:**
+  - `10%` = shift decimal left 1; `1%` = shift left 2; `5%` = half of `10%`.
+  - *Example:* `18%` of `450` = `20% − 2%` = `90 − 9 = 81`.
+- **Pie Chart conversions:** **`3.6° = 1%`** (so `10% = 36°`, `25% = 90°`, `18° = 5%`).
+
+<Callout type="tip" title="Data Sufficiency Rule">
+In **Data Sufficiency (DS)** questions, NEVER waste time finding the exact numeric value — stop the moment you confirm whether the value is **uniquely determinable**. Watch out for:
+- Quadratic equations giving **two valid roots** → *Not Sufficient!*
+- Statement 1 & 2 checked **independently** (never carry info from Statement 1 when testing Statement 2 alone!).
+</Callout>

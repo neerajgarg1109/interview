@@ -69,6 +69,17 @@ export const TRACKS: Track[] = [
     summary: 'Big-O & Master Theorem, arrays/sliding window, linked lists/LRU, sorting/backtracking, trees/heaps/tries, graphs/DSU, Dijkstra, and DP.'
   },
   {
+    id: 'aptitude-reasoning',
+    name: 'Aptitude & Logical Reasoning',
+    shortName: 'Aptitude',
+    category: 'B.Tech & MCA Core',
+    version: 'NQT / 2026 Ed.',
+    level: 'Fresher → Senior',
+    accentColor: 'var(--chart-6)',
+    semesterHint: 'Campus Placements / OA',
+    summary: 'Numbers/cyclicity, %/profit-loss, Time & Work LCM, pipes/trains/boats, ratios/alligation, SI/CI, P&C/probability/Bayes, top puzzles, syllogisms, clocks, calendars & DI.'
+  },
+  {
     id: 'spring-boot',
     name: 'Spring Boot',
     shortName: 'Spring Boot',

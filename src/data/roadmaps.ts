@@ -690,5 +690,31 @@ export const ROADMAPS: Roadmap[] = [
         ]
       }
     ]
+  },
+  {
+    id: 'aptitude-reasoning-mastery',
+    title: 'Aptitude, Puzzles & Logical Reasoning (2 Weeks)',
+    subtitle: 'Campus placement & OA prep (TCS NQT, Infosys, Accenture, Product OAs): Numbers/%, Time & Work, Speed/Trains, Alligation, SI/CI, P&C/Probability, Puzzles, Clocks, Calendars & DI.',
+    weeks: [
+      {
+        week: 'Week 1',
+        focus: 'Quantitative Aptitude Core & Shortcuts',
+        tasks: [
+          { id: 'apt-1', label: 'Number System, Cyclicity, Percentages & Profit-Loss', href: '/tutorials/aptitude-reasoning/number-system-percentages-profit-loss', kind: 'Lesson' },
+          { id: 'apt-2', label: 'Time & Work (LCM), Pipes, Trains, Boats & Avg Speed', href: '/tutorials/aptitude-reasoning/time-work-pipes-speed-distance-trains', kind: 'Lesson' },
+          { id: 'apt-3', label: 'Ratios, Mixtures, Alligation, Averages & SI/CI Tricks', href: '/tutorials/aptitude-reasoning/ratio-mixtures-si-ci-averages', kind: 'Lesson' },
+          { id: 'apt-4', label: 'Drill 28 Aptitude & Puzzle Interview Flashcards', href: '/interview/aptitude-reasoning', kind: 'Interview' }
+        ]
+      },
+      {
+        week: 'Week 2',
+        focus: 'Combinatorics, Puzzles, Reasoning & DI',
+        tasks: [
+          { id: 'apt-5', label: 'Permutations, Combinations, Probability & Top 8 Puzzles', href: '/tutorials/aptitude-reasoning/permutation-combination-probability-puzzles', kind: 'Lesson' },
+          { id: 'apt-6', label: 'Syllogisms, Seating, Clocks, Calendars & DI Speed Tricks', href: '/tutorials/aptitude-reasoning/logical-reasoning-seating-di-syllogisms', kind: 'Lesson' },
+          { id: 'apt-7', label: 'Pass the 20-Question Timed Aptitude MCQ Sprint', href: '/quiz/aptitude-reasoning', kind: 'Quiz' }
+        ]
+      }
+    ]
   }
 ];
