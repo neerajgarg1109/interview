@@ -1,0 +1,83 @@
+---
+title: "Web Accessibility (WCAG 2.2), ARIA, Keyboard & Focus Management"
+shortTitle: "WCAG 2.2 & ARIA"
+summary: "Build inclusive UIs that pass senior frontend reviews: POUR principles, contrast ratios, ARIA rules, live regions, focus traps, roving tabindex, and reduced motion."
+version: "WCAG 2.2 AA"
+level: "Fresher → Senior"
+updated: "Dec 2026"
+order: 2
+tags: ["accessibility", "a11y", "wcag", "aria", "keyboard", "html5"]
+---
+
+Web accessibility (**a11y**) is no longer optional — it is legally mandated in many markets, boosts SEO & keyboard UX, and is a **favorite senior frontend interview topic**.
+
+## 1. WCAG 2.2 Core Principles: **POUR**
+
+1. **Perceivable:** users must be able to *see or hear* content (`alt` text, captions, color contrast, not conveying status by color *alone*).
+2. **Operable:** fully usable via **keyboard alone** (no mouse traps, visible focus ring, skip-to-content link, sufficient target size ≥ `24×24 px` in WCAG 2.2).
+3. **Understandable:** clear labels, predictable navigation, helpful inline form error messages.
+4. **Robust:** valid semantic HTML that assistive tech (VoiceOver, NVDA, JAWS) parses reliably.
+
+### Must-Know Contrast Ratios (WCAG AA)
+- **Normal text (`< 18pt` / `< 24px`):** minimum **`4.5 : 1`**.
+- **Large text (`≥ 24px` or `≥ 18.66px bold`) & UI borders/icons:** minimum **`3 : 1`**.
+
+## 2. The First Rule of ARIA
+
+> **"No ARIA is better than bad ARIA."**
+
+Never recreate `<button>` with `<div role="button">` when native `<button>` gives you for free:
+- Keyboard `Enter` + `Space` activation
+- Proper tab focus order
+- Built-in `disabled` behavior & screen-reader role announcement!
+
+### Key ARIA Attributes Compared
+
+| Attribute | Purpose | Example |
+| --- | --- | --- |
+| **`aria-label`** | Supplies an accessible name when **no visible text** exists | Icon-only close button: `<button aria-label="Close modal">×</button>` |
+| **`aria-labelledby`** | Points to **another visible element's ID** (overrides `aria-label`) | `<dialog aria-labelledby="modal-title">` |
+| **`aria-describedby`** | Extra **hint or error text** read after the label | `<input aria-describedby="pw-hint" />` |
+| **`aria-hidden="true"`** | Hides **decorative** icons/svgs from screen readers | **NEVER** put on a focusable button/link! |
+| **`aria-expanded`** | Signals open/closed state of accordions, menus, dropdowns | `<button aria-expanded="false" aria-controls="faq-1">` |
+| **`aria-live`** | Announces **dynamic DOM updates** without stealing focus | `polite` (toast/save status) vs `assertive` (urgent error alert) |
+
+<Callout type="warning" title="alt Attribute Nuances">
+- **Informative image:** describe meaning (*"Bar chart showing Q4 revenue grew 32%"*), NOT *"chart.png"*.
+- **Decorative image:** use **empty** `alt=""` (tells screen readers to skip it cleanly). Omitting `alt` completely forces screen readers to read the raw filename!
+</Callout>
+
+## 3. Keyboard Navigation, Focus & `tabindex`
+
+| `tabindex` Value | Behavior | Verdict |
+| --- | --- | --- |
+| **`tabindex="0"`** | Adds custom element into **natural DOM tab order** | Good for custom widgets (with full keyboard handler) |
+| **`tabindex="-1"`** | **Not** tabbable, but focusable via JS (`el.focus()`) | Great for modal headings, skip-link targets, roving tabindex |
+| **`tabindex="> 0"`** | Forces artificial tab order (`1, 2, 3`) | **Anti-pattern!** Breaks natural reading order |
+
+### Essential Keyboard Patterns
+- **Visible focus rings:** never write `outline: none;` without replacing it! Prefer **`:focus-visible`** so keyboard users get crisp outlines while mouse clicks stay clean.
+- **Skip link:** first focusable link on the page (`Skip to main content` → `#main`) styled visually hidden until focused.
+- **Modal Focus Trap:** when opening a custom modal, move focus inside, trap `Tab`/`Shift+Tab`, close on `Escape`, and **restore focus** back to the triggering button! *(Native `<dialog>.showModal()` handles this automatically.)*
+- **Roving `tabindex`:** in toolbars/tabs/menus, only 1 item has `tabindex="0"`; arrow keys move focus across siblings (`tabindex="-1"`).
+
+## 4. Visually Hidden (`.sr-only`) & Motion Preferences
+
+```css
+.sr-only {
+  position: absolute;
+  width: 1px; height: 1px;
+  padding: 0; margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+```
+*(Never use `display: none` or `visibility: hidden` for screen-reader-only labels — those hide text from assistive tech too!)*

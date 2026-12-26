@@ -1,10 +1,11 @@
 export const SITE_NAME = 'Tech Interview Ready';
 export const SITE_TAGLINE = 'Modern CS, B.Tech/MCA, Spring Boot & Interview Prep';
 export const SITE_DESCRIPTION =
-  'Crack technical, aptitude & HR interviews and B.Tech/MCA exams with 147 interactive MDX guides, 9 live visualizers, 756+ active-recall Q&As, and 540 timed MCQs covering Java 21, Python 3.13, Go 1.24, C & C++23, Node.js/Express & GraphQL, SQL/DBMS, PostgreSQL 17, MongoDB/Redis & NoSQL, Spring Boot 3.4, React 19 & Next.js 16, System Design, Microservices & Apache Kafka, DevOps/K8s, Testing/QA, Cybersecurity/OWASP/OAuth 2.1, AI/LLM & RAG, Data Science & ML, AWS Cloud, Git & Linux, Aptitude & Logical Reasoning, Software Engineering & SDLC, Behavioral/HR, JavaScript/TypeScript, and DSA.';
+  'Crack technical, aptitude & HR interviews and B.Tech/MCA exams with 152 interactive MDX guides, 9 live visualizers, 784+ active-recall Q&As, and 560 timed MCQs covering Java 21, Python 3.13, Go 1.24, C & C++23, Node.js/Express & GraphQL, SQL/DBMS, PostgreSQL 17, MongoDB/Redis & NoSQL, Spring Boot 3.4, HTML5 & CSS3, React 19 & Next.js 16, System Design, Microservices & Apache Kafka, DevOps/K8s, Testing/QA, Cybersecurity/OWASP/OAuth 2.1, AI/LLM & RAG, Data Science & ML, AWS Cloud, Git & Linux, Aptitude & Logical Reasoning, Software Engineering & SDLC, Behavioral/HR, JavaScript/TypeScript, and DSA.';
 
 export const SITE_KEYWORDS = [
   'technical interview preparation',
+  'HTML5 CSS3 Flexbox Grid WCAG accessibility interview questions',
   'Apache Kafka microservices Saga Outbox CQRS interview questions',
   'software engineering SDLC Agile Scrum COCOMO UML notes',
   'aptitude logical reasoning placement questions TCS NQT',

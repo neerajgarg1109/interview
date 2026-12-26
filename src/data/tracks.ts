@@ -111,6 +111,16 @@ export const TRACKS: Track[] = [
     summary: 'Fiber reconciliation, hooks & race conditions, React 19 Actions & RSC, Next.js 16 caching & Server Action security, and Core Web Vitals.'
   },
   {
+    id: 'html-css',
+    name: 'HTML5 & CSS3 Deep-Dive',
+    shortName: 'HTML5 / CSS3',
+    category: 'Backend & Frameworks',
+    version: 'Living Std / 2026',
+    level: 'Fresher → Senior',
+    accentColor: 'var(--chart-6)',
+    summary: 'Semantic landmarks, defer/async, srcset/<picture>, WCAG 2.2 AA & ARIA, Cascade/@layer/:where(), Box Model & Stacking Context, Flexbox/Grid/Subgrid, @container, GPU animations & CWV.'
+  },
+  {
     id: 'system-design',
     name: 'System Design (HLD & LLD)',
     shortName: 'System Design',

@@ -768,5 +768,31 @@ export const ROADMAPS: Roadmap[] = [
         ]
       }
     ]
+  },
+  {
+    id: 'html-css-mastery',
+    title: 'HTML5, CSS3 & Accessibility Mastery (2 Weeks)',
+    subtitle: 'Modern frontend foundations: Semantic HTML, async/defer, WCAG 2.2 AA & ARIA, Cascade/@layer/:where(), Stacking Context, Flexbox/Grid/Subgrid, @container & Core Web Vitals.',
+    weeks: [
+      {
+        week: 'Week 1',
+        focus: 'Semantic HTML, Accessibility & CSS Fundamentals',
+        tasks: [
+          { id: 'hc-1', label: 'Semantic HTML5, Script Loading, Forms & Web Storage', href: '/tutorials/html-css/semantic-html5-forms-storage-seo', kind: 'Lesson' },
+          { id: 'hc-2', label: 'Web Accessibility (WCAG 2.2), ARIA & Focus Management', href: '/tutorials/html-css/accessibility-wcag-aria-keyboard-focus', kind: 'Lesson' },
+          { id: 'hc-3', label: 'Cascade, Specificity, Box Model, Sticky & Stacking Context', href: '/tutorials/html-css/css-cascade-specificity-box-model-positioning', kind: 'Lesson' },
+          { id: 'hc-4', label: 'Drill 28 HTML5 & CSS3 Interview Flashcards', href: '/interview/html-css', kind: 'Interview' }
+        ]
+      },
+      {
+        week: 'Week 2',
+        focus: 'Modern Layouts, Motion & Core Web Vitals',
+        tasks: [
+          { id: 'hc-5', label: 'Flexbox, CSS Grid, Subgrid, @container & Fluid Sizing', href: '/tutorials/html-css/flexbox-css-grid-container-queries-responsive', kind: 'Lesson' },
+          { id: 'hc-6', label: 'Rendering Path, GPU Motion, Dark Mode & Core Web Vitals', href: '/tutorials/html-css/css-performance-rendering-animations-cwv', kind: 'Lesson' },
+          { id: 'hc-7', label: 'Pass the 20-Question HTML5 & CSS3 MCQ Sprint', href: '/quiz/html-css', kind: 'Quiz' }
+        ]
+      }
+    ]
   }
 ];

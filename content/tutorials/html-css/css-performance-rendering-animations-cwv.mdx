@@ -1,0 +1,66 @@
+---
+title: "CSS Rendering Path, GPU Animations, Dark Mode & Core Web Vitals"
+shortTitle: "Performance, Motion & CWV"
+summary: "Master the Critical Rendering Path, GPU-composited animations, avoiding layout thrashing, content-visibility, modern dark mode, and fixing LCP, INP & CLS."
+version: "CSS / CWV 2026"
+level: "Mid → Senior"
+updated: "Dec 2026"
+order: 5
+tags: ["css3", "performance", "core-web-vitals", "animations", "dark-mode", "lcp-cls-inp"]
+---
+
+Smooth 60–120 fps interfaces and passing **Core Web Vitals** come from understanding **which CSS properties force expensive layout recalculations** versus which glide on the GPU compositor.
+
+## 1. The Browser Critical Rendering Path
+
+```text
+HTML ──> DOM Tree  ─┐
+                     ├──> Render Tree ──> Layout (Reflow) ──> Paint ──> Composite (GPU)
+CSS  ──> CSSOM     ─┘
+```
+
+- **CSS is render-blocking!** Keep critical CSS small and inline minimal above-the-fold styles if needed; avoid `@import` chains inside CSS files (causes sequential network waterfalls!).
+- **Cost hierarchy when animating or changing styles:**
+  1. **Layout (Reflow) — Most Expensive:** `width`, `height`, `top`, `left`, `margin`, `padding`, `font-size`. Triggers Layout → Paint → Composite!
+  2. **Paint — Medium:** `color`, `background-color`, `box-shadow`, `border-radius`. Skips Layout, still repaints pixels!
+  3. **Composite Only — Cheapest (60/120 fps GPU!):** **`transform`**, **`opacity`**, `clip-path`, `filter` (often promoted).
+
+<Callout type="warning" title="Layout Thrashing (Forced Synchronous Layout)">
+Reading geometry (`el.offsetHeight`, `getBoundingClientRect()`) **immediately after** writing a style (`el.style.width = ...`) inside a loop forces the browser to flush **Layout synchronously on every iteration**! Fix: **batch all DOM reads first, then all writes** (or wrap animations in `requestAnimationFrame`).
+</Callout>
+
+## 2. Animation & Rendering Performance Tricks
+
+- **Animate with `transform: translateX()`** instead of `left: 100px`!
+- **`will-change: transform;`:** use **sparingly** (e.g., right before an active animation) — putting it on 500 cards explodes GPU VRAM!
+- **`content-visibility: auto;`:** skips Layout & Paint for **off-screen** sections (huge INP/render boost on long doc pages); pair with `contain-intrinsic-size: auto 600px;` to keep scrollbar stable.
+- **Transitions vs `@keyframes`:** `transition` interpolates smoothly between two states (hover/focus/class toggle); `@keyframes` handles multi-stop sequences, loops, and mount animations.
+
+## 3. Core Web Vitals (Exact HTML/CSS Fixes)
+
+| Metric | Measures | Good Target | Top HTML / CSS Fixes |
+| --- | --- | --- | --- |
+| **LCP** *(Largest Contentful Paint)* | Load speed of main hero | **`≤ 2.5 s`** | Preload hero image (`<link rel="preload">`), **`fetchpriority="high"`**, NO `loading="lazy"` on hero, inline critical CSS, `font-display: swap` |
+| **INP** *(Interaction to Next Paint)* | Input responsiveness *(replaced FID)* | **`≤ 200 ms`** | Break up long JS tasks, reduce DOM depth (`< 1,500` nodes), use `content-visibility: auto` |
+| **CLS** *(Cumulative Layout Shift)* | Visual stability | **`≤ 0.1`** | Always set **`width` + `height`** (or `aspect-ratio`) on images/videos/iframes, reserve banner/ad heights, match webfont fallback metrics (`size-adjust`) |
+
+## 4. Modern Native Dark Mode (`color-scheme` + `light-dark()`)
+
+```css
+:root {
+  color-scheme: light dark;
+  --surface: light-dark(#ffffff, #0b1220);
+  --text: light-dark(#0f172a, #e2e8f0);
+}
+
+@media (prefers-color-scheme: dark) {
+  /* Extra dark-only tweaks if needed */
+}
+```
+- **`color-scheme: light dark;`** automatically themes native **scrollbars, form checkboxes, `<select>` popups, and date pickers**!
+- **Prevent flash of wrong theme (FOUC):** read saved theme in a tiny synchronous inline `<script>` inside `<head>` *before* first paint.
+
+## 5. High-Yield CSS Quick Hits
+- **EM vs REM:** `rem` scales relative to root `<html>` `font-size` (`16px` default — respects user zoom!); `em` scales relative to **current/parent** element `font-size` (compounds when nested!).
+- **Reset vs Normalize:** *Reset* zeroes everything (`* { margin: 0 }`); *Normalize* preserves useful cross-browser defaults consistently.
+- **Shadow DOM & Scoping:** `@scope (.card) to (.content)` lets modern CSS scope selectors natively without CSS-in-JS runtime overhead!

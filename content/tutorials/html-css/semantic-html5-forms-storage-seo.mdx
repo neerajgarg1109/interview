@@ -1,0 +1,78 @@
+---
+title: "Semantic HTML5, Script Loading, Forms, Media & Web Storage"
+shortTitle: "Semantic HTML5 & Forms"
+summary: "Master semantic landmarks, script defer vs async, native dialog & Popover API, HTML5 form validation, responsive srcset/<picture>, and browser storage options."
+version: "HTML Living Std"
+level: "Fresher → Senior"
+updated: "Dec 2026"
+order: 1
+tags: ["html5", "semantic-html", "forms", "defer-async", "storage", "seo"]
+---
+
+Strong frontend engineers treat HTML as the **foundation for accessibility, SEO, and performance** — not just a pile of nested `<div>` tags.
+
+## 1. Semantic HTML5 Landmarks
+
+| Tag | Purpose | Classic Mistake |
+| --- | --- | --- |
+| `<header>` / `<footer>` | Introductory or closing section for page or `<article>` | Using `<div id="header">` |
+| `<nav>` | Primary/secondary navigation links | Putting *every* tiny link list inside `<nav>` |
+| `<main>` | Unique primary content (**1 visible per page**) | Nesting `<main>` inside `<article>` |
+| `<article>` | Self-contained distributable unit (blog post, card, comment) | Using for generic layout wrappers |
+| `<section>` | Thematic group **usually with a heading (`h2–h6`)** | Treating as a drop-in replacement for `<div>` |
+| `<aside>` | Tangentially related content (sidebar, TOC, ad) | Hiding critical main content in `<aside>` |
+| `<button>` vs `<a href>` | `<button>` triggers an **action**; `<a>` **navigates** to a URL | Using `<div onClick>` (breaks keyboard & screen readers!) |
+
+- **Heading hierarchy:** one `<h1>` describing the page, never skip levels (`h1 → h2 → h3`, not `h1 → h4`) for visual styling — use CSS classes for font size!
+- **Native UI primitives (zero JS bloat!):** `<dialog>` (`showModal()` gives built-in top-layer backdrop, `Escape` close & focus trap!) and the **Popover API** (`popover`, `popovertarget`).
+
+## 2. `<script>` vs `async` vs `defer`
+
+```text
+Normal <script>:   [HTML parse──] (PAUSED) [fetch][exec] [──HTML parse]
+<script async>:    [HTML parse──[fetch]──] (PAUSED)[exec][──HTML parse]
+<script defer>:    [HTML parse──[fetch]──────────────] [exec] (DOM ready!)
+```
+
+| Attribute | Blocks HTML Parsing? | Execution Order | Best Use |
+| --- | --- | --- | --- |
+| **Plain `<script>`** | **Yes** (fetch + exec) | Document order | Legacy blocking scripts (avoid in `<head>`) |
+| **`async`** | Pauses **during exec** | **Whichever finishes first** (unordered!) | Independent scripts (analytics, ads) |
+| **`defer`** *(Default choice!)* | **No** | **Preserved document order** before `DOMContentLoaded` | App bundles, scripts needing the DOM |
+| **`type="module"`** | **No** (deferred by default!) | Dependency graph order | Modern ES modules |
+
+## 3. Responsive Images (`srcset`, `sizes` & `<picture>`)
+
+- **`srcset` + `sizes`:** let the browser pick the optimal **resolution** (e.g., `480w`, `960w`, `1600w`) for the viewport width & DPR (`1x`/`2x`):
+  ```html
+  <img
+    src="hero-960.webp"
+    srcset="hero-480.webp 480w, hero-960.webp 960w, hero-1600.webp 1600w"
+    sizes="(max-width: 640px) 100vw, 960px"
+    width="960" height="540"
+    alt="System architecture diagram"
+    loading="lazy" decoding="async"
+  />
+  ```
+- **`<picture>`:** use for **format negotiation** (`AVIF → WebP → JPEG`) or **art direction** (cropped portrait on mobile vs wide landscape on desktop).
+- **Always set `width` + `height`:** reserves aspect ratio immediately, preventing **CLS (Cumulative Layout Shift)**! *(Do **NOT** put `loading="lazy"` on the above-the-fold LCP hero image — use `fetchpriority="high"`!)*
+
+## 4. Browser Storage Compared
+
+| Mechanism | Typical Limit | Lifetime | Sent on HTTP Request? | Scope |
+| --- | --- | --- | --- | --- |
+| **Cookies** | `~4 KB` each | Configurable (`Expires` / `Max-Age`) | **Yes** (auto-attached!) | Domain + Path (`HttpOnly`, `Secure`, `SameSite`) |
+| **`localStorage`** | `~5–10 MB` | Persistent (until cleared) | No | Same Origin (shared across tabs) |
+| **`sessionStorage`** | `~5–10 MB` | Until tab closes | No | Same Origin + **single tab** |
+| **IndexedDB** | Hundreds of MB+ | Persistent (async, structured) | No | Same Origin (offline apps, large caches) |
+
+<Callout type="warning" title="Never Store Auth Tokens in localStorage!">
+Any XSS script on your page can call `localStorage.getItem('token')` and exfiltrate it. Store session/refresh tokens in **`HttpOnly; Secure; SameSite=Lax`** cookies instead!
+</Callout>
+
+## 5. HTML5 Forms & SEO Meta Essentials
+
+- **Input semantics:** `<input type="email|tel|url|search|number" autocomplete="email" inputmode="numeric">` triggers the exact mobile keyboard and autofill.
+- **Native validation:** `required`, `minlength`, `pattern`, `min`/`max` — always pair with **server-side validation**!
+- **Accessibility rule:** link every input to a visible `<label for="email">` (never rely on `placeholder` as a label!).
+- **High-impact head tags:** `<title>`, `<meta name="description">`, `<link rel="canonical">`, OpenGraph (`og:title`, `og:image`), and `<!DOCTYPE html>` (prevents **Quirks Mode**!).

@@ -1,0 +1,70 @@
+---
+title: "CSS Cascade, Specificity, Box Model, Positioning & Stacking Context"
+shortTitle: "Cascade, Box Model & z-index"
+summary: "Demystify CSS specificity & @layer, :is() vs :where(), border-box, margin collapsing, position: sticky traps, and why z-index: 9999 sometimes fails."
+version: "CSS 2026"
+level: "Fresher → Senior"
+updated: "Dec 2026"
+order: 3
+tags: ["css3", "specificity", "cascade", "box-model", "z-index", "stacking-context"]
+---
+
+Almost every frustrating CSS bug ("why isn't my color applying?", "why is `z-index: 9999` still behind the dropdown?", "why did `position: sticky` stop sticking?") comes from **4 core layout algorithms**.
+
+## 1. The CSS Cascade Order (Highest → Lowest)
+
+1. **Importance + Origin:** `!important` user-agent → `!important` user → **`!important` author** → normal author → normal user → user-agent defaults.
+2. **Inline styles** (`style="..."` beats normal stylesheet selectors).
+3. **Cascade Layers (`@layer`):** `@layer reset, base, components, utilities;` — **later layers beat earlier layers regardless of specificity!** *(Unlayered CSS beats ALL normal `@layer` rules!)*
+4. **Specificity tuple `(ID, Class/Attr/Pseudo-class, Element/Pseudo-element)`:**
+   - `#header` = `(1, 0, 0)`
+   - `.card:hover[data-open]` = `(0, 3, 0)`
+   - `div ul li::before` = `(0, 0, 4)`
+   - Universal `*` and combinators (`>`, `+`, `~`) = `(0, 0, 0)`
+5. **Source Order:** last rule declared wins ties!
+
+<Callout type="tip" title=":is() vs :where() (Modern Specificity Control)">
+- **`:is(.card, #hero) p`** adopts the **HIGHEST specificity** in its argument list (`(1, 0, 1)`!).
+- **`:where(.card, #hero) p`** ALWAYS has **`0` specificity** (`(0, 0, 1)`) — perfect for component library defaults that users can override effortlessly with a single `.btn` class!
+</Callout>
+
+## 2. Box Model & Margin Collapsing
+
+- **`box-sizing: content-box` (default trap):** `width: 200px; padding: 20px; border: 2px;` → rendered width is **`244px`**!
+- **`box-sizing: border-box` (universal reset):** `width: 200px` **includes** content + padding + border → total stays exactly **`200px`**.
+
+```css
+*, *::before, *::after {
+  box-sizing: border-box;
+}
+```
+
+### Margin Collapsing (Vertical Block Margins Only!)
+- Two adjacent vertical margins (`margin-bottom: 30px` on top block + `margin-top: 20px` on bottom block) **collapse to `max(30, 20) = 30px`**, NOT `50px`!
+- **Does NOT collapse** inside **Flexbox / Grid** containers, horizontal margins, or when separated by `padding`, `border`, or a **BFC (Block Formatting Context)** like `display: flow-root` or `overflow: hidden`.
+
+## 3. CSS `position` Modes & `sticky` Traps
+
+| Value | In Normal Flow? | Offset Relative To |
+| --- | --- | --- |
+| **`static`** *(default)* | Yes | Ignores `top/right/bottom/left/z-index` |
+| **`relative`** | Yes (keeps space!) | Its own normal position (creates anchor for `absolute` child) |
+| **`absolute`** | **No** | Nearest **positioned ancestor** (`≠ static`), else initial containing block |
+| **`fixed`** | **No** | Viewport — **unless an ancestor has `transform`, `filter`, or `perspective`!** |
+| **`sticky`** | Yes until threshold | Toggles `relative → fixed` inside its **nearest scroll ancestor** |
+
+**Why `position: sticky; top: 0;` silently breaks:**
+1. Missing an offset (`top` / `bottom`).
+2. An ancestor has **`overflow: hidden` / `auto` / `clip`** cutting off the scroll container *(use `overflow: clip` if you only need visual clipping without creating a scroll container!)*.
+3. Parent container height equals the sticky element's height (nowhere to stick/scroll!).
+
+## 4. Stacking Context (`z-index: 9999` Mystery!)
+
+`z-index` **only compares siblings inside the SAME Stacking Context**. A child with `z-index: 99999` inside a parent with `z-index: 1` can **NEVER** escape above a sibling header with `z-index: 2`!
+
+**Properties that silently create a brand-new Stacking Context:**
+- `position: relative|absolute|fixed|sticky` **with** `z-index ≠ auto` (or `fixed`/`sticky` directly)
+- **`opacity < 1`**
+- **`transform`, `filter`, `clip-path`, `backdrop-filter`** (`≠ none`)
+- **`isolation: isolate`** *(cleanest intentional way to scope z-index!)*
+- Flex/Grid item with `z-index ≠ auto`

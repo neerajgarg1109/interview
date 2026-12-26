@@ -1,0 +1,77 @@
+---
+title: "Flexbox, CSS Grid, Container Queries & Modern Responsive Design"
+shortTitle: "Flexbox, Grid & Responsive"
+summary: "Master 1D Flexbox vs 2D Grid, min-width: 0 trap, auto-fit vs auto-fill, subgrid, @container queries, fluid clamp() typography, and mobile dvh viewport units."
+version: "CSS 2026"
+level: "Fresher → Senior"
+updated: "Dec 2026"
+order: 4
+tags: ["css3", "flexbox", "css-grid", "container-queries", "responsive", "clamp"]
+---
+
+Modern CSS eliminates 90% of old Bootstrap grids and JS resize listeners. Knowing **when to reach for Flexbox vs Grid vs Container Queries** is essential for every frontend interview.
+
+## 1. Flexbox (1D) vs CSS Grid (2D)
+
+| Dimension | Flexbox | CSS Grid |
+| --- | --- | --- |
+| **Dimensionality** | **1D** (row *or* column at a time) | **2D** (rows **and** columns together) |
+| **Sizing driver** | **Content-out** (items decide widths) | **Layout-in** (container defines track template) |
+| **Best Fit** | Navbars, button groups, badges, centering | Page shells, card galleries, dashboards, forms |
+
+- **`justify-content`:** aligns along the **main axis** (`row` = horizontal, `column` = vertical).
+- **`align-items`:** aligns along the **cross axis**.
+- **`flex: 1`** shorthand = `flex-grow: 1; flex-shrink: 1; flex-basis: 0%` (equal shares regardless of text length!).
+- **`flex: auto`** = `1 1 auto` (distributes *extra* space on top of content size).
+
+<Callout type="warning" title="The #1 Flexbox Bug: Text Truncation / Overflow">
+By default, flex & grid items have **`min-width: auto`**, preventing them from shrinking narrower than long unbreakable text/code! Fix: add **`min-width: 0;`** on the flex/grid child containing `overflow: hidden; text-overflow: ellipsis;`!
+</Callout>
+
+## 2. CSS Grid Power Features
+
+### Responsive Cards Without ANY Media Query!
+```css
+.card-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr));
+  gap: 1.25rem;
+}
+```
+- **`auto-fit` vs `auto-fill`:**
+  - **`auto-fit`:** collapses empty trailing tracks to `0px`, **stretching** existing cards to fill the full row.
+  - **`auto-fill`:** **preserves** empty phantom tracks, keeping card width anchored at the track slot size.
+- **`subgrid` (`grid-template-rows: subgrid;`):** lets child cards inherit their parent grid's row tracks so **card titles, prices, and CTA buttons align horizontally across every card** even when one card has a 2-line title!
+
+## 3. Container Queries (`@container`)
+
+Media queries (`@media`) only know the **viewport width** — making reusable components brittle inside sidebars vs full-width slots. **Container Queries** style a component based on **its own parent's size**!
+
+```css
+.card-wrapper {
+  container-type: inline-size;
+  container-name: card;
+}
+
+@container card (min-width: 420px) {
+  .card {
+    display: grid;
+    grid-template-columns: 160px 1fr;
+  }
+}
+```
+
+## 4. Fluid Sizing, Logical Properties & Mobile Viewport Units
+
+- **Fluid typography (`clamp(min, preferred, max)`):**
+  ```css
+  h1 { font-size: clamp(1.75rem, 3vw + 1rem, 3.25rem); }
+  ```
+  Scales smoothly from phone to desktop with **zero breakpoint jumps**!
+- **Modern Viewport Units (fixes mobile Safari address-bar cutoff!):**
+  - `100vh`: legacy; taller than visible screen when mobile URL bar shows.
+  - **`100dvh`** *(Dynamic)*: updates live as browser chrome expands/collapses.
+  - **`100svh`** *(Small)*: safe smallest viewport (no layout jumps on scroll).
+  - **`100lvh`** *(Large)*: tallest possible viewport (bar hidden).
+- **Logical Properties (RTL-ready!):** prefer `margin-inline`, `padding-block`, `inset-inline-start` over `margin-left`/`padding-top` so Arabic/Hebrew RTL layouts flip automatically.
+- **CSS Custom Properties (`--color`) vs Sass (`$color`):** CSS variables live at **runtime** (cascade, theme switches, JS `setProperty`), whereas Sass variables vanish at compile time.
