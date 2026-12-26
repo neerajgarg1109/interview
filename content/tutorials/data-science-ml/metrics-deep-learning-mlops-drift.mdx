@@ -1,0 +1,50 @@
+---
+title: "Evaluation Metrics, Deep Learning Basics & MLOps Drift Monitoring"
+shortTitle: "Metrics, DL & MLOps Drift"
+summary: "Pick Precision vs Recall vs F1, ROC-AUC vs PR-AUC, and RMSE vs MAE; review Backprop, BatchNorm vs LayerNorm, and Dropout; and catch data vs concept drift in production."
+version: "2026 Ed."
+level: "Mid → Senior"
+updated: "Dec 2026"
+order: 5
+tags: ["ml", "metrics", "deep-learning", "mlops", "drift"]
+---
+
+## Picking the Right Metric (Every Interview Asks This!)
+
+| Scenario | Metric to Optimize | Why |
+| --- | --- | --- |
+| **Cancer screening / fraud catch** | **Recall** (minimize False Negatives) | Missing a positive case is catastrophically costly |
+| **Spam filter / auto-ban user** | **Precision** (minimize False Positives) | Blocking legitimate emails/users destroys trust |
+| **Balanced summary of P & R** | **F1 Score** (harmonic mean: `2PR/(P+R)`) | Punishes extreme imbalance between P and R |
+| **Rare positive class (0.1–2%)** | **PR-AUC** *(NOT ROC-AUC!)* | ROC-AUC looks falsely rosy when True Negatives explode |
+| **Regression sensitive to big errors** | **RMSE** | Squares errors → punishes large outliers heavily |
+| **Regression with noisy outliers** | **MAE** (median) / **Huber** | Linear penalty avoids chasing extreme outliers |
+
+## Deep Learning Core Essentials
+
+- **Backpropagation:** Reverse-mode automatic differentiation applying the **chain rule** to compute `∂Loss/∂w` efficiently in one backward pass.
+- **Vanishing / Exploding Gradients:** Repeated multiplication of tiny/huge derivatives across deep layers. **Fixes:** **ReLU/GELU** activations, **Residual (skip) connections (`x + F(x)`)**, **He/Xavier init**, **Gradient Clipping**, and **Normalization**.
+- **BatchNorm vs LayerNorm:**
+  - **BatchNorm** normalizes across the *batch* per feature (great for CNNs; struggles with tiny batches / variable-length sequences).
+  - **LayerNorm** normalizes across *features within a single token/sample* (independent of batch size — **standard in Transformers & LLMs!**).
+- **Dropout:** Randomly zeroes activations (rate `p`) during **training only** (inverted scaling at train or off at eval!) to prevent neuron co-adaptation. Always call `model.eval()` in PyTorch inference!
+
+## MLOps: Monitoring Drift & Safe Rollouts
+
+Models decay silently because real-world data shifts without throwing HTTP `500` errors:
+1. **Data (Covariate) Drift:** Input distribution `P(X)` shifts (e.g., new device type, inflation changes prices). Detect with **PSI (Population Stability Index)**, **KS test**, or embedding drift (`PSI > 0.2` → investigate!).
+2. **Concept Drift:** The relationship `P(Y | X)` itself changes (e.g., fraudsters invent a new attack pattern). Requires monitoring **delayed ground-truth labels / proxy metrics** and scheduled/triggered retraining.
+3. **Training-Serving Skew:** Feature computation differs between Python training notebooks and real-time Go/Java serving! **Fix:** shared **Feature Store** or unified transform pipeline.
+4. **Safe Deployment:** Roll out via **Shadow Mode** (score live traffic silently, log predictions without affecting users) → **Canary (1% → 10% → 100%)** with automated rollback on latency or distribution anomalies.
+
+<Checkpoint
+  question="Your binary fraud model operates on 0.2% positive rate. Why do experienced ML engineers prefer PR-AUC over ROC-AUC when comparing candidate models?"
+  options={[
+    "ROC-AUC cannot be computed in Python",
+    "ROC-AUC's False Positive Rate divides by huge True Negatives, masking large numbers of false alarms; PR-AUC focuses directly on minority-class Precision vs Recall",
+    "PR-AUC ignores False Positives completely",
+    "ROC-AUC only supports multiclass labels"
+  ]}
+  answer={1}
+  explanation="When 99.8% of examples are negative, 1,000 false alarms barely nudge FPR on ROC, yet crush Precision on PR-AUC—making PR-AUC far more diagnostic."
+/>

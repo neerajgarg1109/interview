@@ -534,5 +534,31 @@ export const ROADMAPS: Roadmap[] = [
         ]
       }
     ]
+  },
+  {
+    id: 'data-science-ml-mastery',
+    title: 'Data Science & ML Foundations (2 Weeks)',
+    subtitle: 'Applied ML & DS interview prep: Bayes/A/B testing/SRM, data leakage & CV splits, Lasso/Ridge & bias-variance, Random Forest vs XGBoost, PCA/DBSCAN, PR-AUC, LayerNorm & MLOps drift.',
+    weeks: [
+      {
+        week: 'Week 1',
+        focus: 'Stats, Validation & Classical ML Models',
+        tasks: [
+          { id: 'ds-1', label: 'Statistics, Probability & A/B Testing for ML Interviews', href: '/tutorials/data-science-ml/statistics-probability-ab-testing', kind: 'Lesson' },
+          { id: 'ds-2', label: 'Data Pipelines, Feature Engineering & Data Leakage', href: '/tutorials/data-science-ml/feature-engineering-leakage-validation', kind: 'Lesson' },
+          { id: 'ds-3', label: 'Linear Models, Logistic Reg, Regularization & Bias-Variance', href: '/tutorials/data-science-ml/linear-models-regularization-bias-variance', kind: 'Lesson' },
+          { id: 'ds-4', label: 'Drill 28 Data Science & ML Interview Flashcards', href: '/interview/data-science-ml', kind: 'Interview' }
+        ]
+      },
+      {
+        week: 'Week 2',
+        focus: 'Ensembles, Unsupervised, Metrics & MLOps',
+        tasks: [
+          { id: 'ds-5', label: 'Trees, Ensembles (RF vs XGBoost), Clustering & PCA', href: '/tutorials/data-science-ml/trees-ensembles-clustering-pca', kind: 'Lesson' },
+          { id: 'ds-6', label: 'Evaluation Metrics, Deep Learning & MLOps Drift Monitoring', href: '/tutorials/data-science-ml/metrics-deep-learning-mlops-drift', kind: 'Lesson' },
+          { id: 'ds-7', label: 'Pass the 20-Question Data Science & ML MCQ Sprint', href: '/quiz/data-science-ml', kind: 'Quiz' }
+        ]
+      }
+    ]
   }
 ];

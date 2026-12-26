@@ -1,0 +1,53 @@
+---
+title: "Linear Models, Logistic Regression, Regularization & Bias-Variance"
+shortTitle: "Linear Models & Regularization"
+summary: "Understand OLS assumptions & VIF, why Logistic Regression uses log-loss instead of MSE, L1 (Lasso) vs L2 (Ridge) sparsity geometry, and the Bias-Variance tradeoff."
+version: "2026 Ed."
+level: "Beginner → Mid"
+updated: "Dec 2026"
+order: 3
+tags: ["ml", "regression", "regularization", "bias-variance"]
+---
+
+## The Bias-Variance Tradeoff
+
+Total expected test error decomposes cleanly into three terms:
+
+```text
+Total Expected Error = Bias² + Variance + σ² (irreducible noise)
+```
+
+- **High Bias (Underfitting):** Model is too simple (e.g., straight line on a parabola). *Both* train and val errors are high. **Fix:** richer features, less regularization, higher-capacity model.
+- **High Variance (Overfitting):** Model memorizes noise (deep unpruned tree, degree-15 polynomial). Train error is tiny, val error is huge! **Fix:** **more data**, stronger regularization (`L1`/`L2`, dropout, depth limit), simpler model, ensembles (bagging).
+
+## Linear Regression: Key Interview Checks
+- Minimizes **MSE (Mean Squared Error)**; closed-form **Normal Equation**: `θ = (XᵀX)⁻¹Xᵀy` (`O(d³)` — slow if features `d > 10,000`, where **Gradient Descent** wins!).
+- **Key assumptions:** Linearity, independent errors, homoscedasticity (constant residual variance), no severe **multicollinearity** (detect with **VIF > 5–10** — inflates coefficient variance and flips signs!).
+
+## Logistic Regression: Why Binary Cross-Entropy (Log-Loss) Instead of MSE?
+
+Logistic regression passes a linear score `z = wᵀx + b` through the **sigmoid** `σ(z) = 1 / (1 + e⁻ᶻ)` to output probability `p ∈ (0, 1)`.
+- **Why NOT MSE?** Combining sigmoid + MSE yields a **non-convex** loss surface full of local minima and vanishing gradients near `0`/`1`.
+- **Log-Loss (BCE):** `-[y·log(p) + (1-y)·log(1-p)]` is **strictly convex** (guaranteed global optimum!) and penalizes *confident wrong predictions* exponentially hard!
+
+## L1 (Lasso) vs L2 (Ridge) vs ElasticNet
+
+| Penalty | Formula | Geometry / Effect | Best When |
+| --- | --- | --- | --- |
+| **L1 (Lasso)** | `λ Σ |wᵢ|` | Diamond constraint → hits axes → drives useless weights to **exact `0`** | Automatic **feature selection** / sparse high-dim data |
+| **L2 (Ridge)** | `λ Σ wᵢ²` | Circle/sphere → shrinks all weights smoothly toward `0` (rarely exact `0`) | **Multicollinearity** — shares weight across correlated features |
+| **ElasticNet** | `α·L1 + (1-α)·L2` | Combines sparsity + stability | Correlated groups of features + high dimensionality |
+
+*Gotcha:* **Always standardize features before L1/L2 regularization!** Otherwise a feature measured in millimeters gets unfairly punished vs one measured in kilometers. (And **never regularize the bias/intercept `b`**!)
+
+<Checkpoint
+  question="Why does L1 (Lasso) produce exact zero coefficients for irrelevant features while L2 (Ridge) typically shrinks them to small non-zero values?"
+  options={[
+    "L1 ignores the learning rate completely",
+    "The L1 constraint region (diamond/rhombus) has sharp corners lying directly on the coordinate axes, where contour lines of the loss frequently intersect first",
+    "L2 only works on classification tasks",
+    "L1 deletes columns randomly with 50% probability"
+  ]}
+  answer={1}
+  explanation="At a corner on an axis, the non-relevant feature's weight is literally 0. L2's smooth circular contour shrinks weights proportionally toward 0 without sharp axis corners."
+/>

@@ -1,0 +1,53 @@
+---
+title: "Statistics, Probability & A/B Testing for ML Interviews"
+shortTitle: "Stats, Bayes & A/B Testing"
+summary: "Master Bayes' theorem, Central Limit Theorem, p-values, Type I vs II errors, confidence intervals, statistical power, and real-world A/B test pitfalls like peeking & SRM."
+version: "2026 Ed."
+level: "Beginner → Mid"
+updated: "Dec 2026"
+order: 1
+tags: ["data-science", "statistics", "probability", "ab-testing"]
+---
+
+Every data science, ML engineer, and product analytics interview starts here—because misinterpreting a **p-value** or shipping a broken **A/B test** wastes millions in production.
+
+## Bayes' Theorem (The Classic Medical Test Trap)
+
+```text
+P(D | +) = [ P(+ | D) · P(D) ] / [ P(+ | D) · P(D) + P(+ | ¬D) · P(¬D) ]
+```
+
+Suppose a disease affects **1%** of people (`P(D) = 0.01`), and a test is **99% sensitive** (`P(+|D) = 0.99`) and **99% specific** (`P(+|¬D) = 0.01`). If you test positive, your true probability of being sick is **only ~50%**—NOT 99%! Why? **Base rate fallacy:** the 1% false positives across the 99% healthy population roughly equal the true positives in the 1% sick group.
+
+## Central Limit Theorem (CLT) & Confidence Intervals
+
+- **CLT:** For independent identically distributed samples with finite variance, the distribution of the **sample mean** approaches a **Normal distribution** `N(μ, σ²/n)` as sample size `n` grows—even if the underlying data is skewed! (That powers t-tests and z-tests on revenue/conversion means.)
+- **95% Confidence Interval (exact definition):** *"If we repeated this sampling experiment 100 times, ~95 of the constructed intervals would contain the true population parameter μ."* (NOT *"there is a 95% probability μ moves into this interval"*!)
+
+## Hypothesis Testing: p-value, Type I & Type II Errors
+
+| Reality \ Decision | Fail to Reject `H₀` | Reject `H₀` (Ship Variant!) |
+| --- | --- | --- |
+| **`H₀` True** (No real lift) | Correct (`1 - α`) | **Type I Error — False Positive (`α`, e.g. 5%)** |
+| **`H₀` False** (Real lift exists) | **Type II Error — False Negative (`β`, e.g. 20%)** | **Statistical Power (`1 - β`, e.g. 80%)** |
+
+- **p-value:** The probability of observing a result *at least as extreme* as yours **assuming `H₀` is actually true**. It is **NOT** the probability that `H₀` is true!
+- **Multiple testing problem:** Running 20 simultaneous variants at `α = 0.05` gives `1 - 0.95²⁰ ≈ 64%` chance of at least one **false positive**! Fix with **Bonferroni** (`α/m`) or **Benjamini-Hochberg (FDR)**.
+
+## Production A/B Testing Pitfalls
+
+1. **Peeking (Optional Stopping):** Checking p-values daily and stopping the instant `p < 0.05` inflates false positives massively! Pre-compute sample size (based on baseline rate, **MDE**, `α`, and `1 - β`) or use sequential testing.
+2. **Sample Ratio Mismatch (SRM):** If a 50/50 split yields `50,800` vs `49,200` users (chi-square `p < 0.001`), **STOP—do not trust any metric!** Logging/bot/redirect bugs broke randomization.
+3. **Novelty Effect & Network Interference:** Run at least 1–2 full weekly cycles to smooth weekday/weekend behavior; cluster-randomize marketplaces/social graphs to prevent spillover.
+
+<Checkpoint
+  question="Your 50/50 A/B test ran for 7 days and reported +3.2% conversion lift (p = 0.01), but Control has 52,000 users and Treatment has 48,000 users. What should you do?"
+  options={[
+    "Ship Treatment immediately because p = 0.01 < 0.05",
+    "Halt trust in the results and debug the Sample Ratio Mismatch (SRM) randomization/logging bug first",
+    "Double the significance threshold to α = 0.10",
+    "Remove 4,000 random users from Control and ship"
+  ]}
+  answer={1}
+  explanation="A 52k/48k split on an intended 50/50 test is a massive SRM indicating broken assignment, crashes, or event-dropping bias. Any lift measurement is invalid until fixed."
+/>

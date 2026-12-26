@@ -149,6 +149,16 @@ export const TRACKS: Track[] = [
     summary: 'MVCC (xmin/xmax), autovacuum & wraparound, WAL, B-Tree/GIN/GiST/BRIN & HOT updates, EXPLAIN (ANALYZE, BUFFERS), zero-downtime DDL, PgBouncer & pgvector.'
   },
   {
+    id: 'data-science-ml',
+    name: 'Data Science & ML Foundations',
+    shortName: 'DS & ML',
+    category: 'Backend & Frameworks',
+    version: '2026 Ed.',
+    level: 'Beginner → Senior',
+    accentColor: 'var(--chart-4)',
+    summary: 'Bayes & A/B testing (SRM/peeking), data leakage & CV splits, Lasso/Ridge & bias-variance, Random Forest vs XGBoost, clustering/PCA, PR-AUC, LayerNorm & MLOps drift.'
+  },
+  {
     id: 'java',
     name: 'Java 21 LTS',
     shortName: 'Java 21',

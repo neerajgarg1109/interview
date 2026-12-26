@@ -1,0 +1,49 @@
+---
+title: "Trees, Ensembles (Random Forest vs XGBoost), Clustering & PCA"
+shortTitle: "Trees, Ensembles & PCA"
+summary: "Compare Gini vs Entropy splits, Bagging (Random Forest) vs Boosting (XGBoost/LightGBM), K-Means vs DBSCAN, and how PCA projects variance via eigenvectors."
+version: "2026 Ed."
+level: "Mid → Senior"
+updated: "Dec 2026"
+order: 4
+tags: ["ml", "xgboost", "random-forest", "clustering", "pca"]
+---
+
+On **tabular structured data** (SQL tables, transactions, churn, pricing), gradient-boosted trees (**XGBoost, LightGBM, CatBoost**) still routinely beat deep neural networks in accuracy, speed, and interpretability!
+
+## Decision Trees: Gini vs Entropy
+- **Gini Impurity:** `1 - Σ pᵢ²` (slightly faster — no `log` — **sklearn default**).
+- **Entropy:** `-Σ pᵢ log₂(pᵢ)` (maximizes Information Gain).
+- In practice, Gini and Entropy produce almost identical splits! Trees overfit easily without `max_depth`, `min_samples_leaf`, or pruning.
+
+## Bagging (Random Forest) vs Gradient Boosting (XGBoost / LightGBM)
+
+| Dimension | Random Forest (Bagging) | XGBoost / LightGBM (Boosting) |
+| --- | --- | --- |
+| Training order | **Parallel** independent deep trees | **Sequential** — each shallow tree corrects previous **residuals/gradients** |
+| Primary goal | Reduces **Variance** (averages uncorrelated trees) | Reduces **Bias** (and variance via `learning_rate` + subsampling) |
+| Overfitting risk | Low (more trees ≠ overfitting!) | Higher if `n_estimators` / `max_depth` too high without early stopping |
+| Feature & row sampling | Bootstrapped rows + random subset of features per split | Supports `colsample_bytree`, `subsample`, native `NaN` handling |
+| Speed on huge data | Easy to parallelize across cores | **LightGBM** (leaf-wise + histogram binning) is blazingly fast! |
+
+*Classic interview tip:* Why does **Random Forest** select a random subset of features (`√p`) at *every split*? To **decorrelate trees** so one dominant feature doesn't appear at the root of every single tree!
+
+## Unsupervised Learning: K-Means vs DBSCAN vs PCA
+
+- **K-Means:** Fast `O(n·k·i)`, requires choosing **`k`** upfront (Elbow / **Silhouette score**), assumes **spherical equal-sized clusters**, sensitive to outliers & initialization (use **`k-means++`**!).
+- **DBSCAN:** Density-based (`eps`, `min_samples`) — **no `k` required**, discovers **arbitrary non-convex shapes**, and labels sparse outliers explicitly as **noise (`-1`)**. Struggles when cluster densities vary wildly.
+- **PCA (Principal Component Analysis):** Finds orthogonal axes (**eigenvectors** of the covariance matrix) capturing maximum **variance**.
+  - **MUST center & scale (`StandardScaler`) first!** Otherwise a column in dollars (`0–100,000`) swamps one in age (`0–100`).
+  - PCA is **unsupervised** (ignores labels `y`—variance ≠ predictive power!). Remember to inspect **cumulative explained variance ratio** (e.g., 95%).
+
+<Checkpoint
+  question="What is the primary reason Random Forest samples a random subset of features (`sqrt(p)`) at every node split instead of checking all `p` features?"
+  options={[
+    "To cut RAM usage by 99%",
+    "To decorrelate individual trees so averaging them actually reduces variance significantly",
+    "Because decision trees cannot evaluate more than 10 columns",
+    "To force high bias"
+  ]}
+  answer={1}
+  explanation="If all trees see every feature, strong predictors dominate every root node and the trees become correlated—killing the variance-reduction benefit of bagging."
+/>

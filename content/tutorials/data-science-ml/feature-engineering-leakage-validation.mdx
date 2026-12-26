@@ -1,0 +1,50 @@
+---
+title: "Data Pipelines, Feature Engineering, Validation & Data Leakage"
+shortTitle: "Features & Data Leakage"
+summary: "Prevent silent data leakage, pick K-Fold vs Stratified vs Time-Series splits, encode categoricals safely, scale features properly, and handle severe class imbalance."
+version: "2026 Ed."
+level: "Beginner → Mid"
+updated: "Dec 2026"
+order: 2
+tags: ["ml", "feature-engineering", "data-leakage", "cross-validation"]
+---
+
+A mediocre model on clean, leak-free features beats a deep neural net on leaky data every single time. **Data leakage** is the #1 reason models score `0.98 AUC` offline and flop in production.
+
+## Classic Data Leakage Traps (And How to Stop Them)
+
+1. **Fitting scalers/imputers BEFORE splitting:** Calling `StandardScaler().fit_transform(X)` on the entire dataset leaks test mean/variance into training. **Fix:** Wrap preprocessing inside a **`scikit-learn Pipeline`** and fit **strictly on `X_train`** (or inside each CV fold!).
+2. **Future leakage (Target/Time leakage):** Using `account_closed_date` or a random `train_test_split` on time-series churn/fraud data lets the model peek into the future. **Fix:** Always split **chronologically** (`TimeSeriesSplit` / cutoff date)!
+3. **Group leakage:** Putting two frames from the same video or two transactions from the same user in both train and test. **Fix:** Use **`GroupKFold`**.
+4. **Target encoding leakage:** Encoding a category with its global target mean across all rows memorizes the label. **Fix:** Compute **out-of-fold** smoothed target encoding strictly from training folds!
+
+## Scaling & Encoding Cheat Sheet
+
+| Technique | When to Use | Gotcha |
+| --- | --- | --- |
+| **StandardScaler** (z-score) | Linear models, Logistic Reg, SVM, KNN, PCA, Neural Nets | Sensitive to extreme outliers |
+| **RobustScaler** (median/IQR) | Continuous features with heavy outliers | Preferred before distance models on noisy money/latency data |
+| **No scaling needed** | **Tree models** (Random Forest, XGBoost, LightGBM) | Trees split monotonically on thresholds — scale-invariant! |
+| **One-Hot Encoding** | Low-cardinality nominal categories (`color`, `country`) | Explodes dimensions if cardinality > 100 |
+| **Out-of-fold Target / Freq Encoding** | High-cardinality IDs (`zip_code`, `merchant_id`) | Must regularize/smooth rare categories to prevent overfitting |
+
+## Handling Severe Class Imbalance (e.g., 0.5% Fraud)
+
+- **Never optimize raw Accuracy!** Predicting *"not fraud"* for everyone hits **99.5% accuracy** while catching **0 fraud**.
+- **Best levers (in order):**
+  1. Change metric to **PR-AUC / F1 / Recall@K / Precision@K** and **tune the probability threshold** using business cost!
+  2. Use **`class_weight='balanced'`** (or XGBoost `scale_pos_weight = neg/pos`).
+  3. **Oversampling / SMOTE:** Apply **strictly inside training folds only** (never before CV split—otherwise synthetic copies leak into validation and produce fake ~0.99 scores!).
+  4. **Calibrate probabilities** (Platt / Isotonic scaling) if downstream code multiplies predicted probability × dollar amount (`expected_value`).
+
+<Checkpoint
+  question="Your fraud detector achieves 0.99 ROC-AUC in cross-validation after running SMOTE on the full dataset and calling train_test_split. What went wrong?"
+  options={[
+    "SMOTE should only be applied to the test set",
+    "Data leakage — synthetic neighbors generated from future validation rows leaked into training folds",
+    "ROC-AUC cannot exceed 0.50 on imbalanced data",
+    "Tree models require StandardScaler before SMOTE"
+  ]}
+  answer={1}
+  explanation="Always split first (or use `imblearn.pipeline.Pipeline`) so SMOTE synthesizes minority points strictly from training rows inside each fold."
+/>
