@@ -1,7 +1,7 @@
 export const SITE_NAME = 'TechInterviewReady';
 export const SITE_TAGLINE = 'Modern CS, B.Tech/MCA, Spring Boot & Interview Prep';
 export const SITE_DESCRIPTION =
-  'Crack technical interviews and B.Tech/MCA exams with 63 interactive MDX guides, active-recall Q&A banks, timed MCQ quizzes, and visualizers covering Java 21, Python 3.13, SQL & DBMS, Spring Boot 3.4, React 19 & Next.js 16, System Design (HLD & LLD), Docker/Kubernetes/DevOps, JavaScript/TypeScript, and DSA.';
+  'Crack technical interviews and B.Tech/MCA exams with 66 interactive MDX guides, active-recall Q&A banks, timed MCQ quizzes, and visualizers covering Java 21, Python 3.13, SQL & DBMS, Spring Boot 3.4, React 19 & Next.js 16, System Design (HLD & LLD), Docker/Kubernetes/DevOps, JavaScript/TypeScript, and DSA.';
 
 export const SITE_KEYWORDS = [
   'technical interview preparation',

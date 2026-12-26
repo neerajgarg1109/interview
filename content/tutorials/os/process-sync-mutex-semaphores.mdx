@@ -1,0 +1,60 @@
+---
+title: "Process Synchronization: Mutex, Semaphores, Monitors & Classic Problems"
+shortTitle: "Sync, Mutex & Semaphores"
+summary: "Master race conditions, the 3 critical-section requirements, Mutex vs Semaphore vs Spinlock, Producer-Consumer, Readers-Writers, and Priority Inversion."
+version: "2026 Ed."
+level: "Intermediate"
+updated: "Dec 2026"
+order: 3
+tags: ["os", "synchronization", "mutex", "semaphore", "concurrency"]
+---
+
+Whenever two threads share mutable memory without coordination, interleaved reads/writes corrupt state in ways that vanish under a debugger.
+
+## The Critical Section Problem (3 Requirements)
+
+Any valid synchronization protocol must guarantee:
+1. **Mutual Exclusion:** At most one thread executes inside the critical section at a time.
+2. **Progress:** If no thread is inside, waiting threads must not block each other forever from deciding who enters next.
+3. **Bounded Waiting:** A thread waiting to enter cannot be **starved** indefinitely.
+
+## Mutex vs Semaphore vs Spinlock
+
+| Primitive | Ownership? | Behavior When Busy | Best Use Case |
+| --- | --- | --- | --- |
+| **Mutex** | **Yes** (only locker unlocks) | Sleeps (yields CPU) | Protecting a shared data structure |
+| **Binary Semaphore** | **No** (any thread can `signal()`) | Sleeps | Signaling between threads (event finished) |
+| **Counting Semaphore** | No (integer counter `N`) | Sleeps when `0` | Bounding resource pools (e.g., max 10 DB connections) |
+| **Spinlock** | Yes | **Busy-waits** on CPU | Ultra-short kernel critical sections on multi-core CPUs |
+
+<Callout type="warning" title="Never Use a Spinlock on a Single-Core CPU (or Long Waits)">
+Busy-waiting burns 100% CPU while preventing the lock holder itself from getting scheduled on a single core! Use sleeping mutexes (`futex` on Linux) for anything longer than a few dozen nanoseconds.
+</Callout>
+
+## Monitors & Condition Variables
+
+A **Monitor** bundles shared state, mutex locking, and **condition variables** (`wait()` / `signal()`):
+- Calling `cv.wait(mutex)` atomically **releases** the mutex and puts the thread to sleep.
+- Always check the wait predicate inside a **`while` loop** (never `if`!) to protect against **spurious wakeups** and another thread grabbing the condition first.
+
+## Classic Synchronization Problems
+
+- **Producer-Consumer (Bounded Buffer):** Uses 1 `mutex` + 2 counting semaphores (`empty = N`, `full = 0`). **Trap:** Always acquire `empty`/`full` *before* `mutex`—reversing the order causes immediate deadlock when the buffer fills or empties!
+- **Readers-Writers:** Allows multiple concurrent **readers** OR one exclusive **writer**. Reader-preference risks **writer starvation**; use fair FIFO queuing.
+- **Dining Philosophers:** 5 philosophers, 5 forks. Break Circular Wait by making one philosopher pick up forks in **reverse order** (or allowing at most `4` seated at once via a counting semaphore).
+
+## Priority Inversion (Mars Pathfinder Bug!)
+
+A **high-priority** task waits on a lock held by a **low-priority** task—which gets preempted by a **medium-priority** task! Result: medium effectively starves high. **Fix:** **Priority Inheritance** temporarily boosts the low-priority lock holder to high priority until it releases the lock.
+
+<Checkpoint
+  question="In the Bounded-Buffer Producer-Consumer problem, why must the producer call `wait(empty)` BEFORE `wait(mutex)`?"
+  options={[
+    "Semaphores cannot execute inside a mutex on Linux",
+    "Acquiring `mutex` first while the buffer is full deadlocks: the producer sleeps holding `mutex` so the consumer can never enter to free a slot",
+    "It doubles memory bandwidth",
+    "To prevent spurious wakeups"
+  ]}
+  answer={1}
+  explanation="Sleeping on `empty` while holding `mutex` permanently blocks the consumer from removing an item and calling `signal(empty)`."
+/>

@@ -33,7 +33,7 @@ export const TRACKS: Track[] = [
     level: 'Beginner → Mid',
     accentColor: 'var(--chart-1)',
     semesterHint: 'B.Tech Sem 4 / MCA',
-    summary: 'CPU scheduling algorithms with live Gantt traces, deadlocks, Banker’s algorithm, paging, and virtual memory.'
+    summary: 'Processes/threads/IPC, CPU scheduling Gantt traces, mutex/semaphores, deadlocks & Banker’s, paging/TLB/Belady’s, disk, inodes, and RAID.'
   },
   {
     id: 'cn',

@@ -329,15 +329,147 @@ export const INTERVIEW_QS: InterviewQuestion[] = [
   },
   /* ---------- OPERATING SYSTEMS ---------- */
   {
+    id: 'iq-os-user-kernel-mode',
+    trackId: 'os',
+    difficulty: 'Fresher',
+    tags: ['OS Basics', 'Kernel'],
+    q: 'Explain User Mode vs Kernel Mode and how a system call transitions between them.',
+    hint: 'CPU privilege rings protecting hardware and page tables.',
+    a: 'CPUs enforce dual-mode protection: **User Mode (Ring 3)** runs app code with restricted privileges, while **Kernel Mode (Ring 0)** executes OS code with full hardware/memory access. When an app invokes a system call (`read`, `fork`, `mmap`), a software trap switches the CPU to Ring 0, saves registers, validates pointers, runs kernel logic, and restores Ring 3—costing far more than a regular function call.',
+    followUp: 'What happens if a user-space program tries to execute a privileged I/O instruction directly?',
+    pitfall: 'Assuming system calls are identical in cost to normal C/Java method calls.'
+  },
+  {
     id: 'iq-os-process-thread',
     trackId: 'os',
     difficulty: 'Fresher',
     tags: ['Concurrency', 'OS'],
     q: 'What is the key difference between a process and a thread?',
     hint: 'Focus on address space isolation vs shared heap and context-switch overhead.',
-    a: 'A process is an executing program with its own isolated virtual address space, file descriptors, and PID. Threads live inside a process and share its heap, code, and global memory while keeping separate stacks and register states. Thread context switches are cheaper than process switches, but shared state requires synchronization (mutexes/locks).',
+    a: 'A process is an executing program with its own isolated virtual address space, file descriptors, and PID. Threads live inside a process and share its heap, code, and global memory while keeping separate stacks and register states. Thread context switches are cheaper than process switches (no page-table/TLB flush), but shared state requires synchronization (mutexes/locks).',
     followUp: 'What happens if one thread segfaults vs one process crashing?',
     pitfall: 'Claiming threads share the call stack—each thread MUST have its own stack.'
+  },
+  {
+    id: 'iq-os-context-switch-pcb',
+    trackId: 'os',
+    difficulty: 'Fresher',
+    tags: ['Processes', 'Scheduling'],
+    q: 'What is stored inside a PCB and why is context switching considered pure overhead?',
+    hint: 'Saved CPU state + page table pointer + cache/TLB cold misses.',
+    a: 'A **Process Control Block (PCB)** stores PID, state, program counter, CPU registers, scheduling priority, accounting info, open file descriptors, and page-table base pointer. On a **context switch**, the kernel saves the old PCB and loads the new one—doing zero useful user work directly and hurting indirect speed via CPU cache and TLB misses.',
+    followUp: 'Why does switching between two processes cost more than switching between two threads of the same process?',
+    pitfall: 'Forgetting indirect hardware cache/TLB pollution cost during high-frequency context switching.'
+  },
+  {
+    id: 'iq-os-fork-cow',
+    trackId: 'os',
+    difficulty: 'Mid-Level',
+    tags: ['Processes', 'Linux'],
+    q: 'How does `fork()` work efficiently on modern Linux using Copy-on-Write (CoW)?',
+    hint: 'Return values (`0` vs child PID) + lazy 4 KB page duplication.',
+    a: '`fork()` creates a child process, returning `0` to the child and the child’s PID to the parent. Instead of copying hundreds of MB of RAM eagerly, Linux uses **Copy-on-Write (CoW)**: parent and child share the same physical pages marked read-only. Only when either process *writes* to a page does a page fault copy that single 4 KB page privately—making `fork() + exec()` ultra-fast.',
+    followUp: 'How many times does `fork(); fork(); fork();` run `printf("hi")` (8 processes)?',
+    pitfall: 'Claiming `fork()` immediately clones the entire physical RAM of the parent.'
+  },
+  {
+    id: 'iq-os-zombie-orphan',
+    trackId: 'os',
+    difficulty: 'Fresher',
+    tags: ['Processes', 'Linux'],
+    q: 'Distinguish Zombie processes from Orphan processes in Unix/Linux.',
+    hint: 'Dead child waiting on parent `wait()` vs living child whose parent exited.',
+    a: 'A **Zombie (`Z`)** has already finished executing, yet its exit status entry stays in the process table until its parent calls `wait()`/`waitpid()`. Too many zombies exhaust PIDs (you cannot `kill -9` a zombie directly—reap via parent or kill parent!). An **Orphan** is still running after its parent exited; PID `1` (`init`/`systemd`) immediately adopts it and reaps it once it finishes.',
+    followUp: 'Why does PID 1 in a Docker container matter for reaping zombie child processes?',
+    pitfall: 'Thinking `kill -9 <zombie-pid>` removes a zombie process.'
+  },
+  {
+    id: 'iq-os-ipc',
+    trackId: 'os',
+    difficulty: 'Fresher',
+    tags: ['IPC', 'Processes'],
+    q: 'Compare Pipes, Message Queues, Shared Memory, and Sockets for IPC—which is fastest and why?',
+    hint: 'Zero kernel copy after setup vs explicit synchronization burden.',
+    a: '**Pipes/FIFOs** stream unstructured bytes through kernel buffers. **Message Queues** pass typed structured messages. **Sockets** work locally (Unix domain) and across networks (TCP/UDP). **Shared Memory (`shm_open` / `mmap`)** is the **fastest** IPC because two processes read/write the exact same physical RAM frames with zero kernel copying on every message—though you MUST synchronize access using mutexes/semaphores.',
+    followUp: 'Why does Shared Memory NOT replace Sockets in distributed microservices?',
+    pitfall: 'Forgetting Shared Memory provides zero built-in mutual exclusion.'
+  },
+  {
+    id: 'iq-os-scheduling-metrics',
+    trackId: 'os',
+    difficulty: 'Fresher',
+    tags: ['Scheduling', 'Formulas'],
+    q: 'Give the formulas for Turnaround Time, Waiting Time, and Response Time.',
+    hint: 'Anchor everything to Completion Time (CT), Arrival Time (AT), Burst Time (BT), and First Start.',
+    a: '**Turnaround Time (TAT)** = `CT - AT` (total time from arrival to completion). **Waiting Time (WT)** = `TAT - BT` (time spent waiting in ready queue). **Response Time (RT)** = `First CPU Start - AT` (crucial for interactive UX, distinct from WT in preemptive scheduling like Round Robin!).',
+    followUp: 'What is the Convoy Effect in FCFS scheduling?',
+    pitfall: 'Confusing Waiting Time with Response Time under Round Robin.'
+  },
+  {
+    id: 'iq-os-scheduling-algos',
+    trackId: 'os',
+    difficulty: 'Fresher',
+    tags: ['Scheduling', 'Algorithms'],
+    q: 'Compare FCFS, SJF/SRTF, Round Robin, and Multilevel Feedback Queue (MLFQ).',
+    hint: 'Optimal wait time vs starvation vs interactive time quantum.',
+    a: '**FCFS** is simple/non-preemptive but suffers the **Convoy Effect** behind long CPU bursts. **SJF / SRTF** mathematically minimizes average waiting time but requires knowing future burst times and **starves** long jobs. **Round Robin** cycles with a fixed time quantum `q`—great response time, zero starvation, sensitive to `q` (too small = context-switch thrash, too big = FCFS). **MLFQ** demotes CPU-bound jobs and boosts interactive/starved jobs (used in real OS schedulers).',
+    followUp: 'How does **aging** solve starvation in priority scheduling?',
+    pitfall: 'Assuming shrinking the Round Robin quantum to 0.1 ms always improves system performance.'
+  },
+  {
+    id: 'iq-os-critical-section',
+    trackId: 'os',
+    difficulty: 'Fresher',
+    tags: ['Synchronization', 'Concurrency'],
+    q: 'What are the three mandatory requirements for a valid Critical Section solution?',
+    hint: 'Safety (exclusivity), liveness (progress), and fairness (bounded waiting).',
+    a: '1. **Mutual Exclusion:** at most one thread executes inside the critical section at a time. 2. **Progress:** if no thread is inside, only threads actually requesting entry participate in choosing the next entrant without indefinite delay. 3. **Bounded Waiting:** a hard upper bound limits how many times other threads bypass a waiting thread—preventing starvation.',
+    followUp: 'Why is disabling interrupts not enough for mutual exclusion on a multi-core CPU?',
+    pitfall: 'Thinking Mutual Exclusion alone guarantees freedom from deadlock or starvation.'
+  },
+  {
+    id: 'iq-os-mutex-semaphore-spinlock',
+    trackId: 'os',
+    difficulty: 'Mid-Level',
+    tags: ['Synchronization', 'Locks'],
+    q: 'Compare Mutex, Binary Semaphore, Counting Semaphore, and Spinlock.',
+    hint: 'Ownership semantics + sleep vs busy-wait.',
+    a: 'A **Mutex** enforces **ownership** (only the thread that locked it may unlock it) and sleeps while waiting. A **Binary Semaphore** (0/1) has **no ownership**—any thread can call `signal()`, making it great for cross-thread signaling. A **Counting Semaphore** (0..N) limits pool capacity (e.g., max 10 DB connections). A **Spinlock** busy-waits in a CPU loop instead of sleeping—useful only for ultra-short waits on multi-core CPUs.',
+    followUp: 'Why do spinlocks deadlock or waste 100% CPU on a single-core system?',
+    pitfall: 'Calling a Mutex and a Binary Semaphore "identical in every way."'
+  },
+  {
+    id: 'iq-os-condition-var-while',
+    trackId: 'os',
+    difficulty: 'Mid-Level',
+    tags: ['Synchronization', 'Monitors'],
+    q: 'In Monitors / Condition Variables, why MUST `wait()` sit inside a `while` loop instead of an `if` statement?',
+    hint: 'Spurious wakeups and stolen conditions.',
+    a: 'Two reasons: (1) OS kernels permit **spurious wakeups** where a sleeping thread wakes without any explicit `signal()`. (2) Even after a real signal, another thread may grab the mutex and consume the resource first before the woken thread re-acquires the lock. Re-checking the predicate inside `while (!ready) cv.wait(mu)` guarantees the invariant holds before proceeding.',
+    followUp: 'Does `cv.wait(mu)` release the mutex atomically when going to sleep?',
+    pitfall: 'Writing `if (!queue.empty())` around `wait()` and reading from an empty queue under load.'
+  },
+  {
+    id: 'iq-os-producer-consumer',
+    trackId: 'os',
+    difficulty: 'Mid-Level',
+    tags: ['Synchronization', 'Classic Problems'],
+    q: 'In Bounded-Buffer Producer-Consumer, why does acquiring `mutex` BEFORE `wait(empty)` cause a deadlock?',
+    hint: 'Sleeping while holding the lock blocks the opposite side forever.',
+    a: 'When the buffer is full (`empty == 0`), a producer that locks `mutex` first and then calls `wait(empty)` goes to sleep **while still holding `mutex`**. When a consumer tries to remove an item and free a slot, it blocks forever waiting for `mutex` → instant deadlock! Always call `wait(empty)`/`wait(full)` *before* `wait(mutex)`.',
+    followUp: 'How do you prevent writer starvation in the Readers-Writers problem?',
+    pitfall: 'Reversing semaphore and mutex acquisition order.'
+  },
+  {
+    id: 'iq-os-priority-inversion',
+    trackId: 'os',
+    difficulty: 'Senior',
+    tags: ['Scheduling', 'Concurrency'],
+    q: 'What is Priority Inversion (the famous Mars Pathfinder bug) and how do kernels fix it?',
+    hint: 'High waits on Low while Medium preempts Low.',
+    a: 'A **High-priority** task blocks on a mutex held by a **Low-priority** task. Meanwhile a **Medium-priority** task (needing no lock!) repeatedly preempts Low, indirectly starving High indefinitely! Fix: **Priority Inheritance** temporarily boosts Low’s effective priority up to High’s until Low releases the mutex.',
+    followUp: 'What is the Priority Ceiling protocol alternative?',
+    pitfall: 'Assuming priority scheduling automatically guarantees high-priority tasks always run first.'
   },
   {
     id: 'iq-os-deadlock',
@@ -351,6 +483,39 @@ export const INTERVIEW_QS: InterviewQuestion[] = [
     pitfall: 'Mixing up deadlock avoidance (runtime safe-state check) with prevention (structural rule).'
   },
   {
+    id: 'iq-os-deadlock-handling',
+    trackId: 'os',
+    difficulty: 'Mid-Level',
+    tags: ['Deadlocks', 'Bankers'],
+    q: 'Compare the 4 deadlock handling strategies: Prevention, Avoidance (Banker’s), Detection/Recovery, and Ignorance (Ostrich).',
+    hint: 'Note what real general-purpose OSes (Linux/Windows) actually use.',
+    a: '**Prevention:** structurally break a Coffman condition (e.g., global lock order). **Avoidance (Banker’s):** require processes to declare max resource needs upfront and grant requests only if a safe execution sequence exists (impractical when max need is unknown). **Detection & Recovery:** detect cycles periodically and abort/rollback one victim. **Ostrich (Ignorance):** ignore ultra-rare OS deadlocks—Linux/Windows use this for most user resources while DBs use Detection & Abort.',
+    followUp: 'Is every **unsafe state** in Banker’s Algorithm guaranteed to deadlock immediately?',
+    pitfall: 'Saying "unsafe state = deadlocked state" (unsafe only means deadlock *cannot be ruled out*).'
+  },
+  {
+    id: 'iq-os-virtual-memory-tlb',
+    trackId: 'os',
+    difficulty: 'Mid-Level',
+    tags: ['Virtual Memory', 'TLB'],
+    q: 'Explain Paging, Page Tables, and the Effective Memory Access Time (EMAT) formula with a TLB.',
+    hint: 'Cache hit = 1 TLB + 1 RAM; miss = 1 TLB + 2 RAM.',
+    a: 'The MMU splits each virtual address into `(Page Number, Offset)` and looks up the physical frame in the **Page Table**. Because the Page Table itself lives in RAM, naive lookup takes 2 RAM accesses per instruction. The **TLB** (Translation Lookaside Buffer) is a tiny ultra-fast hardware cache of recent VPN→PFN mappings. `EMAT = h*(t + m) + (1 - h)*(t + 2m)` where `h` is TLB hit ratio (~99%), `t` TLB time, and `m` RAM time.',
+    followUp: 'Why do 64-bit OSes use **multi-level** (4-level/5-level) page tables instead of one flat array?',
+    pitfall: 'Forgetting to add the Page Table memory lookup (`+ m`) on a TLB miss.'
+  },
+  {
+    id: 'iq-os-demand-paging-fault',
+    trackId: 'os',
+    difficulty: 'Mid-Level',
+    tags: ['Virtual Memory', 'Paging'],
+    q: 'Walk through the steps the OS takes when a Page Fault occurs.',
+    hint: 'Trap → validate → allocate frame → disk I/O → update page table → restart instruction.',
+    a: '1. CPU accesses a virtual page whose valid bit is `0` → traps to OS. 2. OS checks whether the address is legal (if invalid → **Segmentation Fault / SIGSEGV**!). 3. Find a free RAM frame (or evict a victim page, writing back to swap if dirty). 4. Schedule disk I/O to load the page (meanwhile run another process). 5. Update page table entry (`valid = 1`) and restart the faulting instruction.',
+    followUp: 'Distinguish a **minor (soft)** page fault from a **major (hard)** page fault.',
+    pitfall: 'Confusing a normal demand-paging fault with a fatal crash (SIGSEGV).'
+  },
+  {
     id: 'iq-os-thrashing',
     trackId: 'os',
     difficulty: 'Mid-Level',
@@ -360,6 +525,116 @@ export const INTERVIEW_QS: InterviewQuestion[] = [
     a: 'Thrashing occurs when the combined working sets of active processes exceed physical RAM, causing constant page faults and disk swapping so CPU utilization collapses. Kernels mitigate it using Working Set tracking, Page Fault Frequency (PFF) bounds, or suspending low-priority processes to lower the degree of multiprogramming.',
     followUp: 'Why does the TLB dramatically speed up paged memory access?',
     pitfall: 'Assuming adding more runnable processes always increases CPU throughput.'
+  },
+  {
+    id: 'iq-os-beladys-anomaly',
+    trackId: 'os',
+    difficulty: 'Mid-Level',
+    tags: ['Paging', 'Algorithms'],
+    q: 'What is Belady’s Anomaly and which page-replacement algorithms are immune to it?',
+    hint: 'FIFO vs stack algorithms (LRU, Optimal).',
+    a: '**Belady’s Anomaly** is the counter-intuitive case where giving a process **more** physical RAM frames causes **more** page faults. It happens in **FIFO** (First-In, First-Out) because FIFO violates the inclusion property. **Stack algorithms**—**LRU** (Least Recently Used) and **Optimal**—are mathematically immune because the `k`-frame set is always a subset of the `(k+1)`-frame set.',
+    followUp: 'Why do real OS kernels approximate LRU using the **Clock (Second-Chance)** algorithm?',
+    pitfall: 'Claiming LRU can suffer Belady’s Anomaly.'
+  },
+  {
+    id: 'iq-os-fragmentation',
+    trackId: 'os',
+    difficulty: 'Fresher',
+    tags: ['Memory', 'Paging'],
+    q: 'Compare Internal Fragmentation vs External Fragmentation—which does Paging eliminate?',
+    hint: 'Wasted space *inside* an allocated page vs scattered *gaps* between allocations.',
+    a: '**Internal Fragmentation** is unused space *inside* an allocated fixed-size block (e.g., a process needs 4.2 KB so gets two 4 KB pages → 3.8 KB wasted inside the last page). **External Fragmentation** occurs when total free RAM is sufficient, yet broken into tiny non-contiguous holes that can’t fit a contiguous request. **Paging completely eliminates external fragmentation**, leaving only minor internal fragmentation (averaging half a page per process).',
+    followUp: 'Which fragmentation does **Segmentation** suffer from instead?',
+    pitfall: 'Saying paging eliminates *both* internal and external fragmentation.'
+  },
+  {
+    id: 'iq-os-paging-vs-segmentation',
+    trackId: 'os',
+    difficulty: 'Fresher',
+    tags: ['Memory', 'OS'],
+    q: 'Compare Paging vs Segmentation in memory management.',
+    hint: 'Fixed physical blocks (invisible to programmer) vs logical variable sections.',
+    a: '**Paging** splits memory into **fixed-size** pages/frames—invisible to the program, zero external fragmentation, easy swap. **Segmentation** splits memory into **variable-size** logical units (code, heap, stack, library)—matches programmer view and simplifies sharing/protection, but suffers **external fragmentation**. Modern x86-64 combines flat virtual segments with multi-level paging.',
+    followUp: 'Why is the page size typically 4 KB (and when do HugePages like 2 MB help databases)?',
+    pitfall: 'Mixing up fixed-size pages with variable-size segments.'
+  },
+  {
+    id: 'iq-os-cache-locality',
+    trackId: 'os',
+    difficulty: 'Mid-Level',
+    tags: ['Architecture', 'Memory'],
+    q: 'Explain Temporal vs Spatial Locality and how they drive CPU caches, TLB, and page replacement.',
+    hint: 'Reusing same address soon vs accessing adjacent addresses.',
+    a: '**Temporal locality:** recently accessed data will likely be accessed again soon (loop counters, hot functions—drives LRU caches). **Spatial locality:** addresses *near* a recently accessed address will likely be accessed soon (array scans, sequential instructions—drives 64-byte CPU cache lines and 4 KB OS page prefetching).',
+    followUp: 'Why is iterating a 2D array row-by-row far faster than column-by-column in C/Java/Go?',
+    pitfall: 'Ignoring cache-line locality when analyzing real-world algorithm latency.'
+  },
+  {
+    id: 'iq-os-disk-scheduling',
+    trackId: 'os',
+    difficulty: 'Fresher',
+    tags: ['Disk', 'Exam Core'],
+    q: 'Compare SSTF, SCAN (Elevator), C-SCAN, and LOOK disk scheduling—and why SSDs skip them.',
+    hint: 'Head movement seek minimization + starvation vs uniform wait.',
+    a: '**SSTF** picks the nearest cylinder—minimizes average seek but can **starve** far tracks. **SCAN** sweeps edge-to-edge serving requests and reverses. **C-SCAN** serves only one direction and jumps back, giving **uniform wait time**. **LOOK / C-LOOK** stop at the last actual request instead of wasting travel to track `0`/max. **SSDs/NVMe** have no mechanical read head or seek latency, using parallel multi-queue I/O schedulers instead.',
+    followUp: 'Why is seek time + rotational latency the dominant cost on spinning HDDs?',
+    pitfall: 'Assuming SCAN/Elevator scheduling improves NVMe SSD throughput.'
+  },
+  {
+    id: 'iq-os-inodes-links',
+    trackId: 'os',
+    difficulty: 'Fresher',
+    tags: ['File Systems', 'Linux'],
+    q: 'What does a Linux inode store, and compare Hard Links vs Symbolic (Soft) Links.',
+    hint: 'Same inode pointer vs path string pointer; dangling links.',
+    a: 'An **inode** stores file metadata (type, permissions, owner, size, timestamps, reference link count, and data-block pointers)—**not the filename** (filenames live inside directory entries). A **Hard Link** points directly to the **same inode** (deleting the original name keeps the data alive while link count > 0; cannot span filesystems or link directories). A **Soft Link** stores a **path string** (works across filesystems & directories, but breaks into a dangling link if the target moves/deletes).',
+    followUp: 'If a file has link count 0 yet a process still holds it open, when are its blocks freed?',
+    pitfall: 'Thinking filenames are stored inside the inode itself.'
+  },
+  {
+    id: 'iq-os-journaling',
+    trackId: 'os',
+    difficulty: 'Mid-Level',
+    tags: ['File Systems', 'Reliability'],
+    q: 'Why do modern file systems like ext4 and XFS use Journaling?',
+    hint: 'Crash consistency without slow full-disk `fsck` scans.',
+    a: 'Updating multiple filesystem metadata blocks (inode, bitmap, directory) isn’t atomic—a sudden power loss can corrupt structure. **Journaling** logs intended changes sequentially to an append-only **journal** *before* modifying main disk structures. On reboot, the OS simply replays committed journal entries in seconds rather than scanning the entire terabyte disk with `fsck`.',
+    followUp: 'How does journaling conceptually resemble a database Write-Ahead Log (WAL)?',
+    pitfall: 'Thinking journaling eliminates the need for backups against physical disk failure.'
+  },
+  {
+    id: 'iq-os-raid',
+    trackId: 'os',
+    difficulty: 'Fresher',
+    tags: ['Storage', 'RAID'],
+    q: 'Compare RAID 0, 1, 5, 6, and 10—which is best for high-write production databases?',
+    hint: 'Parity write penalty vs mirrored striping.',
+    a: '**RAID 0** (stripe, min 2): fast, **zero** fault tolerance. **RAID 1** (mirror, min 2): 1-disk fault tolerance, 50% capacity. **RAID 5** (stripe + 1 parity, min 3): survives 1 failure, suffers parity write penalty and slow risky rebuilds on large drives. **RAID 6** (double parity, min 4): survives 2 failures. **RAID 10** (mirror + stripe, min 4): survives 1 failure per mirror pair with zero parity penalty and fastest rebuild—**best for write-heavy databases**.',
+    followUp: 'Why is "RAID is NOT a backup" a golden ops rule?',
+    pitfall: 'Thinking RAID prevents accidental `DROP TABLE`, ransomware, or datacenter loss.'
+  },
+  {
+    id: 'iq-os-dma-interrupts',
+    trackId: 'os',
+    difficulty: 'Mid-Level',
+    tags: ['I/O', 'Architecture'],
+    q: 'Compare Polling, Interrupt-driven I/O, and DMA (Direct Memory Access).',
+    hint: 'Keep the CPU free from copying every byte from disk/NIC to RAM.',
+    a: '**Polling** wastes CPU spinning on a device status flag. **Interrupt-driven I/O** frees the CPU until the device signals readiness, but the CPU still copies bytes individually. **DMA** lets a dedicated controller transfer entire bulk blocks directly between I/O devices (NVMe/NIC) and RAM, interrupting the CPU **only once** when the full transfer completes—enabling gigabit networking and fast disk throughput.',
+    followUp: 'What is zero-copy I/O (`sendfile`), and how does Kafka leverage it?',
+    pitfall: 'Confusing hardware interrupts (from devices) with software traps (system calls).'
+  },
+  {
+    id: 'iq-os-multilevel-paging-math',
+    trackId: 'os',
+    difficulty: 'Senior',
+    tags: ['Virtual Memory', 'Math'],
+    q: 'Calculate the page-table overhead for a 32-bit address space with 4 KB pages and 4-byte PTEs—why do we use multi-level tables?',
+    hint: '2^32 / 2^12 = 2^20 entries × 4 bytes = 4 MB per process.',
+    a: 'With 4 KB (`2^12`) pages, a 32-bit (`2^32`) space has `2^20` (~1M) pages. At 4 bytes/entry, ONE flat page table takes **4 MB per process**—even for a tiny 20 KB program (400 MB wasted for 100 processes!). **Multi-level page tables** allocate second-level tables *only* for actively mapped virtual regions (sparse trees), keeping tiny processes down to a few KB of page-table RAM.',
+    followUp: 'How does an **Inverted Page Table** scale when address spaces hit 64 bits?',
+    pitfall: 'Forgetting each running process needs its own independent page table.'
   },
   /* ---------- COMPUTER NETWORKS ---------- */
   {

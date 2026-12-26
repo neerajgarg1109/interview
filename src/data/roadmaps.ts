@@ -298,5 +298,32 @@ export const ROADMAPS: Roadmap[] = [
         ]
       }
     ]
+  },
+  {
+    id: 'os-mastery',
+    title: 'Operating Systems Mastery Plan (2 Weeks)',
+    subtitle: 'Complete B.Tech/MCA, GATE & interview prep: processes/threads/IPC, CPU scheduling, synchronization, deadlocks, paging/TLB, disk, inodes, and RAID.',
+    weeks: [
+      {
+        week: 'Week 1',
+        focus: 'Processes, Scheduling & Concurrency Sync',
+        tasks: [
+          { id: 'os-1', label: 'Processes, Threads, Context Switching & IPC', href: '/tutorials/os/processes-threads-context-switch', kind: 'Lesson' },
+          { id: 'os-2', label: 'CPU Process Scheduling & Live Gantt Charts', href: '/tutorials/os/process-scheduling', kind: 'Lesson' },
+          { id: 'os-3', label: 'Process Sync: Mutex, Semaphores, Monitors & Classics', href: '/tutorials/os/process-sync-mutex-semaphores', kind: 'Lesson' },
+          { id: 'os-4', label: 'Drill 28 Operating Systems Interview Flashcards', href: '/interview/os', kind: 'Interview' }
+        ]
+      },
+      {
+        week: 'Week 2',
+        focus: 'Deadlocks, Virtual Memory, Storage & Verification',
+        tasks: [
+          { id: 'os-5', label: 'Deadlocks, Coffman Conditions & Banker’s Algorithm', href: '/tutorials/os/deadlocks-bankers', kind: 'Lesson' },
+          { id: 'os-6', label: 'Virtual Memory, Paging, TLB & Thrashing', href: '/tutorials/os/virtual-memory-paging', kind: 'Lesson' },
+          { id: 'os-7', label: 'Memory Allocation, File Systems, Disk Scheduling & RAID', href: '/tutorials/os/memory-allocation-disk-filesystems', kind: 'Lesson' },
+          { id: 'os-8', label: 'Pass the 20-Question OS MCQ Sprint', href: '/quiz/os', kind: 'Quiz' }
+        ]
+      }
+    ]
   }
 ];

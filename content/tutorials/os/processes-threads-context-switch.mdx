@@ -1,0 +1,65 @@
+---
+title: "Processes, Threads, Context Switching & IPC"
+shortTitle: "Processes, Threads & IPC"
+summary: "Master User vs Kernel mode, PCB & process states, Process vs Thread memory layout, fork() with Copy-on-Write, Zombie/Orphan processes, and IPC mechanisms."
+version: "2026 Ed."
+level: "Beginner → Mid"
+updated: "Dec 2026"
+order: 1
+tags: ["os", "processes", "threads", "ipc", "syscalls"]
+---
+
+Every Operating Systems interview opens with **how the OS isolates programs and shares the CPU**—user/kernel transitions, threads vs processes, and what actually happens during `fork()`.
+
+## User Mode vs Kernel Mode (Dual-Mode Protection)
+
+- **User Mode (Ring 3):** Restricted privilege; cannot execute direct hardware I/O or modify page tables.
+- **Kernel Mode (Ring 0):** Full hardware access; executes system calls (`read`, `write`, `fork`, `mmap`), interrupts, and the scheduler.
+- Switching via a **system call** saves CPU registers, traps into the kernel, validates arguments, executes privileged work, and returns safely—this trap costs hundreds of nanoseconds (far more than a normal function call).
+
+## Process vs Thread
+
+| Trait | Process | Thread |
+| --- | --- | --- |
+| Memory Space | **Isolated** virtual address space | **Shared** code, heap, data, and open files |
+| Private State | Everything (PCB, page table, FDs) | Own **stack**, registers, PC, thread ID |
+| Creation / Switch Cost | Heavy (TLB flush on page-table swap) | Light (keeps same address space / TLB!) |
+| Failure Blast Radius | Crash stays contained to process | Uncaught segfault crashes **entire** process |
+| Communication | Needs **IPC** | Direct shared memory (needs locks/atomics) |
+
+## Process States & Control Block (PCB)
+
+```text
+New → Ready ⇄ Running → Terminated
+         ▲       │
+         └─ Waiting (Blocked on I/O or Lock)
+```
+
+The **PCB** stores PID, state, program counter, CPU registers, scheduling priority, open file descriptors, and page-table pointer. During a **context switch**, the kernel saves the current PCB and restores the next—pure overhead where zero useful user code executes.
+
+## `fork()`, Copy-on-Write, Zombie & Orphan Processes
+
+- **`fork()` + Copy-on-Write (CoW):** Returns `0` in the child and the child's PID in the parent. Modern Linux does **not** eagerly duplicate all RAM—parent and child share read-only pages until one writes, copying only the modified 4 KB page!
+- **Zombie Process (`Z`):** Finished executing, yet its exit status stays in the process table because its parent hasn't called `wait()`/`waitpid()`. Consumes a PID slot (not real RAM).
+- **Orphan Process:** Parent exited *before* the child; immediately adopted (re-parented) by PID `1` (`init`/`systemd`), which cleans up its exit status cleanly.
+
+## Inter-Process Communication (IPC)
+
+| Mechanism | Speed | Best Use Case |
+| --- | --- | --- |
+| **Pipe / FIFO** | Fast (kernel buffer) | Shell pipelines (`ls \| grep txt`), parent-child byte streams |
+| **Message Queue** | Medium | Structured asynchronous message passing |
+| **Shared Memory (`shm`)** | **Fastest** (zero kernel copy!) | High-frequency trading, video frames (requires Mutex/Semaphore!) |
+| **Sockets (Unix/TCP)** | Medium | Local daemons (Docker socket) & networked machines |
+
+<Checkpoint
+  question="What is a Zombie process in Linux, and how is it actually cleaned up?"
+  options={[
+    "A process consuming 100% CPU in an infinite loop — kill with SIGKILL",
+    "A terminated process whose exit status remains in the process table until its parent calls wait()/waitpid()",
+    "An orphan process with no executable file on disk",
+    "A thread stuck waiting on a Mutex forever"
+  ]}
+  answer={1}
+  explanation="You cannot kill an already-dead zombie directly; its parent must reap its exit status (or if the parent exits, PID 1 adopts and reaps it)."
+/>

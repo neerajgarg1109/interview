@@ -1,0 +1,69 @@
+---
+title: "Memory Allocation, File Systems, Disk Scheduling & RAID"
+shortTitle: "Memory, Disk & RAID"
+summary: "Distinguish internal vs external fragmentation, Belady's Anomaly, SCAN/C-SCAN disk scheduling, Linux inodes/links, journaling, and RAID 0/1/5/6/10."
+version: "2026 Ed."
+level: "Intermediate"
+updated: "Dec 2026"
+order: 6
+tags: ["os", "memory", "disk-scheduling", "filesystems", "raid"]
+---
+
+These three topics dominate B.Tech/MCA semester exams, GATE CS, and backend infrastructure interviews.
+
+## Contiguous Memory Allocation & Fragmentation
+
+| Strategy | Picks... | Trade-off |
+| --- | --- | --- |
+| **First Fit** | First hole big enough | Fast, clusters leftovers near start |
+| **Best Fit** | Smallest hole big enough | Leaves tiny useless slivers (**external fragmentation**) |
+| **Worst Fit** | Largest hole available | Leaves medium reusable holes; slower |
+
+- **Internal Fragmentation:** Wasted space *inside* an allocated block/page (e.g., allocating a 4 KB page for a 1 KB file → 3 KB wasted).
+- **External Fragmentation:** Total free memory is enough, yet scattered into tiny non-contiguous gaps (solved by **Paging** or **Compaction**).
+- **Belady’s Anomaly:** In **FIFO** page replacement, adding *more* physical RAM frames can paradoxically cause **more** page faults! Stack algorithms like **LRU** and **Optimal** are mathematically immune.
+
+## Disk Scheduling Algorithms (HDD Seek Time)
+
+- **FCFS:** Fair, wild back-and-forth head swings.
+- **SSTF (Shortest Seek Time First):** Low average seek, **starves** far cylinders.
+- **SCAN (Elevator):** Sweeps head edge-to-edge serving requests; reverses direction.
+- **C-SCAN (Circular SCAN):** Serves only one direction, jumps back to start → **uniform wait time**.
+- **LOOK / C-LOOK:** Same as SCAN/C-SCAN, but reverses at the **last pending request** instead of the physical disk edge.
+
+*(Modern NVMe SSDs have no moving read/write head, so they replace elevator queues with parallel multi-queue schedulers like `kyber`/`none`.)*
+
+## File Systems: Inodes, Hard Links vs Soft Links
+
+In Unix/Linux, a filename is just a directory entry pointing to an **inode** (metadata: size, owner, permissions, timestamps, block pointers — **NOT the filename itself**):
+
+| Feature | Hard Link (`ln a b`) | Soft / Symbolic Link (`ln -s a b`) |
+| --- | --- | --- |
+| Points to | **Same inode number** | Target **file path string** |
+| Delete original `a` | `b` still works (data kept while link count > 0) | `b` becomes a **dangling/broken** link |
+| Across filesystems? | No | **Yes** |
+| Link to directories? | Usually forbidden (prevents cycles) | **Yes** |
+
+- **Journaling (`ext4`, `XFS`):** Writes metadata changes to a crash-safe log *before* updating filesystem blocks—allowing instant consistent recovery after power loss instead of hours of `fsck`.
+
+## RAID Levels Cheat Sheet
+
+| Level | Technique | Min Disks | Fault Tolerance | Best For |
+| --- | --- | :---: | --- | --- |
+| **RAID 0** | Striping | 2 | **0** (1 failure loses ALL data!) | Pure speed / scratch cache |
+| **RAID 1** | Mirroring | 2 | 1 per mirror pair | OS boot drives, small critical DBs |
+| **RAID 5** | Striping + single distributed parity | 3 | 1 disk | Read-heavy archival storage |
+| **RAID 6** | Striping + **double** parity | 4 | **2 disks** | Large arrays (safer rebuilds) |
+| **RAID 10** | Mirror + Stripe (1+0) | 4 | 1 per mirror pair (fast rebuild) | **High-write production databases** |
+
+<Checkpoint
+  question="Which page replacement algorithm can suffer from Belady's Anomaly (more page faults when given MORE memory frames)?"
+  options={[
+    "LRU (Least Recently Used)",
+    "Optimal (Belady's MIN)",
+    "FIFO (First-In, First-Out)",
+    "LFU"
+  ]}
+  answer={2}
+  explanation="FIFO is not a stack algorithm, so enlarging the frame count does not guarantee the old frame set stays a subset of the new frame set."
+/>
