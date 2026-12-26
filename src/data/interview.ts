@@ -959,6 +959,105 @@ export const INTERVIEW_QS: InterviewQuestion[] = [
     pitfall: 'Thinking the lexer validates type safety or variable declarations (that happens in semantic analysis).'
   },
   {
+    id: 'iq-cd-frontend-vs-backend',
+    trackId: 'compiler-design',
+    difficulty: 'Fresher',
+    tags: ['Phases', 'Architecture'],
+    q: 'Split a compiler into Analysis (Front-End) vs Synthesis (Back-End) phases.',
+    hint: 'Source-dependent understanding vs target-CPU code emission.',
+    a: '**Front-End (Analysis — language-dependent):** Lexical Analysis, Syntax Analysis, Semantic Analysis, and Intermediate Code Generation (IR). **Middle-End:** Target-independent IR optimizations (constant folding, DCE, LICM). **Back-End (Synthesis — target-dependent):** Instruction selection, register allocation, instruction scheduling, and emitting x86-64/ARM64 machine code.',
+    followUp: 'Where does the Symbol Table interact during compilation (across almost every phase)?',
+    pitfall: 'Placing register allocation in the front-end.'
+  },
+  {
+    id: 'iq-cd-compiler-interpreter-jit',
+    trackId: 'compiler-design',
+    difficulty: 'Fresher',
+    tags: ['Execution', 'JIT'],
+    q: 'Compare an AOT Compiler, an Interpreter, and a JIT Compiler (JVM HotSpot / V8).',
+    hint: 'Startup latency vs peak throughput vs runtime profiling.',
+    a: '**AOT Compiler (C, Rust, Go):** compiles full source to native machine code ahead of time → fastest startup and peak throughput, slower builds, platform-specific binaries. **Interpreter:** executes AST/source directly line by line → instant start, slower tight loops. **JIT Compiler (HotSpot, V8):** starts fast via interpretation/baseline bytecode, profiles hot functions/loops at runtime, and compiles hot paths straight to optimized native machine code (with speculative inlining and deoptimization).',
+    followUp: 'How does Python 3.13 / Java 21 use tiered compilation?',
+    pitfall: 'Calling Java purely interpreted or purely compiled (it compiles to bytecode AOT and machine code via JIT).'
+  },
+  {
+    id: 'iq-cd-token-lexeme-pattern',
+    trackId: 'compiler-design',
+    difficulty: 'Fresher',
+    tags: ['Lexer', 'Basics'],
+    q: 'Define Token, Lexeme, and Pattern with an example.',
+    hint: 'Abstract category vs actual matched text vs matching regex rule.',
+    a: 'For `float rate = 3.14;`: **Token** is the abstract syntactic category passed to the parser (`<ID>`, `<ASSIGN>`, `<FLOAT_LIT>`). **Lexeme** is the exact substring in source (`rate`, `=`, `3.14`). **Pattern** is the regex/rule describing all valid lexemes for that token (`[a-zA-Z_][a-zA-Z0-9_]*`).',
+    followUp: 'Why does the lexer attach an attribute value (like `"rate"` or `3.14`) to identifier/literal tokens?',
+    pitfall: 'Using Token and Lexeme interchangeably in viva/exam definitions.'
+  },
+  {
+    id: 'iq-cd-maximal-munch',
+    trackId: 'compiler-design',
+    difficulty: 'Fresher',
+    tags: ['Lexer', 'DFA'],
+    q: 'Explain the Maximal Munch (Longest Match) rule and Rule Priority in lexical analyzers.',
+    hint: 'Resolving `intx` vs `int` + `x`, and `if` vs identifier.',
+    a: 'When multiple regex rules could match at the current input position: (1) **Maximal Munch** selects the **longest** matching prefix (`intx` → single `<ID: "intx">`, `>=` → single `<GE>`, never `>` + `=`). (2) **Rule Priority** breaks exact length ties (`if` matches both keyword and identifier at length 2, so the keyword rule listed first wins).',
+    followUp: 'What classic C++ ambiguity (`vector<vector<int>>`) historically tripped Maximal Munch (`>>` token)?',
+    pitfall: 'Forgetting Maximal Munch checks longest match *before* rule order priority.'
+  },
+  {
+    id: 'iq-cd-regex-nfa-dfa',
+    trackId: 'compiler-design',
+    difficulty: 'Mid-Level',
+    tags: ['Automata', 'Lexer'],
+    q: 'Trace Regex → NFA → DFA → Minimized DFA and explain why lexers compile to DFAs.',
+    hint: 'Thompson’s construction → Subset construction → O(1) transition per character.',
+    a: 'Tools like `flex` convert regexes into an **NFA** with `ε`-transitions (Thompson’s construction — `O(|r|)` states), convert NFA to **DFA** via **Subset Construction** (worst-case `2^k` states, usually compact in practice), and minimize via partition refinement (Myhill-Nerode). DFAs guarantee strictly **`O(n)` scanning** with a single table lookup per input character—avoiding exponential ReDoS backtracking!',
+    followUp: 'Why can naive backtracking regex engines suffer catastrophic ReDoS on `(a+)+b`?',
+    pitfall: 'Claiming DFAs recognize strictly more languages than NFAs (they recognize the exact same **Regular Languages**!).'
+  },
+  {
+    id: 'iq-cd-regex-limits-cfg',
+    trackId: 'compiler-design',
+    difficulty: 'Fresher',
+    tags: ['Automata', 'CFG'],
+    q: 'Why can’t regular expressions (finite automata) parse nested parentheses `((()))` or HTML?',
+    hint: 'Finite states cannot count arbitrarily deep nesting.',
+    a: 'A DFA/NFA has a **fixed, finite number of states**, so it cannot count unbounded nesting depth (proven by the **Pumping Lemma** for `{ a^n b^n }`). Nested blocks, balanced parentheses, and arithmetic precedence require a **Context-Free Grammar (CFG)** and a **Pushdown Automaton (stack)**.',
+    followUp: 'Which Chomsky hierarchy type covers Context-Free Grammars (Type 2)?',
+    pitfall: 'Trying to validate arbitrary nested HTML/JSON with a single regular expression.'
+  },
+  {
+    id: 'iq-cd-symbol-table',
+    trackId: 'compiler-design',
+    difficulty: 'Fresher',
+    tags: ['Symbol Table', 'Scoping'],
+    q: 'What is stored in a Symbol Table and what data structure supports nested lexical scopes cleanly?',
+    hint: 'Stack of HashMaps (one table per block scope).',
+    a: 'A Symbol Table maps identifier names to their **type, scope level, memory offset/register, parameter types, and array bounds**. For nested `{ ... }` lexical blocks, compilers commonly maintain a **stack of Hash Tables** (or chained parent pointers): entering a block pushes a new table; lookup searches from top downward (naturally handling **variable shadowing**!); leaving pops the inner table in O(1).',
+    followUp: 'How does scoping differ for static (lexical) vs dynamic scoping?',
+    pitfall: 'Thinking the symbol table is deleted immediately after parsing finishes.'
+  },
+  {
+    id: 'iq-cd-ambiguous-grammar',
+    trackId: 'compiler-design',
+    difficulty: 'Mid-Level',
+    tags: ['Grammars', 'Parsing'],
+    q: 'What makes a CFG ambiguous, and can any ambiguous grammar be LL(1) or LR(1)?',
+    hint: 'Two distinct parse trees/leftmost derivations for the same input string.',
+    a: 'A grammar is **ambiguous** if at least one valid string produces **two or more distinct parse trees** (e.g., `E -> E + E | E * E | id` parses `id + id * id` two ways). **No ambiguous grammar is EVER `LL(k)` or `LR(k)`** for any `k`! Fix it by introducing precedence tiers (`E -> E + T | T`, `T -> T * F | F`) or explicit associativity directives in Bison/Yacc.',
+    followUp: 'Show how `E -> E - id | id` encodes **left associativity** (`(a - b) - c`).',
+    pitfall: 'Thinking ambiguity means a grammar accepts invalid syntax (it accepts valid strings with multiple meanings).'
+  },
+  {
+    id: 'iq-cd-dangling-else',
+    trackId: 'compiler-design',
+    difficulty: 'Mid-Level',
+    tags: ['Grammars', 'Conflicts'],
+    q: 'What is the dangling-else problem and how do real parsers resolve it?',
+    hint: 'Shift/Reduce conflict pairing `else` with the closest `if`.',
+    a: 'In `if E1 then if E2 then S1 else S2`, the `else` could attach to either the outer or inner `if`, creating a **Shift/Reduce conflict** in LR parsers. You can rewrite the grammar into matched/unmatched statements—or use the standard parser-generator convention: **prefer Shift over Reduce**, binding `else` to the **nearest unmatched `if`**.',
+    followUp: 'How do Python’s indentation and Go’s mandatory braces avoid dangling-else entirely?',
+    pitfall: 'Saying the conflict is a Reduce/Reduce conflict (it is **Shift/Reduce**).'
+  },
+  {
     id: 'iq-cd-ll1',
     trackId: 'compiler-design',
     difficulty: 'Mid-Level',
@@ -970,6 +1069,94 @@ export const INTERVIEW_QS: InterviewQuestion[] = [
     pitfall: 'Assuming LR parsers also forbid left recursion (bottom-up LR parsers handle left recursion naturally).'
   },
   {
+    id: 'iq-cd-left-factoring',
+    trackId: 'compiler-design',
+    difficulty: 'Fresher',
+    tags: ['Parsing', 'LL(1)'],
+    q: 'What is Left Factoring and when is it required in top-down LL(1) parsing?',
+    hint: 'Two alternatives starting with the exact same prefix (`A -> αβ | αγ`).',
+    a: 'When a non-terminal has productions sharing a common prefix (e.g., `S -> if E then S | if E then S else S`), an LL(1) parser cannot choose with just 1 token of lookahead. **Left factoring** defers the choice: `S -> if E then S S\'`, `S\' -> else S | ε`.',
+    followUp: 'Does left factoring alone eliminate ambiguity in the dangling-else grammar?',
+    pitfall: 'Confusing left factoring (common prefix) with left recursion (`A -> Aα`).'
+  },
+  {
+    id: 'iq-cd-first-follow',
+    trackId: 'compiler-design',
+    difficulty: 'Mid-Level',
+    tags: ['Parsing', 'FIRST/FOLLOW'],
+    q: 'How are `FIRST` and `FOLLOW` sets used to build an LL(1) parsing table (and detect conflicts)?',
+    hint: 'Predict terminal start tokens; use FOLLOW only when a rule can derive ε.',
+    a: '**`FIRST(α)`** is the set of terminals that can begin strings derived from `α` (plus `ε` if nullable). **`FOLLOW(A)`** is the set of terminals (including `$`) that can immediately follow non-terminal `A` in some derivation. For production `A -> α`, insert it into `Table[A, t]` for every `t ∈ FIRST(α)`; if `ε ∈ FIRST(α)`, also insert it for every `t ∈ FOLLOW(A)`. If **any cell gets 2+ entries**, the grammar is **NOT LL(1)**.',
+    followUp: 'Can `ε` ever appear inside a `FOLLOW(A)` set (no!—only terminals and `$`)?',
+    pitfall: 'Putting `ε` inside `FOLLOW` or forgetting to put `$` inside `FOLLOW(StartSymbol)`.'
+  },
+  {
+    id: 'iq-cd-ll-vs-lr',
+    trackId: 'compiler-design',
+    difficulty: 'Mid-Level',
+    tags: ['Parsing', 'LR'],
+    q: 'Compare Top-Down (LL) vs Bottom-Up (LR) parsers.',
+    hint: 'Leftmost derivation from root vs rightmost derivation in reverse from leaves.',
+    a: '**LL (Top-Down):** scans **L**eft-to-right, constructs **L**eftmost derivation from start symbol down to leaves; intuitive to hand-code (recursive descent — used by GCC/Clang/Go!), rejects left recursion. **LR (Bottom-Up):** scans **L**eft-to-right, builds **R**ightmost derivation in **reverse** using shift-reduce actions; strictly more powerful, handles left recursion natively, and suits parser generators (Yacc/Bison).',
+    followUp: 'Why do production compilers like Clang, Rustc, and Go still hand-write recursive-descent parsers?',
+    pitfall: 'Saying LR means scanning the source code right-to-left (both scan Left-to-right!).'
+  },
+  {
+    id: 'iq-cd-lr-hierarchy',
+    trackId: 'compiler-design',
+    difficulty: 'Mid-Level',
+    tags: ['LR Parsing', 'GATE'],
+    q: 'Compare `LR(0)`, `SLR(1)`, `LALR(1)`, and `CLR(1)` in power and table size.',
+    hint: '`LR(0) ⊂ SLR(1) ⊂ LALR(1) ⊂ CLR(1)`; state counts match for LR(0)/SLR/LALR.',
+    a: 'Power order: **`LL(1) ⊂ LR(0) ⊂ SLR(1) ⊂ LALR(1) ⊂ CLR(1)`**. `LR(0)` uses zero lookahead (weakest). `SLR(1)` reduces on global `FOLLOW(A)`. `CLR(1)` tracks exact per-item lookaheads (strongest, huge state count). **`LALR(1)`** merges `CLR(1)` states with identical `LR(0)` item cores—keeping almost full `CLR(1)` power at the **exact same tiny state count as `LR(0)`/`SLR(1)`** (used in Yacc/Bison).',
+    followUp: 'When merging CLR(1) states into LALR(1), can a **Shift/Reduce** conflict be introduced (no—only Reduce/Reduce!)?',
+    pitfall: 'Thinking LALR(1) has more states than SLR(1) (they have the exact same number of states!).'
+  },
+  {
+    id: 'iq-cd-sr-vs-rr-conflict',
+    trackId: 'compiler-design',
+    difficulty: 'Mid-Level',
+    tags: ['LR Parsing', 'Conflicts'],
+    q: 'Distinguish a Shift/Reduce (S/R) conflict from a Reduce/Reduce (R/R) conflict.',
+    hint: 'Shift next token vs reduce stack top, vs choosing between two reductions.',
+    a: '**Shift/Reduce:** on the same lookahead, the parser can either shift the next token OR reduce an existing handle (e.g., dangling-else, missing operator precedence). **Reduce/Reduce:** two different productions can reduce the top of the stack on the same lookahead—usually a much more serious grammar design/ambiguity bug. Merging states in `LALR(1)` can introduce new R/R conflicts, **never** new S/R conflicts.',
+    followUp: 'In `LR(0)`, what causes a Shift/Reduce conflict?',
+    pitfall: 'Silencing Reduce/Reduce conflicts with precedence hacks instead of fixing the grammar.'
+  },
+  {
+    id: 'iq-cd-sdt-s-vs-l',
+    trackId: 'compiler-design',
+    difficulty: 'Mid-Level',
+    tags: ['SDT', 'Attributes'],
+    q: 'Compare Synthesized vs Inherited attributes and S-attributed vs L-attributed SDTs.',
+    hint: 'Bottom-up children → parent vs top-down parent / LEFT sibling only.',
+    a: '**Synthesized attributes** flow upward from children (e.g., expression value `E.val`). **Inherited attributes** flow from parent or siblings (e.g., declared type `int` propagated to `a, b, c`). **S-attributed SDT:** uses *only* synthesized attributes (trivial during bottom-up LR reductions). **L-attributed SDT:** allows synthesized plus inherited **only from parent or LEFT siblings** (evaluates in one left-to-right DFS pass). `S-attributed ⊂ L-attributed`.',
+    followUp: 'Why can’t an L-attributed SDT depend on a RIGHT sibling’s attribute?',
+    pitfall: 'Assuming LR parsers can directly evaluate arbitrary right-to-left inherited attributes.'
+  },
+  {
+    id: 'iq-cd-semantic-analysis',
+    trackId: 'compiler-design',
+    difficulty: 'Fresher',
+    tags: ['Semantic', 'Types'],
+    q: 'Give 4 checks performed by Semantic Analysis that Syntax Analysis (CFG) cannot enforce.',
+    hint: 'Context-sensitive rules: types, declarations, arity, control-flow placement.',
+    a: 'CFGs validate shape, not meaning. Semantic analysis enforces context-sensitive rules: (1) **Variables declared before use** & scope shadowing, (2) **Type checking** & safe coercions (rejecting `"hi" - true`), (3) **Function argument count/types & return paths**, (4) **Control-flow legality** (`break`/`continue` only inside loops, no duplicate `case` labels).',
+    followUp: 'What is the difference between **static** type checking (compile time) and **dynamic** type checking (runtime)?',
+    pitfall: 'Claiming a syntax parser catches undefined variable errors.'
+  },
+  {
+    id: 'iq-cd-parse-tree-ast-dag',
+    trackId: 'compiler-design',
+    difficulty: 'Fresher',
+    tags: ['IR', 'AST'],
+    q: 'Compare a Parse Tree, an Abstract Syntax Tree (AST), and a DAG (Directed Acyclic Graph).',
+    hint: 'Drops punctuation noise → shares identical common sub-expressions.',
+    a: 'A **Parse Tree (CST)** preserves every grammar rule, parenthesis, and semicolon verbatim. An **AST** drops redundant punctuation and stores pure hierarchical semantics (operators at internal nodes). A **DAG** merges identical sub-expression nodes within a basic block—representing `(a + b) * (a + b)` with **one** `+` node, directly enabling Common Subexpression Elimination (CSE).',
+    followUp: 'Why are formatters like Prettier built on CSTs (concrete trees) rather than lossy ASTs?',
+    pitfall: 'Using AST and DAG as identical structures (trees cannot share child nodes; DAGs can).'
+  },
+  {
     id: 'iq-cd-ir',
     trackId: 'compiler-design',
     difficulty: 'Senior',
@@ -979,6 +1166,94 @@ export const INTERVIEW_QS: InterviewQuestion[] = [
     a: 'An IR (such as Three-Address Code or SSA form) decouples language-specific front-ends from CPU-specific back-ends. Instead of writing M×N full compilers, you build M front-ends to IR and N back-ends from IR (M+N), while running target-independent optimizations like dead-code elimination and constant folding once.',
     followUp: 'What advantage does Static Single Assignment (SSA) give optimization passes?',
     pitfall: 'Thinking IR is always interpreted bytecode—LLVM IR usually lowers straight to native machine code.'
+  },
+  {
+    id: 'iq-cd-tac-representations',
+    trackId: 'compiler-design',
+    difficulty: 'Mid-Level',
+    tags: ['IR', 'TAC'],
+    q: 'What is Three-Address Code (TAC), and compare Quadruples, Triples, and Indirect Triples?',
+    hint: 'At most 3 operands (`x = y op z`); explicit temps vs implicit row indices.',
+    a: 'TAC breaks complex expressions into flat statements with at most one operator (`t1 = b * c`). **Quadruples** store `(op, arg1, arg2, result)` using named temporaries—easy to move during optimization. **Triples** omit `result` and refer to instructions by row index (saves memory, **breaks indices when reordering**!). **Indirect Triples** keep a separate pointer array to triples, restoring cheap reordering.',
+    followUp: 'Why do optimizers strongly prefer Quadruples or Indirect Triples over plain Triples?',
+    pitfall: 'Thinking "three-address" means every instruction must have literally 3 variables (unary ops like `t1 = -a` are valid TAC).'
+  },
+  {
+    id: 'iq-cd-basic-blocks-cfg',
+    trackId: 'compiler-design',
+    difficulty: 'Mid-Level',
+    tags: ['CFG', 'Optimization'],
+    q: 'Define a Basic Block, its 3 "leader" rules, and a Control Flow Graph (CFG).',
+    hint: 'Single entry, single exit; straight-line code between jumps.',
+    a: 'A **Basic Block** is a maximal straight-line sequence of instructions with no jumps in (except at the start) and no jumps out (except at the end). **Leader rules:** (1) the first instruction of the program, (2) any target of a jump/branch, (3) the instruction immediately following a jump/branch. Connecting Basic Blocks via directed branch edges forms the **CFG**.',
+    followUp: 'What is a **peephole optimization** applied to a tiny sliding window of instructions?',
+    pitfall: 'Forgetting rule #3 (the fall-through line after a conditional jump starts a new Basic Block).'
+  },
+  {
+    id: 'iq-cd-ssa-phi',
+    trackId: 'compiler-design',
+    difficulty: 'Senior',
+    tags: ['SSA', 'LLVM'],
+    q: 'What is Static Single Assignment (SSA) form and why does it need `φ` (phi) nodes?',
+    hint: 'Every variable assigned once → trivial def-use chains.',
+    a: 'In **SSA**, every variable name is assigned **exactly once** statically (`x1 = ...`, `x2 = ...`), making def-use chains explicit and simplifying constant propagation, copy propagation, and dead-code elimination. Where two CFG branches converge, a **`φ` (phi) function** (`x3 = φ(x1, x2)`) selects the value matching whichever predecessor block actually executed. (Used by LLVM IR, GCC GIMPLE, Go SSA, V8 TurboFan!)',
+    followUp: 'How does the compiler lower a `φ` node back into real CPU instructions (`mov` copies)?',
+    pitfall: 'Assuming `φ` is a real hardware CPU instruction (it is purely an IR construct!).'
+  },
+  {
+    id: 'iq-cd-optimizations',
+    trackId: 'compiler-design',
+    difficulty: 'Fresher',
+    tags: ['Optimization', 'Middle-End'],
+    q: 'Explain Constant Folding, Loop-Invariant Code Motion (LICM), Dead Code Elimination, and Strength Reduction.',
+    hint: 'One concrete before/after transformation for each.',
+    a: '**Constant Folding:** evaluate `24 * 60` → `1440` at compile time. **LICM:** hoist invariant expressions (`len(arr)` or `a + b`) outside loops so they execute once instead of `N` times. **Dead Code Elimination (DCE):** remove unreachable branches or computations whose results are never read. **Strength Reduction:** replace expensive operations (`i * 8`) with cheaper equivalents (`i << 3`).',
+    followUp: 'What is the trade-off of aggressive **function inlining** (speed vs I-cache / binary bloat)?',
+    pitfall: 'Confusing **Constant Folding** (evaluating `2 + 3`) with **Constant Propagation** (substituting `x = 5` into `y = x + 1`).'
+  },
+  {
+    id: 'iq-cd-activation-record',
+    trackId: 'compiler-design',
+    difficulty: 'Fresher',
+    tags: ['Runtime', 'Memory'],
+    q: 'What lives inside an Activation Record (Stack Frame), and how does Tail-Call Optimization save stack space?',
+    hint: 'Params, return address, saved frame pointer, locals; reuse frame on tail call.',
+    a: 'Every function call pushes an **Activation Record**: incoming arguments, return address, saved caller frame pointer (control link), local variables, and temporaries. A **tail call** is when a function’s *very last action* is returning the result of calling another function (`return fact(n - 1, acc * n)`). **Tail-Call Optimization (TCO)** overwrites and reuses the **same stack frame** with a jump—converting `O(n)` recursion into `O(1)` stack space!',
+    followUp: 'Why is `return n * fact(n - 1)` NOT tail-recursive?',
+    pitfall: 'Assuming every recursive function gets TCO automatically in Python or Java (neither guarantees it; Scheme/Erlang/Rust/GCC do!).'
+  },
+  {
+    id: 'iq-cd-register-allocation',
+    trackId: 'compiler-design',
+    difficulty: 'Senior',
+    tags: ['CodeGen', 'Algorithms'],
+    q: 'How do compilers map unlimited virtual IR variables onto limited physical CPU registers (Graph Coloring)?',
+    hint: 'Liveness analysis → interference graph → k-coloring + spilling.',
+    a: 'First, **liveness analysis** finds which variables hold values needed later at each program point. Build an **interference graph** (nodes = variables; edge between `u, v` if both are live simultaneously). Assigning `k` CPU registers reduces to **`k`-coloring** that graph (adjacent nodes get different registers!). Since graph coloring is NP-Complete, compilers use greedy simplification heuristics—**spilling** leftover variables to the stack frame when no color fits.',
+    followUp: 'What is **Linear Scan** register allocation and why do JIT compilers (V8/HotSpot baseline) favor it?',
+    pitfall: 'Thinking two variables in the same function can never share the same CPU register even if their lifetimes don’t overlap.'
+  },
+  {
+    id: 'iq-cd-static-vs-dynamic-linking',
+    trackId: 'compiler-design',
+    difficulty: 'Mid-Level',
+    tags: ['Linker', 'Toolchain'],
+    q: 'Compare a Linker vs a Loader, and Static Linking vs Dynamic Linking.',
+    hint: 'Merge `.o` object files vs load executable into RAM; binary size vs shared patching.',
+    a: 'The **Linker** merges compiled object files (`.o`) and libraries, resolving external symbols into a single executable. The **Loader** (OS) maps that executable into virtual RAM, resolves dynamic libs, and jumps to `main`. **Static linking** copies libraries into the binary (portable, larger file, security patch requires full rebuild). **Dynamic linking** (`.so`/`.dll`/`.dylib`) loads shared libraries at runtime (smaller binaries, shared RAM, instant OS security patching).',
+    followUp: 'What is a "symbol undefined" linker error vs a compiler syntax error?',
+    pitfall: 'Blaming the compiler when a declared function compiles cleanly yet fails linking because its body is missing.'
+  },
+  {
+    id: 'iq-cd-panic-mode-recovery',
+    trackId: 'compiler-design',
+    difficulty: 'Fresher',
+    tags: ['Parsing', 'Errors'],
+    q: 'How do parsers report multiple syntax errors in one compile using Panic-Mode Recovery?',
+    hint: 'Discard tokens until reaching a synchronizing token (`;`, `}`, `return`).',
+    a: 'Stopping at the very first typo is frustrating. In **Panic-Mode Recovery**, upon hitting an unexpected token the parser skips forward discarding input tokens until it finds a safe **synchronizing token** (often from `FOLLOW(A)`, like `;` or `}`), pops the stack to match, and resumes parsing—reporting many real errors in a single pass without cascading garbage messages.',
+    followUp: 'What are the other recovery styles (Phrase-level, Error productions, Global correction)?',
+    pitfall: 'Using arbitrary non-delimiting tokens as sync points, causing endless false cascading errors.'
   },
   /* ---------- DSA & DESIGN & ANALYSIS OF ALGORITHMS ---------- */
   {

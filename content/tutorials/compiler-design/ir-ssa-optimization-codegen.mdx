@@ -1,0 +1,65 @@
+---
+title: "Intermediate Representation, SSA, Optimizations & Code Generation"
+shortTitle: "IR, SSA & Optimizations"
+summary: "Trace Three-Address Code, AST vs DAG, Basic Blocks & CFGs, SSA Phi nodes, classic compiler optimizations, activation records, and graph-coloring register allocation."
+version: "2026 Ed."
+level: "Mid → Senior"
+updated: "Dec 2026"
+order: 5
+tags: ["compiler-design", "llvm", "ssa", "ir", "optimization", "codegen"]
+---
+
+Modern compilers like **LLVM**, **GCC**, and **V8 TurboFan** spend most of their engineering complexity inside the **middle-end optimizer**—turning clean Intermediate Representation (IR) into blazingly fast machine code.
+
+## Parse Tree vs AST vs DAG vs TAC
+
+- **Parse Tree (Concrete Syntax Tree):** Keeps every grammar rule, parentheses, and semicolons.
+- **AST (Abstract Syntax Tree):** Drops punctuation noise, keeps pure semantic structure.
+- **DAG (Directed Acyclic Graph):** Shares identical sub-expressions inside basic blocks (`a + b` computed **once**, eliminating common sub-expressions!).
+- **Three-Address Code (TAC):** Flat instructions with at most one operator (`t1 = b * c`, `t2 = a + t1`), ideal for machine-independent optimizations.
+
+## Basic Blocks, Control Flow Graphs & SSA
+
+- **Basic Block:** Maximal straight-line sequence of instructions with **one entry** (first instruction, called a *leader*) and **one exit** (last branch/jump).
+- **Control Flow Graph (CFG):** Directed graph where nodes are Basic Blocks and edges are jumps/branches.
+- **Static Single Assignment (SSA):** Every variable is assigned **exactly once** (`x1 = ...`, `x2 = ...`). Where two branches merge, a **`φ` (phi) function** picks the active version (`x3 = φ(x1, x2)`). SSA makes data-flow optimizations (constant propagation, dead code elimination) dramatically simpler and faster!
+
+```text
+if (cond) { x1 = 10; }
+else      { x2 = 20; }
+x3 = phi(x1, x2);
+return x3;
+```
+
+## High-Yield Compiler Optimization Passes
+
+| Optimization | Example Before → After |
+| --- | --- |
+| **Constant Folding** | `x = 24 * 60 * 60` → `x = 86400` (compile time) |
+| **Constant Propagation** | `a = 5; b = a + 3` → `b = 8` |
+| **Dead Code Elimination (DCE)** | Remove unreachable `if (false)` or unused `t1 = x + 1` |
+| **Common Subexpression Elim. (CSE)** | Compute `a * b` once and reuse temp `t1` |
+| **Loop-Invariant Code Motion (LICM)** | Hoist `n = len(arr)` outside the `for` loop |
+| **Strength Reduction** | Replace `i * 8` with bit shift `i << 3` |
+| **Function Inlining** | Splice tiny hot helper body to skip call overhead & unlock further opts |
+
+## Runtime Environment & Register Allocation
+
+- **Activation Record (Stack Frame):** Pushed on every function call, storing parameters, return address, saved frame pointer, local variables, and temporaries.
+- **Register Allocation via Graph Coloring:** Build an **interference graph** where nodes are live variables and an edge connects variables live at the **same time**. Assigning `k` CPU registers reduces to **`k`-coloring** this NP-Complete graph using heuristics; variables that don't fit **spill** to the stack!
+
+<Callout type="tip" title="Why Compilers Use Shared IR (LLVM)">
+Building `M` language front-ends directly to `N` CPU back-ends takes **`M × N`** compilers. Sharing one IR (LLVM IR) cuts that to **`M + N`**—so Rust, Swift, Clang, and Kotlin all inherit x86-64, ARM64, and WebAssembly optimizations for free!
+</Callout>
+
+<Checkpoint
+  question="In Static Single Assignment (SSA) form, what is the role of a φ (phi) node like `x3 = φ(x1, x2)`?"
+  options={[
+    "It encrypts local variables on the stack",
+    "At a control-flow merge point, it selects which single-assignment version of a variable reached the block",
+    "It allocates heap memory dynamically",
+    "It parses ambiguous grammar rules"
+  ]}
+  answer={1}
+  explanation="Because SSA forbids reassigning a variable, phi nodes reconcile distinct branch versions where control-flow paths join."
+/>

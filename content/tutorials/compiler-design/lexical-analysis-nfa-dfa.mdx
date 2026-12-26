@@ -1,0 +1,59 @@
+---
+title: "Lexical Analysis, Regex → NFA → DFA & Symbol Tables"
+shortTitle: "Lexing, NFA/DFA & Tables"
+summary: "Master token/lexeme/pattern terminology, Thompson's construction, Subset Construction, Maximal Munch, Symbol Tables, and Compiler vs Interpreter vs JIT."
+version: "2026 Ed."
+level: "Beginner → Mid"
+updated: "Dec 2026"
+order: 2
+tags: ["compiler-design", "lexer", "dfa", "nfa", "symbol-table"]
+---
+
+The **lexical analyzer (scanner)** turns raw source characters into a clean stream of typed **tokens**, stripping whitespace and comments so the parser stays simple and fast.
+
+## Token vs Lexeme vs Pattern
+
+| Term | Meaning | Example (`int count = 42;`) |
+| --- | --- | --- |
+| **Token** | Abstract category passed to parser | `<ID>`, `<INT_LITERAL>`, `<ASSIGN>` |
+| **Lexeme** | Exact substring matched in source | `count`, `42`, `=` |
+| **Pattern** | Rule/regex describing valid lexemes | `[a-zA-Z_][a-zA-Z0-9_]*` |
+
+## Disambiguation Rules: Maximal Munch & Priority
+
+When scanning `intx` or `>=`:
+1. **Longest Match (Maximal Munch):** Always pick the longest prefix that matches *any* rule → `intx` becomes a single `<ID: "intx">`, **not** `<KEYWORD: "int">` + `<ID: "x">`.
+2. **Rule Priority:** When two rules match the exact **same** length (`if` matches both keyword `if` and identifier regex), the **earlier/higher-priority rule** wins (keyword wins!).
+
+## Regex → NFA → DFA Pipeline
+
+```text
+Regular Expression ──(Thompson)──▶ NFA (ε-transitions)
+                                      │
+                             (Subset Construction)
+                                      ▼
+Minimized DFA ◀──(Hopcroft)── DFA (O(1) per char!)
+```
+
+- **NFA:** Easy to construct, may have `ε`-transitions and multiple next states (exponential worst-case backtracking if executed directly!).
+- **DFA:** Deterministic—**exact 1 transition per `(state, char)`**, scanning `n` characters in strictly **`O(n)` time** (worst-case `2^k` states from subset construction, rarely hit in real languages).
+- **Minimization:** Merges indistinguishable states using partition refinement (Myhill-Nerode theorem).
+
+## Symbol Table & Compiler vs Interpreter vs JIT
+
+- **Symbol Table:** Stores identifier name, type, scope/block level, memory offset, and function signature across **all** compiler phases—typically implemented as a **stack of hash tables** (lexical scope push on `{`, pop on `}`).
+- **Compiler (C, Go, Rust):** Translates full source to native machine code ahead of time (AOT) → fastest runtime, slower edit-run loop.
+- **Interpreter (early Python/Ruby):** Executes source/AST directly line by line → instant startup, higher runtime overhead.
+- **JIT (JVM HotSpot, V8):** Interprets/fast-compiles first, **profiles hot loops**, and compiles hot paths directly to optimized native machine code at runtime!
+
+<Checkpoint
+  question="A lexer sees the input string `while1` where both `while` (keyword) and `[a-z][a-z0-9]*` (identifier) exist. Which token is emitted and why?"
+  options={[
+    "Two tokens: KEYWORD(while) then INT(1)",
+    "One token: ID(while1) because of the Longest Match (Maximal Munch) rule",
+    "Syntax error during semantic analysis",
+    "Depends randomly on CPU cache order"
+  ]}
+  answer={1}
+  explanation="Maximal Munch always prefers the longest matching prefix (`while1`, length 6) over a shorter keyword prefix (`while`, length 5)."
+/>

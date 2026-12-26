@@ -352,5 +352,31 @@ export const ROADMAPS: Roadmap[] = [
         ]
       }
     ]
+  },
+  {
+    id: 'compiler-design-mastery',
+    title: 'Compiler Design Mastery Plan (2 Weeks)',
+    subtitle: 'Full B.Tech/MCA & GATE CS prep: phases, Regex→NFA→DFA, symbol tables, FIRST/FOLLOW & LL(1), LR/SLR/LALR/CLR, SDT, IR/SSA, optimizations, and register allocation.',
+    weeks: [
+      {
+        week: 'Week 1',
+        focus: 'Lexing, Grammars & Top-Down Parsing',
+        tasks: [
+          { id: 'cd-1', label: 'Phases of a Compiler & Intermediate Code', href: '/tutorials/compiler-design/compilation-phases', kind: 'Lesson' },
+          { id: 'cd-2', label: 'Lexical Analysis, Regex → NFA → DFA & Symbol Tables', href: '/tutorials/compiler-design/lexical-analysis-nfa-dfa', kind: 'Lesson' },
+          { id: 'cd-3', label: 'LL(1) Parsing, FIRST/FOLLOW & Left Recursion', href: '/tutorials/compiler-design/ll1-parsing-first-follow', kind: 'Lesson' },
+          { id: 'cd-4', label: 'Drill 28 Compiler Design Interview Flashcards', href: '/interview/compiler-design', kind: 'Interview' }
+        ]
+      },
+      {
+        week: 'Week 2',
+        focus: 'LR Bottom-Up Parsing, SDT, IR/SSA & Verification',
+        tasks: [
+          { id: 'cd-5', label: 'LR Parsing, Conflicts, SDT & Semantic Analysis', href: '/tutorials/compiler-design/lr-parsing-sdt-semantic', kind: 'Lesson' },
+          { id: 'cd-6', label: 'IR, SSA Phi Nodes, Optimizations & Code Generation', href: '/tutorials/compiler-design/ir-ssa-optimization-codegen', kind: 'Lesson' },
+          { id: 'cd-7', label: 'Pass the 20-Question Compiler Design MCQ Sprint', href: '/quiz/compiler-design', kind: 'Quiz' }
+        ]
+      }
+    ]
   }
 ];

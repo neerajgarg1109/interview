@@ -55,7 +55,7 @@ export const TRACKS: Track[] = [
     level: 'Intermediate',
     accentColor: 'var(--chart-5)',
     semesterHint: 'B.Tech Sem 6 / MCA',
-    summary: 'Lexical analysis, ASTs, FIRST & FOLLOW sets, LL(1) parsing tables, intermediate code, and optimization passes.'
+    summary: 'Compilation phases, Regex→NFA→DFA & symbol tables, FIRST/FOLLOW & LL(1), LR/SLR/LALR/CLR & SDT, TAC/SSA IR, optimizations, and graph-coloring regalloc.'
   },
   {
     id: 'daa',

@@ -1,0 +1,66 @@
+---
+title: "LR Bottom-Up Parsing, Conflicts, SDT & Semantic Analysis"
+shortTitle: "LR Parsing & SDT"
+summary: "Compare LL(1), LR(0), SLR(1), LALR(1), and CLR(1) power, resolve Shift/Reduce conflicts & dangling-else, and distinguish S-attributed vs L-attributed SDTs."
+version: "2026 Ed."
+level: "Intermediate → Senior"
+updated: "Dec 2026"
+order: 4
+tags: ["compiler-design", "lr-parsing", "lalr", "sdt", "semantic-analysis"]
+---
+
+Bottom-up **shift-reduce (LR)** parsers recognize a strictly larger class of context-free grammars than top-down `LL(1)`—including **left-recursive grammars** directly!
+
+## Parser Power Hierarchy (GATE Favorite!)
+
+```text
+LL(1)  ⊂  LR(0)  ⊂  SLR(1)  ⊂  LALR(1)  ⊂  CLR(1) / LR(1)
+```
+
+| Parser | Lookahead Used for Reduce | Table Size | Notes |
+| --- | --- | --- | --- |
+| **`LR(0)`** | None (reduces unconditionally) | Smallest | Very weak; fails on simple arithmetic |
+| **`SLR(1)`** | Global **`FOLLOW(A)`** set | Same as `LR(0)` | Simple; prone to false shift/reduce conflicts |
+| **`LALR(1)`** | Merged `LR(1)` lookaheads | Same as `LR(0)` | Powers **Yacc / Bison** (compact & strong!) |
+| **`CLR(1)`** | Exact per-state lookahead | Largest (many states) | Most powerful deterministic bottom-up parser |
+
+## Shift-Reduce & Reduce-Reduce Conflicts
+
+- **Shift/Reduce (S/R) Conflict:** Parser cannot decide whether to shift the next token or reduce the current handle (classic example: **dangling-else** `if E1 then if E2 then S1 else S2`). Default fix in Bison/Yacc: **prefer Shift**, binding `else` to the nearest `if`!
+- **Reduce/Reduce (R/R) Conflict:** Two different rules match the top of the stack with the same lookahead—usually indicates a genuine **grammar ambiguity/design bug**.
+
+<Callout type="warning" title="Every Ambiguous Grammar Is NEVER LL(k) or LR(k)">
+No deterministic parser (`LL(1)`, `SLR(1)`, `LALR(1)`, or `CLR(1)`) can parse an **ambiguous** grammar without rewriting rules for precedence/associativity or adding conflict-resolution rules (like `%left` / `%right`).
+</Callout>
+
+## Syntax-Directed Translation (SDT): S- vs L-Attributed
+
+Attributes attach values/types to grammar nodes:
+- **Synthesized Attribute:** Computed strictly from **children** (bottom-up: `E.val = E1.val + T.val`).
+- **Inherited Attribute:** Passed down from **parent or left siblings** (top-down: passing declared type `int` to `a, b, c`).
+
+| Type | Allowed Attributes | Evaluation Order |
+| --- | --- | --- |
+| **S-Attributed SDT** | **Synthesized only** | Easy in bottom-up **LR** parsers during reductions |
+| **L-Attributed SDT** | Synthesized + Inherited from parent / **LEFT** sibling only | Single left-to-right DFS pass (**top-down LL**) |
+
+Every S-attributed SDT is automatically L-attributed (`S-attributed ⊂ L-attributed`).
+
+## Semantic Analysis Checks
+
+Even syntactically valid code (`"hi" - true`) can be meaningless. Semantic analysis verifies:
+- Type compatibility & implicit coercions
+- Variables declared before use & scope visibility
+- Function argument count/types, `return` paths, and `break`/`continue` strictly inside loops
+
+<Checkpoint
+  question="Two grammars are compared in a parser generator: which pair of LR parsers produces the exact SAME number of states in their parsing tables?"
+  options={[
+    "LR(0) and CLR(1)",
+    "SLR(1) and LALR(1) (both share the LR(0) state count)",
+    "LL(1) and CLR(1)",
+    "Regular expressions and CFG"
+  ]}
+  answer={1}
+  explanation="LALR(1) merges CLR(1) states that share the same LR(0) item cores, yielding the exact same compact state count as LR(0) and SLR(1)."
+/>
