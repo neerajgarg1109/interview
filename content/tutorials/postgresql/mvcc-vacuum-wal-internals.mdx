@@ -1,0 +1,58 @@
+---
+title: "PostgreSQL Internals: MVCC, Tuples, Autovacuum, WAL & Wraparound"
+shortTitle: "MVCC, Vacuum & WAL"
+summary: "Understand xmin/xmax tuple versions, why PostgreSQL uses append-new-row MVCC instead of undo logs, autovacuum tuning, bloat, WAL crash recovery, and XID wraparound."
+version: "PostgreSQL 17"
+level: "Mid → Senior"
+updated: "Dec 2026"
+order: 1
+tags: ["postgresql", "mvcc", "vacuum", "wal", "internals"]
+---
+
+PostgreSQL stores table rows as **8 KB heap pages** full of **tuples**. Every `UPDATE` and `DELETE` is powered by a design choice that explains bloat, autovacuum, and why long-running transactions can hurt production.
+
+## MVCC via `xmin` and `xmax` (Not Undo Logs!)
+
+Unlike Oracle/MySQL InnoDB (which overwrite rows in place and store old versions in an undo log), PostgreSQL writes a **brand-new tuple version** directly into the heap page on every `UPDATE`:
+
+| Hidden Column | Meaning |
+| --- | --- |
+| `ctid` | Physical location `(page_number, slot_number)` inside the heap file |
+| `xmin` | Transaction ID (`XID`) that **inserted** this tuple version |
+| `xmax` | Transaction ID that **deleted or updated** this version (`0` if still live) |
+
+Each transaction gets a **snapshot** (`xmin`, `xmax`, active XID list). Readers **never block writers** and writers **never block readers** because each query simply checks whether each tuple's `xmin`/`xmax` is visible to its snapshot!
+
+## Dead Tuples, Bloat & Autovacuum
+
+Because `UPDATE` leaves the old tuple behind and `DELETE` only sets `xmax`, tables accumulate **dead tuples**:
+- **`VACUUM`:** Marks dead-tuple space reusable *inside* the table (does **NOT** shrink file size on disk!), updates the **Visibility Map** (crucial for Index-Only Scans!), and freezes old `xmin`s.
+- **`VACUUM FULL`:** Rewrites the entire table to return disk space to the OS—**takes `ACCESS EXCLUSIVE` lock** (blocks ALL reads & writes!). Use `pg_repack` instead in production!
+- **Why long transactions break autovacuum:** If a BI query stays `idle in transaction` for 4 hours, autovacuum **cannot reclaim** any tuple modified after that query's snapshot began—causing runaway bloat!
+
+## Transaction ID (XID) Wraparound
+
+PostgreSQL XIDs are **32-bit unsigned integers (~4.2 billion)** compared with modulo-2³¹ arithmetic: roughly **2.1 billion** transactions ahead are "future" and 2.1 billion behind are "past." Without **`VACUUM FREEZE`**, old rows would suddenly look "from the future" and disappear!
+- To prevent data loss, PostgreSQL enters **read-only emergency mode** when `age(datfrozenxid)` approaches the limit (`~3M` remaining). Monitor `max(age(datfrozenxid))` proactively!
+
+## Write-Ahead Logging (WAL) & Checkpoints
+
+1. **Before** any dirty 8 KB page touches the table heap file, PostgreSQL appends its change record to **WAL (`pg_wal/`)** sequentially and calls `fsync()`.
+2. On crash recovery, PostgreSQL simply **replays WAL** from the last **checkpoint** forward—guaranteeing **Durability (D in ACID)** with fast sequential disk writes instead of random heap flushes.
+3. WAL also drives **streaming replication** and **Point-In-Time Recovery (PITR)**!
+
+<Callout type="tip" title="Tune Autovacuum on Hot Tables">
+Default `autovacuum_vacuum_scale_factor = 0.2` (20%) waits until **20 million** dead tuples on a 100M-row table! Override per table with `ALTER TABLE orders SET (autovacuum_vacuum_scale_factor = 0.01, autovacuum_analyze_scale_factor = 0.005);`.
+</Callout>
+
+<Checkpoint
+  question="A developer left a `BEGIN;` transaction open for 6 hours while updating 50,000 rows per minute. Why did table size explode even though autovacuum is enabled?"
+  options={[
+    "Autovacuum stops working whenever PostgreSQL reaches 1 GB",
+    "Autovacuum cannot remove dead tuples newer than the oldest open transaction snapshot",
+    "Long transactions disable WAL checkpoints",
+    "PostgreSQL switches to MyISAM automatically"
+  ]}
+  answer={1}
+  explanation="Always configure `idle_in_transaction_session_timeout` (e.g., 60s) so forgotten open transactions never pin dead tuples and cause massive table bloat."
+/>

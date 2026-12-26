@@ -508,5 +508,31 @@ export const ROADMAPS: Roadmap[] = [
         ]
       }
     ]
+  },
+  {
+    id: 'postgresql-mastery',
+    title: 'PostgreSQL Internals & Query Tuning (2 Weeks)',
+    subtitle: 'Senior backend & DBA prep: MVCC/autovacuum/WAL/wraparound, B-Tree/GIN/GiST/BRIN & HOT updates, EXPLAIN (ANALYZE, BUFFERS), SKIP LOCKED, zero-downtime DDL, PgBouncer & pgvector.',
+    weeks: [
+      {
+        week: 'Week 1',
+        focus: 'Storage Engine, Indexes & Query Plans',
+        tasks: [
+          { id: 'pg-1', label: 'PostgreSQL Internals: MVCC, Tuples, Autovacuum & WAL', href: '/tutorials/postgresql/mvcc-vacuum-wal-internals', kind: 'Lesson' },
+          { id: 'pg-2', label: 'Indexes Deep Dive: B-Tree, GIN, GiST, BRIN, Partial & HOT', href: '/tutorials/postgresql/indexes-btree-gin-gist-brin', kind: 'Lesson' },
+          { id: 'pg-3', label: 'Query Tuning: EXPLAIN (ANALYZE, BUFFERS) & Keyset Pagination', href: '/tutorials/postgresql/explain-analyze-query-tuning', kind: 'Lesson' },
+          { id: 'pg-4', label: 'Drill 28 PostgreSQL Interview Flashcards', href: '/interview/postgresql', kind: 'Interview' }
+        ]
+      },
+      {
+        week: 'Week 2',
+        focus: 'Concurrency, Zero-Downtime Ops & Scaling',
+        tasks: [
+          { id: 'pg-5', label: 'Transactions, Locks, Zero-Downtime DDL & PgBouncer', href: '/tutorials/postgresql/locks-isolation-deadlocks-pooling', kind: 'Lesson' },
+          { id: 'pg-6', label: 'Scaling: Partitioning, Replication, JSONB & pgvector', href: '/tutorials/postgresql/partitioning-replication-jsonb-pgvector', kind: 'Lesson' },
+          { id: 'pg-7', label: 'Pass the 20-Question PostgreSQL MCQ Sprint', href: '/quiz/postgresql', kind: 'Quiz' }
+        ]
+      }
+    ]
   }
 ];

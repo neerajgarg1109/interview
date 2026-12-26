@@ -1,0 +1,67 @@
+---
+title: "PostgreSQL Indexes Deep Dive: B-Tree, GIN, GiST, BRIN, Partial & HOT"
+shortTitle: "PG Indexes & HOT Updates"
+summary: "Pick the exact right PostgreSQL index type (B-Tree, GIN, GiST, BRIN, Hash), cut index size with partial & covering indexes, and understand HOT (Heap-Only Tuple) updates."
+version: "PostgreSQL 17"
+level: "Mid → Senior"
+updated: "Dec 2026"
+order: 2
+tags: ["postgresql", "indexes", "btree", "gin", "brin"]
+---
+
+Adding the *wrong* index slows every `INSERT`/`UPDATE` and bloats RAM. PostgreSQL offers **6 specialized index access methods**—picking the right one is a classic senior database interview test.
+
+## Choosing the Right PostgreSQL Index
+
+| Index Type | Best For | Key Operators / Notes |
+| --- | --- | --- |
+| **B-Tree** *(default)* | Equality, ranges, sorting, `LIKE 'abc%'` | `<, <=, =, >=, >, BETWEEN, ORDER BY`; supports `UNIQUE` |
+| **GIN** (Generalized Inverted) | `JSONB`, arrays (`text[]`), Full-Text Search, `pg_trgm` (`LIKE '%abc%'`) | Ultra-fast reads; heavier writes (uses pending list) |
+| **GiST** (Generalized Search Tree) | Geospatial (PostGIS), IP ranges, exclusion constraints (`EXCLUDE USING gist`) | Great for overlapping time/booking ranges (`&&`) |
+| **BRIN** (Block Range Index) | **Huge append-only time-series tables** (billions of rows ordered by `created_at`) | Stores only min/max per 128-page range — **1000× smaller** than B-Tree! |
+| **Hash** | Pure equality (`=`) on large keys | No range or sort support (B-Tree usually wins) |
+| **SP-GiST** | Non-balanced partitioned spaces (quadtrees, phone prefixes) | Specialized spatial/prefix workloads |
+
+## Power Features: Partial, Expression & Covering Indexes
+
+```sql
+-- 1. Partial Index: index ONLY the tiny active subset (95% smaller & faster!)
+CREATE INDEX idx_jobs_pending ON jobs (scheduled_at)
+WHERE status = 'pending';
+
+-- 2. Expression (Functional) Index: match your exact WHERE clause
+CREATE UNIQUE INDEX idx_users_email_lower ON users (LOWER(email));
+
+-- 3. Covering Index (INCLUDE): enable Index-Only Scans without bloating B-Tree keys
+CREATE INDEX idx_orders_user_cov ON orders (user_id, created_at DESC)
+INCLUDE (total_cents, status);
+```
+
+### Composite Index Column Order Rule (Leftmost Prefix)
+- An index on `(tenant_id, status, created_at)` speeds up queries filtering on `(tenant_id)`, `(tenant_id, status)`, or all three—**NOT** `(status)` alone (except skip-scan edge cases).
+- Put **equality (`=`) columns first**, then **range (`>`, `BETWEEN`) / `ORDER BY` columns last**!
+
+## HOT Updates (Heap-Only Tuples)
+
+Normally, every `UPDATE` writes a new heap tuple **and adds a new entry to every index** on that table—expensive!
+PostgreSQL performs a **HOT (Heap-Only Tuple)** update when **BOTH** hold:
+1. **No indexed column changed** in the `UPDATE`.
+2. **Free space exists on the SAME 8 KB heap page** (tune with `fillfactor = 80` on update-heavy tables!).
+
+Result: **zero index updates** and instant micro-vacuuming of old tuple slots on the page!
+
+<Callout type="warning" title="Don't Over-Index JSONB or Write-Heavy Tables">
+Every extra index adds write amplification, WAL bytes, and kills HOT eligibility if you update indexed columns. Always drop unused indexes (`pg_stat_user_indexes` where `idx_scan = 0`).
+</Callout>
+
+<Checkpoint
+  question="You store 5 billion immutable IoT sensor logs ordered strictly by `recorded_at`, querying recent day ranges. Which index uses orders of magnitude less disk and RAM than B-Tree?"
+  options={[
+    "Hash index",
+    "GIN index",
+    "BRIN (Block Range Index)",
+    "Full-text tsvector index"
+  ]}
+  answer={2}
+  explanation="When physical row order correlates closely with a column like `recorded_at`, BRIN stores just the min/max per block range—tiny footprint with fast range pruning."
+/>

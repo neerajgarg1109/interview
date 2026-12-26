@@ -139,6 +139,16 @@ export const TRACKS: Track[] = [
     summary: 'Git object DAG, merge vs rebase vs squash, reflog & bisect, inodes & hard/soft links, chmod/signals/zombies, grep/awk/sed, ss/dig/curl & bash SRE playbooks.'
   },
   {
+    id: 'postgresql',
+    name: 'PostgreSQL Internals & Tuning',
+    shortName: 'PostgreSQL 17',
+    category: 'Backend & Frameworks',
+    version: 'PostgreSQL 17',
+    level: 'Mid → Senior',
+    accentColor: 'var(--chart-2)',
+    summary: 'MVCC (xmin/xmax), autovacuum & wraparound, WAL, B-Tree/GIN/GiST/BRIN & HOT updates, EXPLAIN (ANALYZE, BUFFERS), zero-downtime DDL, PgBouncer & pgvector.'
+  },
+  {
     id: 'java',
     name: 'Java 21 LTS',
     shortName: 'Java 21',

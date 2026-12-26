@@ -1,0 +1,66 @@
+---
+title: "Transactions, Locks, Zero-Downtime DDL, Job Queues & PgBouncer"
+shortTitle: "Locks, DDL & PgBouncer"
+summary: "Navigate READ COMMITTED vs REPEATABLE READ vs SERIALIZABLE, build lock-free queues with SKIP LOCKED, ship safe schema migrations, and size PgBouncer pooling."
+version: "PostgreSQL 17"
+level: "Mid → Senior"
+updated: "Dec 2026"
+order: 4
+tags: ["postgresql", "locks", "isolation", "migrations", "pgbouncer"]
+---
+
+## Isolation Levels in PostgreSQL
+
+| Isolation Level | Dirty Read | Non-Repeatable Read | Phantom Read | Serialization Anomaly |
+| --- | --- | --- | --- | --- |
+| **Read Committed** *(default)* | No | Possible | Possible | Possible |
+| **Repeatable Read** *(Snapshot)* | No | **No** | **No** *(PG extra!)* | Possible (`40001` on write conflict) |
+| **Serializable** *(SSI)* | No | No | No | **No** (`40001` → app retries!) |
+
+*Note:* PostgreSQL **never allows dirty reads**—even if you request `READ UNCOMMITTED`, it silently runs `READ COMMITTED`. Always retry transactions on SQLSTATE **`40001` (`serialization_failure`)** or **`40P01` (`deadlock_detected`)**.
+
+## Building Safe Worker Queues with `FOR UPDATE SKIP LOCKED`
+
+```sql
+UPDATE jobs
+SET status = 'processing', locked_at = NOW()
+WHERE id = (
+    SELECT id FROM jobs
+    WHERE status = 'pending'
+    ORDER BY scheduled_at
+    FOR UPDATE SKIP LOCKED
+    LIMIT 1
+)
+RETURNING *;
+```
+
+Workers skip rows currently locked by other workers—zero blocking, zero duplicate claims, ideal for moderate-throughput queues without adding Kafka/Redis!
+
+## Zero-Downtime Schema Migrations (Avoiding Lock Queues!)
+
+PostgreSQL queues incoming reads *behind* a waiting `ACCESS EXCLUSIVE` lock—one slow analytics query plus an `ALTER TABLE` can **freeze your entire API**!
+
+- **Always set `SET lock_timeout = '3s';`** before DDL so migrations abort cleanly instead of stalling traffic.
+- **Add indexes online:** `CREATE INDEX CONCURRENTLY ...` (cannot run inside a transaction block; takes slightly longer without blocking writes!).
+- **Add constraints in 2 steps:**
+  1. `ALTER TABLE orders ADD CONSTRAINT fk_user FOREIGN KEY (user_id) REFERENCES users(id) NOT VALID;` *(instant metadata lock!)*
+  2. `ALTER TABLE orders VALIDATE CONSTRAINT fk_user;` *(scans safely under weaker `SHARE UPDATE EXCLUSIVE` lock!)*
+- **Adding nullable/constant-default columns** (`DEFAULT 0`) is instant since PostgreSQL 11 (metadata-only!).
+
+## Connection Pooling with PgBouncer
+
+Each PostgreSQL backend connection spawns an **OS process** (~5–10 MB RAM + scheduler overhead). Opening 5,000 direct connections from serverless/microservices crushes performance!
+- **PgBouncer (`transaction` pooling mode):** Multiplexes thousands of client connections onto ~`2×–4× CPU cores` real Postgres backends—returning the backend the instant each transaction commits!
+- *Gotcha:* In `transaction` mode, **session-level state** (`SET`, temp tables, `LISTEN/NOTIFY`, old session-bound prepared statements—though PgBouncer 1.21+ supports protocol-level prepared statements!) can leak or fail across clients.
+
+<Checkpoint
+  question="You run `ALTER TABLE orders ADD CONSTRAINT ... FOREIGN KEY` directly on a 200M-row live table and your entire API freezes. What two-step pattern prevents that outage?"
+  options={[
+    "Run VACUUM FULL first",
+    "Add the constraint with `NOT VALID` (instant), then run `VALIDATE CONSTRAINT` (non-blocking scan), always with `lock_timeout` set",
+    "Disable WAL logging",
+    "Switch isolation to SERIALIZABLE"
+  ]}
+  answer={1}
+  explanation="Splitting into `NOT VALID` + `VALIDATE CONSTRAINT` keeps the table fully readable and writable throughout validation."
+/>

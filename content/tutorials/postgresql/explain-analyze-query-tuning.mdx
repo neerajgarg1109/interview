@@ -1,0 +1,66 @@
+---
+title: "Query Tuning: EXPLAIN (ANALYZE, BUFFERS), Join Algorithms & Pagination"
+shortTitle: "EXPLAIN ANALYZE & Tuning"
+summary: "Read EXPLAIN (ANALYZE, BUFFERS) like a DBA, compare Seq/Index/Index-Only/Bitmap scans and Nested Loop vs Hash vs Merge joins, and replace slow OFFSET with keyset pagination."
+version: "PostgreSQL 17"
+level: "Mid → Senior"
+updated: "Dec 2026"
+order: 3
+tags: ["postgresql", "explain-analyze", "query-tuning", "pagination"]
+---
+
+Never guess why a SQL query is slow—run **`EXPLAIN (ANALYZE, BUFFERS)`** (inside a rolled-back transaction for writes!) and read the **actual runtime, row misestimates, and buffer hits**.
+
+```sql
+EXPLAIN (ANALYZE, BUFFERS)
+SELECT id, total_cents FROM orders
+WHERE user_id = 42 AND status = 'paid'
+ORDER BY created_at DESC LIMIT 20;
+```
+
+## Reading the 4 Scan Nodes
+
+- **Seq Scan:** Reads entire table page-by-page. **Actually optimal** for tiny tables or queries returning > ~15–25% of rows!
+- **Index Scan:** Walks B-Tree → jumps randomly to heap pages for visibility & non-indexed columns.
+- **Index-Only Scan:** Serves everything straight from the index! **Requires** the page's bit to be set in the **Visibility Map** (run `VACUUM`)—check `Heap Fetches: 0`.
+- **Bitmap Index + Heap Scan:** Collects matching TIDs into a bitmap, sorts them by physical page order to turn random I/O into sequential reads—ideal for `OR` conditions or combining multiple indexes!
+
+## The 3 Join Algorithms
+
+| Join Type | How It Works | Best When |
+| --- | --- | --- |
+| **Nested Loop** | For each outer row, probe inner (ideally via index) | Small outer result (`< 1K` rows) + indexed inner key |
+| **Hash Join** | Builds in-memory hash table of smaller input, probes with larger | Large unsorted equality joins (watch `work_mem` spilling to disk!) |
+| **Merge Join** | Walks two pre-sorted streams in lockstep (`O(N + M)`) | Both inputs already sorted by join key (or B-Tree index order) |
+
+## Top 4 Red Flags in `EXPLAIN` Output
+
+1. **Huge `rows` estimate vs `actual rows` gap** (e.g., est `10`, actual `500,000`): Stale stats or correlated columns → run `ANALYZE table;` or `CREATE STATISTICS`!
+2. **`Buffers: read=...` huge / `temp read/written` > 0:** Disk I/O or sort/hash spilling because `work_mem` is too small.
+3. **High `Rows Removed by Filter`:** Missing composite index covering the filter predicate.
+4. **Wrapping indexed column in a function (`WHERE LOWER(email) = ...` or `WHERE DATE(created_at) = ...`):** Defeats plain B-Tree! Rewrite as a range (`created_at >= '2026-12-01' AND created_at < '2026-12-02'`) or add an expression index.
+
+## Keyset (Cursor) Pagination vs `OFFSET`
+
+`LIMIT 20 OFFSET 100000` forces PostgreSQL to **fetch, sort, and throw away 100,000 rows** before returning 20—getting progressively slower on deep pages *and* skipping/duplicating rows during inserts!
+
+```sql
+-- Fast O(log N) keyset pagination using composite index (created_at DESC, id DESC):
+SELECT id, total_cents, created_at
+FROM orders
+WHERE (created_at, id) < ($1, $2)
+ORDER BY created_at DESC, id DESC
+LIMIT 20;
+```
+
+<Checkpoint
+  question="In `EXPLAIN (ANALYZE, BUFFERS)`, an Index-Only Scan still prints `Heap Fetches: 18400`. What is the most direct fix?"
+  options={[
+    "Convert the table to unlogged",
+    "Run VACUUM on the table so the Visibility Map marks pages all-visible",
+    "Replace the B-Tree index with a Hash index",
+    "Increase OFFSET size"
+  ]}
+  answer={1}
+  explanation="PostgreSQL must still check the heap to verify tuple visibility on pages not marked all-visible in the Visibility Map. Vacuuming refreshes that map so Heap Fetches drop toward 0."
+/>

@@ -1,0 +1,68 @@
+---
+title: "Scaling PostgreSQL: Partitioning, Replication, JSONB & pgvector"
+shortTitle: "Partitioning & pgvector"
+summary: "Scale massive tables with declarative partitioning & partition pruning, compare streaming vs logical replication, avoid JSONB pitfalls, and ship hybrid search with pgvector."
+version: "PostgreSQL 17"
+level: "Senior"
+updated: "Dec 2026"
+order: 5
+tags: ["postgresql", "partitioning", "replication", "jsonb", "pgvector"]
+---
+
+## Declarative Partitioning (Range, List, Hash)
+
+When a table crosses **hundreds of millions of rows** (or > ~100 GB), partitioning splits it into smaller physical child tables under one logical parent:
+- **Range** *(most common):* Monthly `events_2026_12` partitions—**deleting old data becomes an instant `DROP TABLE` instead of massive `DELETE` + bloat!**
+- **List:** Partition by `region` (`'in'`, `'us'`, `'eu'`).
+- **Hash:** Evenly spread keys across `N` shards when no natural time/region key exists.
+- **Partition Pruning:** Queries with `WHERE created_at >= '2026-12-01'` skip all older partitions entirely—make sure the partition key appears in your `WHERE` clause and `PRIMARY KEY`/`UNIQUE` constraints!
+
+## Physical Streaming vs Logical Replication
+
+| Feature | Physical (Streaming) Replication | Logical Replication |
+| --- | --- | --- |
+| Copies | Exact byte-for-byte WAL disk blocks | Row-level decoded changes (`INSERT`/`UPDATE`/`DELETE`) |
+| Granularity | Entire cluster only | **Selective tables/columns/rows** |
+| Cross-major version? | No (same major PG version & arch) | **Yes! (Zero-downtime PG 14 → 17 upgrades!)** |
+| DDL auto-replicated? | Yes | No (must apply schema changes manually) |
+| Standby writable? | Read-only replica | Target DB accepts independent writes & extra indexes |
+
+*Replication Slot Danger:* If a subscriber/replica goes offline while holding a **replication slot**, the primary **retains WAL forever** until its disk fills up and crashes! Always alert on `pg_replication_slots` lag & set `max_slot_wal_keep_size`.
+
+## `JSONB` vs Normalized Relational Columns
+
+- **`JSON` vs `JSONB`:** Always pick **`JSONB`** (binary parsed format — skips reparsing on every read, supports **GIN indexing** & containment `@>`!). Use plain `JSON` only if exact whitespace/key-order/duplicate-key preservation matters.
+- **Don't dump everything into one `data jsonb` blob:** Frequently joined, aggregated, or constrained attributes belong in **typed SQL columns** (foreign keys, `NOT NULL`, better planner stats!). Keep `JSONB` for truly dynamic/sparse metadata.
+
+## `pgvector` for Production AI / RAG Search
+
+Combine ACID relational metadata (`tenant_id`, ACLs) with dense vector search right inside PostgreSQL—no separate vector DB needed at `< 10M` vectors!
+
+```sql
+CREATE EXTENSION IF NOT EXISTS vector;
+
+CREATE TABLE chunks (
+    id bigserial PRIMARY KEY,
+    tenant_id bigint NOT NULL,
+    body text NOT NULL,
+    tsv tsvector GENERATED ALWAYS AS (to_tsvector('english', body)) STORED,
+    embedding vector(1536) NOT NULL
+);
+
+CREATE INDEX ON chunks USING hnsw (embedding vector_cosine_ops);
+CREATE INDEX ON chunks USING gin (tsv);
+```
+
+Pair `hnsw` cosine similarity with `gin(tsv)` BM25/FTS + **RRF SQL fusion** in a single query—zero sync drift between your main database and vector store!
+
+<Checkpoint
+  question="You need to upgrade a 2 TB PostgreSQL 14 production cluster to PostgreSQL 17 with near-zero downtime. Which replication type supports replicating between different major versions?"
+  options={[
+    "Physical streaming replication",
+    "Logical replication",
+    "Copying pg_data files with scp while running",
+    "Unlogged table mirroring"
+  ]}
+  answer={1}
+  explanation="Physical replication requires identical major versions and binary layouts. Logical replication streams decoded row changes across major versions for near-zero-downtime upgrades."
+/>
