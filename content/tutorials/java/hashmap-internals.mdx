@@ -1,0 +1,41 @@
+---
+title: "HashMap Internals & Collision Treeification"
+shortTitle: "HashMap Internals"
+summary: "Explore hash spreading, power-of-two bucket indexing, linked lists, and Java 8+ Red-Black treeification interactively."
+version: "Java 21 LTS"
+level: "Intermediate"
+updated: "Dec 2026"
+order: 2
+tags: ["java", "hashmap", "collections"]
+---
+
+<HashMapVisualizer />
+
+## Hashing & Resize Thresholds
+
+- Default initial capacity: **16** buckets (always a power of two).
+- Default load factor: **0.75** (resizes `2×` when `size > capacity × 0.75`).
+- Bucket selection: `(capacity - 1) & (h ^ (h >>> 16))`.
+- **Treeification:** When a single bucket hits **8 nodes** AND total capacity is **≥ 64**, Java converts its linked list to a Red-Black Tree (`O(log n)` worst case).
+
+```java
+// Immutable Record makes an ideal HashMap key
+record CacheKey(String region, long id) {}
+
+Map<CacheKey, String> cache = new HashMap<>();
+cache.put(new CacheKey("ap-south-1", 7L), "active");
+```
+
+## Quick Checkpoint
+
+<Checkpoint
+  question="What happens if a HashMap bucket reaches 8 colliding nodes while capacity is only 16?"
+  options={[
+    "It throws OutOfMemoryError",
+    "It resizes the table array instead of treeifying until capacity reaches 64",
+    "It drops the oldest key silently",
+    "It converts the whole HashMap into a TreeMap"
+  ]}
+  answer={1}
+  explanation="Because MIN_TREEIFY_CAPACITY is 64, small maps resize first to spread colliding keys across more buckets."
+/>

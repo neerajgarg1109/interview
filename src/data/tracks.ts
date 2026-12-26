@@ -1,0 +1,121 @@
+export type TrackCategory = 'B.Tech & MCA Core' | 'Backend & Frameworks' | 'Languages';
+
+export interface Track {
+  id: string;
+  name: string;
+  shortName: string;
+  category: TrackCategory;
+  version: string;
+  level: string;
+  accentColor: string;
+  summary: string;
+  semesterHint?: string;
+}
+
+export const TRACKS: Track[] = [
+  {
+    id: 'dbms',
+    name: 'DBMS',
+    shortName: 'DBMS',
+    category: 'B.Tech & MCA Core',
+    version: 'PostgreSQL 17',
+    level: 'Beginner → Mid',
+    accentColor: 'var(--chart-2)',
+    semesterHint: 'B.Tech Sem 4 / MCA',
+    summary: 'ACID transactions, normalization up to BCNF, relational joins, B+Tree indexing, and concurrency control.'
+  },
+  {
+    id: 'os',
+    name: 'Operating Systems',
+    shortName: 'OS',
+    category: 'B.Tech & MCA Core',
+    version: '2026 Ed.',
+    level: 'Beginner → Mid',
+    accentColor: 'var(--chart-1)',
+    semesterHint: 'B.Tech Sem 4 / MCA',
+    summary: 'CPU scheduling algorithms with live Gantt traces, deadlocks, Banker’s algorithm, paging, and virtual memory.'
+  },
+  {
+    id: 'cn',
+    name: 'Computer Networks',
+    shortName: 'CN',
+    category: 'B.Tech & MCA Core',
+    version: '2026 Ed.',
+    level: 'Beginner → Mid',
+    accentColor: 'var(--chart-3)',
+    semesterHint: 'B.Tech Sem 5 / MCA',
+    summary: 'OSI vs TCP/IP, 3-way handshake, congestion control, DNS/HTTP lifecycle, and CIDR subnetting.'
+  },
+  {
+    id: 'compiler-design',
+    name: 'Compiler Design',
+    shortName: 'Compilers',
+    category: 'B.Tech & MCA Core',
+    version: '2026 Ed.',
+    level: 'Intermediate',
+    accentColor: 'var(--chart-5)',
+    semesterHint: 'B.Tech Sem 6 / MCA',
+    summary: 'Lexical analysis, ASTs, FIRST & FOLLOW sets, LL(1) parsing tables, intermediate code, and optimization passes.'
+  },
+  {
+    id: 'daa',
+    name: 'Design & Analysis of Algorithms',
+    shortName: 'DAA',
+    category: 'B.Tech & MCA Core',
+    version: '2026 Ed.',
+    level: 'Fresher → Senior',
+    accentColor: 'var(--chart-4)',
+    semesterHint: 'B.Tech Sem 4 / MCA',
+    summary: 'Asymptotic notation, Master Theorem, binary search invariants, dynamic programming, and Dijkstra’s algorithm.'
+  },
+  {
+    id: 'spring-boot',
+    name: 'Spring Boot',
+    shortName: 'Spring Boot',
+    category: 'Backend & Frameworks',
+    version: 'Boot 3.4 / Java 21',
+    level: 'Mid → Senior',
+    accentColor: 'var(--chart-6)',
+    summary: 'IoC & DI lifecycle, layered REST APIs with Spring Data JPA, validation, problem details, and stateless JWT security.'
+  },
+  {
+    id: 'java',
+    name: 'Java 21 LTS',
+    shortName: 'Java 21',
+    category: 'Languages',
+    version: 'Java 21 LTS',
+    level: 'Beginner → Mid',
+    accentColor: 'var(--chart-1)',
+    summary: 'JVM/JIT execution, HashMap internals & treeification, Records, Sealed Classes, and Virtual Threads.'
+  },
+  {
+    id: 'javascript',
+    name: 'JavaScript ES2025',
+    shortName: 'JavaScript',
+    category: 'Languages',
+    version: 'ES2025',
+    level: 'Beginner → Senior',
+    accentColor: 'var(--chart-3)',
+    summary: 'Event Loop, microtasks vs macrotasks, lexical closures, immutability helpers, and async patterns.'
+  },
+  {
+    id: 'python',
+    name: 'Python 3.13',
+    shortName: 'Python 3.13',
+    category: 'Languages',
+    version: 'Python 3.13',
+    level: 'Beginner → Mid',
+    accentColor: 'var(--chart-4)',
+    summary: 'Modern union type hints, structural pattern matching, lazy generators, and clean data pipelines.'
+  }
+];
+
+export const TRACK_CATEGORIES: TrackCategory[] = [
+  'B.Tech & MCA Core',
+  'Backend & Frameworks',
+  'Languages'
+];
+
+export function getTrack(id: string): Track | undefined {
+  return TRACKS.find((t) => t.id === id);
+}

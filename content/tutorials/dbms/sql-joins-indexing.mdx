@@ -1,0 +1,60 @@
+---
+title: "SQL Joins & B+Tree Indexing"
+shortTitle: "Joins & B+Tree Indexing"
+summary: "Master relational joins visually and learn how B+Tree composite indexes accelerate WHERE, JOIN, and ORDER BY queries."
+version: "PostgreSQL 17"
+level: "Beginner → Mid"
+updated: "Dec 2026"
+order: 3
+tags: ["dbms", "sql", "joins", "indexing"]
+---
+
+## Interactive Join Explorer
+
+Click each join type below to compare matching semantics and NULL padding on unmatched rows.
+
+<SqlJoinsVisualizer />
+
+## Finding Unmatched Rows (The Anti-Join Pattern)
+
+To list learners who have **zero** enrollments, keep every user with a `LEFT JOIN` and filter where the right-hand foreign key is `NULL`:
+
+```sql
+SELECT u.name, u.track
+FROM users u
+LEFT JOIN enrollments e ON u.id = e.user_id
+WHERE e.user_id IS NULL;
+```
+
+<Callout type="info" title="Practice Live">
+  Open this query directly in the [SQL Playground](/playground?preset=sql-anti-join) to test against the sample `users`, `courses`, and `enrollments` tables.
+</Callout>
+
+## Why B+Trees Dominate Relational Indexing
+
+Relational engines default to **B+Tree** indexes because keys stay sorted and leaf nodes form a linked list:
+
+- **Equality (`=`):** O(log n) tree traversal.
+- **Range scans (`BETWEEN`, `>`, `<`):** Locate start leaf once, then scan sequentially.
+- **Leftmost Prefix Rule:** A composite index on `(track, xp)` speeds up queries filtering by `track` alone OR `(track, xp)`, **not** `xp` alone.
+
+```sql
+CREATE INDEX idx_users_track_xp ON users (track, xp DESC);
+
+EXPLAIN ANALYZE
+SELECT name, xp FROM users WHERE track = 'Java' ORDER BY xp DESC LIMIT 10;
+```
+
+## Quick Checkpoint
+
+<Checkpoint
+  question="A table has a composite B+Tree index on (user_id, created_at). Which query benefits most directly?"
+  options={[
+    "WHERE created_at > '2026-01-01' (without user_id)",
+    "WHERE user_id = 42 ORDER BY created_at DESC",
+    "WHERE lower(email) = 'a@b.com'",
+    "SELECT COUNT(*) FROM other_table"
+  ]}
+  answer={1}
+  explanation="The leftmost prefix rule means filtering on user_id first lets PostgreSQL satisfy both the filter and sorted ORDER BY directly from the index."
+/>

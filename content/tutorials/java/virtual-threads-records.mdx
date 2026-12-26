@@ -1,0 +1,60 @@
+---
+title: "Records, Sealed Classes & Virtual Threads"
+shortTitle: "Modern Java 21"
+summary: "Move beyond Java 8 POJOs and fixed thread pools using Records, Sealed interfaces, exhaustive switch, and Virtual Threads."
+version: "Java 21 LTS"
+level: "Mid → Senior"
+updated: "Dec 2026"
+order: 3
+tags: ["java", "java-21", "virtual-threads", "records"]
+---
+
+## Sealed Hierarchies + Exhaustive Switch
+
+```java
+sealed interface PaymentResult permits Paid, Failed, Pending {}
+record Paid(String txId, long cents) implements PaymentResult {}
+record Failed(String reason) implements PaymentResult {}
+record Pending() implements PaymentResult {}
+
+static String describe(PaymentResult result) {
+  return switch (result) {
+    case Paid(var tx, var cents) -> "Paid " + cents + "¢ (" + tx + ")";
+    case Failed(var reason)      -> "Failed: " + reason;
+    case Pending()               -> "Pending confirmation";
+  };
+}
+```
+
+## Virtual Threads for High-Concurrency I/O
+
+Virtual threads are lightweight JVM-managed threads that **unmount cheaply** during blocking I/O calls, letting a tiny pool of carrier OS threads serve tens of thousands of requests.
+
+```java
+try (var executor = Executors.newVirtualThreadPerTaskExecutor()) {
+  for (int i = 0; i < 10_000; i++) {
+    executor.submit(() -> {
+      Thread.sleep(Duration.ofMillis(200));
+      return "ok";
+    });
+  }
+}
+```
+
+<Callout type="warning" title="Avoid Thread Pinning">
+  In Java 21, holding a `synchronized` monitor across blocking I/O pins the carrier thread. Prefer `ReentrantLock` for I/O-guarded critical sections.
+</Callout>
+
+## Quick Checkpoint
+
+<Checkpoint
+  question="Should you pool Java 21 Virtual Threads inside a fixed ExecutorService of size 16?"
+  options={[
+    "Yes, to conserve memory",
+    "No—create one virtual thread per task; pooling defeats their design",
+    "Yes, otherwise switch expressions fail",
+    "Virtual threads only run on Windows"
+  ]}
+  answer={1}
+  explanation="Virtual threads are cheap to create and short-lived; never pool them like OS platform threads."
+/>

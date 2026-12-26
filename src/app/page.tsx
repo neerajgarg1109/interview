@@ -1,7 +1,7 @@
-export default function Home() {
-  return (
-    <main>
-      <div>Hello world!</div>
-    </main>
-  );
+import { getAllLessons } from '@/lib/content';
+import { HomeClient } from '@/components/HomeClient';
+
+export default function HomePage() {
+  const lessons = getAllLessons();
+  return <HomeClient lessons={lessons} />;
 }

@@ -1,0 +1,47 @@
+---
+title: "Phases of a Compiler & Intermediate Code"
+shortTitle: "Compilation Phases"
+summary: "Trace source code from raw characters through lexing, parsing, semantic checks, SSA/Three-Address IR, optimization, and machine code."
+version: "2026 Ed."
+level: "Intermediate"
+updated: "Dec 2026"
+order: 1
+tags: ["compiler-design", "lexer", "parser", "ir"]
+---
+
+## Front-End vs Back-End Pipeline
+
+```text
+Source Code ("total = price + rate * 10;")
+   │
+   ▼ 1. Lexical Analysis (DFA / Regex)     → Tokens: [ID:total, =, ID:price, +, ID:rate, *, NUM:10]
+   ▼ 2. Syntax Analysis (CFG / Parser)     → AST respecting operator precedence (* before +)
+   ▼ 3. Semantic Analysis (Symbol Table)   → Type checking & scope resolution
+   ▼ 4. Intermediate Code (TAC / SSA IR)   → t1 = rate * 10; t2 = price + t1; total = t2
+   ▼ 5. Optimization Passes                → Constant folding, dead-code elimination, LICM
+   ▼ 6. Code Generation & Reg Allocation   → x86-64 / ARM64 machine instructions
+```
+
+## Why Modern Compilers Love IR
+
+Without an Intermediate Representation (like **LLVM IR** or **JVM bytecode**), supporting `M` source languages on `N` CPU architectures requires `M × N` compilers. With a shared IR, you write `M` front-ends and `N` back-ends (`M + N`), and every language shares the same optimization passes.
+
+## Classic Optimization Techniques
+
+- **Constant Folding:** Evaluate `24 * 60 * 60` at compile time → `86400`.
+- **Loop-Invariant Code Motion (LICM):** Hoist pure calculations that never change inside a loop outside the loop.
+- **Dead-Code Elimination:** Drop unreachable branches and assignments whose values are never read.
+
+## Quick Checkpoint
+
+<Checkpoint
+  question="Which compiler phase checks whether a variable is declared and types match in an expression?"
+  options={[
+    "Lexical Analyzer",
+    "Semantic Analyzer",
+    "Peephole Optimizer",
+    "Assembler"
+  ]}
+  answer={1}
+  explanation="Semantic analysis walks the AST alongside the Symbol Table to enforce scope and type rules."
+/>

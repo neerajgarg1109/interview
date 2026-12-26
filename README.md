@@ -1,34 +1,38 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# StackPath
 
-## Getting Started
+Modern CS, B.Tech/MCA, Spring Boot, and programming tutorials built with **Next.js App Router**, **TypeScript**, **Vanilla CSS**, and **MDX authoring**.
 
-First, run the development server:
+## Highlights
+
+- **9 Curriculum Tracks (22 static MDX lessons):**
+  - **B.Tech & MCA Core:** DBMS, Operating Systems, Computer Networks, Compiler Design, DAA
+  - **Backend & Frameworks:** Spring Boot 3.4 (IoC/DI, REST/JPA, N+1, SecurityFilterChain, Slice Testing)
+  - **Languages:** Java 21 LTS, JavaScript ES2025, Python 3.13
+- **Interactive Visualizers inside MDX:** HashMap Buckets, JS Event Loop, SQL Joins Venn Explorer, OS CPU Scheduler (FCFS / SJF / Round Robin Gantt), and Binary Search Stepper
+- **Active Recall & Practice Labs:**
+  - `/interview` — Flashcards & list mode with hints, follow-up traps, pitfalls, and recall grading
+  - `/quiz` — Timed MCQ quiz lab with track breakdowns and persistent Mistakes List
+  - `/playground` — Sandboxed JS iframe, live HTML/CSS preview, and in-memory SQL subset engine
+  - `/roadmap` — Structured 4-week study checklists
+- **Zero-clutter Vanilla CSS theme** with light/dark mode, reading size toggle (`Aa`), and `⌘K` / `Ctrl+K` global search
+- **SEO ready:** Static generation per lesson, per-page metadata, `sitemap.xml`, and `robots.txt`
+
+## Local Development
 
 ```bash
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Build for production:
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+```bash
+npm run build
+npm start
+```
 
-## Learn More
+Author a new MDX lesson (see [AUTHORING.md](./AUTHORING.md)):
 
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+```bash
+npm run new-lesson -- dbms b-trees-internals "B-Tree vs B+Tree Internals"
+```

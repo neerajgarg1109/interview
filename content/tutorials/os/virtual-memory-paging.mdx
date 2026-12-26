@@ -1,0 +1,54 @@
+---
+title: "Virtual Memory, Paging & Thrashing"
+shortTitle: "Virtual Memory & Paging"
+summary: "Trace virtual-to-physical address translation, TLB hit ratios, page replacement (LRU/Clock), and thrashing recovery."
+version: "2026 Ed."
+level: "Intermediate"
+updated: "Dec 2026"
+order: 3
+tags: ["os", "virtual-memory", "paging", "tlb"]
+---
+
+## Why Virtual Memory Matters
+
+Each process sees a clean, contiguous private address space even though physical RAM frames are scattered and shared across processes. Hardware (the **MMU**) translates virtual pages into physical frames via page tables.
+
+```text
+Virtual Address (e.g. 32-bit, 4 KB pages):
+[ Virtual Page Number (20 bits) | Page Offset (12 bits) ]
+                │
+                ▼
+       TLB Lookup (fast cache) ──Hit──► Physical Frame + Offset
+                │
+              Miss
+                ▼
+     Page Table Walk ──Page Fault──► OS loads page from disk swap
+```
+
+## Effective Access Time (EAT)
+
+Classic exam formula:
+
+`EAT = h × (t_TLB + t_RAM) + (1 - h) × (t_TLB + 2 × t_RAM)`
+
+With a 98% TLB hit rate (`h = 0.98`), `t_TLB = 1ns`, and `t_RAM = 100ns`, average lookup stays near **103ns** instead of 200ns.
+
+## Page Replacement & Thrashing
+
+- **FIFO:** Simple queue, suffers from **Belady’s Anomaly** (more frames can occasionally cause *more* faults).
+- **LRU (Least Recently Used):** Great locality, no Belady’s Anomaly; approximated cheaply in Linux/Windows via Clock/Second-Chance algorithms.
+- **Thrashing:** When the sum of active working sets exceeds physical RAM, processes spend almost all time swapping pages to disk. Kernels reduce the **degree of multiprogramming** (suspend processes) to recover.
+
+## Quick Checkpoint
+
+<Checkpoint
+  question="Which page replacement algorithm can experience Belady’s Anomaly (more frames causing more page faults)?"
+  options={[
+    "Optimal (OPT)",
+    "Least Recently Used (LRU)",
+    "First-In First-Out (FIFO)",
+    "Stack-based replacement"
+  ]}
+  answer={2}
+  explanation="FIFO is not a stack algorithm, so increasing allocated frames can counterintuitively increase page faults for certain reference strings."
+/>

@@ -1,0 +1,58 @@
+---
+title: "Database Normalization: 1NF to BCNF"
+shortTitle: "Normalization & BCNF"
+summary: "Eliminate update, insertion, and deletion anomalies step by step with functional dependencies and BCNF trade-offs."
+version: "2026 Ed."
+level: "Intermediate"
+updated: "Dec 2026"
+order: 2
+tags: ["dbms", "normalization", "bcnf"]
+---
+
+<LegacyVsModern
+  title="Textbook Rule vs. Production Reality"
+  legacy="Always normalize every table all the way to BCNF with no exceptions."
+  modern="Normalize OLTP schemas to 3NF/BCNF to prevent write anomalies, then selectively denormalize hot read paths or reporting views only when benchmarks prove joins are the bottleneck."
+/>
+
+## The Three Anomalies Normalization Prevents
+
+- **Insertion Anomaly:** You cannot add a new department until at least one student enrolls in it.
+- **Update Anomaly:** Changing a professor's office phone requires editing 400 duplicated student rows.
+- **Deletion Anomaly:** Deleting the last student in a course accidentally erases the course title itself.
+
+## Normal Forms Cheat Sheet
+
+| Form | Rule | Eliminates |
+| --- | --- | --- |
+| **1NF** | Atomic column values, no repeating groups | Nested arrays/comma-separated lists |
+| **2NF** | In 1NF + no **partial dependency** on part of a composite candidate key | Partial key redundancy |
+| **3NF** | In 2NF + for every non-trivial FD `X → A`, `X` is a superkey OR `A` is prime | Transitive dependencies |
+| **BCNF** | For every non-trivial FD `X → A`, `X` **must** be a superkey | Remaining anomalies from overlapping candidate keys |
+
+## When 3NF Beats BCNF
+
+Every schema has a **lossless-join, dependency-preserving** decomposition into 3NF. BCNF always achieves a lossless join, **but** occasionally cannot preserve all functional dependencies inside single tables—meaning checking a business rule requires joining multiple tables on every write.
+
+```text
+Example: (Student, Course, Instructor)
+FDs: { (Student, Course) -> Instructor,  Instructor -> Course }
+
+Problem: Instructor is NOT a superkey, violating BCNF.
+Fix: Split into (Student, Instructor) and (Instructor, Course)
+Trade-off: You lose direct single-table enforcement of (Student, Course) -> Instructor.
+```
+
+## Quick Checkpoint
+
+<Checkpoint
+  question="What separates BCNF from 3NF?"
+  options={[
+    "BCNF forbids foreign keys completely",
+    "BCNF requires the left-hand side X of every non-trivial FD X → A to be a superkey",
+    "BCNF only applies to tables with 1 column",
+    "3NF allows repeating CSV lists inside cells"
+  ]}
+  answer={1}
+  explanation="3NF allows X → A when A is a prime attribute even if X is not a superkey. BCNF removes that exception."
+/>

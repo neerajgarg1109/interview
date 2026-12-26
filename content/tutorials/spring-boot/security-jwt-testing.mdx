@@ -1,0 +1,58 @@
+---
+title: "Stateless Security (JWT) & Slice Testing"
+shortTitle: "Security & Testing"
+summary: "Configure modern lambda-DSL SecurityFilterChain without deprecated WebSecurityConfigurerAdapter, plus fast @WebMvcTest slices."
+version: "Spring Boot 3.4"
+level: "Mid → Senior"
+updated: "Dec 2026"
+order: 3
+tags: ["spring-boot", "security", "jwt", "testing"]
+---
+
+<LegacyVsModern
+  title="Spring Security 6+ Filter Chain"
+  legacy="Extending the removed WebSecurityConfigurerAdapter with chained .and() calls."
+  modern="Declare a @Bean SecurityFilterChain using lambda DSL and stateless session management for token-based APIs."
+/>
+
+## Stateless API SecurityFilterChain
+
+```java
+@Configuration
+@EnableMethodSecurity
+public class SecurityConfig {
+  @Bean
+  SecurityFilterChain apiChain(HttpSecurity http) throws Exception {
+    return http
+      .csrf(csrf -> csrf.disable()) // Stateless bearer token API only
+      .sessionManagement(sm -> sm.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+      .authorizeHttpRequests(auth -> auth
+        .requestMatchers("/api/auth/**", "/actuator/health").permitAll()
+        .anyRequest().authenticated())
+      .build();
+  }
+}
+```
+
+## Testing Pyramid in Spring Boot
+
+| Annotation | What Loads | Speed | Use Case |
+| --- | --- | --- | --- |
+| Plain JUnit + Mockito | No Spring context | Instant | Business logic & services |
+| `@WebMvcTest` | Controller + filters + validation | Fast | HTTP status, JSON shape, auth rules |
+| `@DataJpaTest` | Repositories + Testcontainers/DB | Medium | Custom JPQL & constraints |
+| `@SpringBootTest` | Full app context | Slower | End-to-end smoke checks |
+
+## Quick Checkpoint
+
+<Checkpoint
+  question="Why should you use @WebMvcTest instead of @SpringBootTest for every controller test?"
+  options={[
+    "@WebMvcTest loads only the web slice, making tests much faster and more focused",
+    "@SpringBootTest cannot test HTTP GET endpoints",
+    "@WebMvcTest automatically deploys to production",
+    "JUnit forbids more than one @SpringBootTest"
+  ]}
+  answer={0}
+  explanation="Slice tests isolate controller routing, serialization, and validation without paying full application startup cost."
+/>

@@ -1,0 +1,54 @@
+---
+title: "Asymptotic Analysis, Master Theorem & Binary Search"
+shortTitle: "Master Theorem & Search"
+summary: "Analyze recursive algorithms cleanly using Big-O/Θ bounds, the Master Theorem, and trace overflow-safe Binary Search."
+version: "2026 Ed."
+level: "Beginner → Mid"
+updated: "Dec 2026"
+order: 1
+tags: ["daa", "big-o", "master-theorem", "binary-search"]
+---
+
+## Master Theorem for Divide & Conquer
+
+For recurrences of the form `T(n) = aT(n/b) + f(n)` (`a ≥ 1, b > 1`), compare `f(n)` against `n^(log_b a)`:
+
+| Case | Condition | Tight Bound | Classic Example |
+| --- | --- | --- | --- |
+| **Case 1** | `f(n)` grows slower than `n^(log_b a)` | `Θ(n^(log_b a))` | DFS/Tree traversals |
+| **Case 2** | `f(n) = Θ(n^(log_b a))` | `Θ(n^(log_b a) log n)` | Merge Sort `2T(n/2) + n` |
+| **Case 3** | `f(n)` grows faster (regularity holds) | `Θ(f(n))` | Root-heavy divide step |
+
+## Interactive Binary Search Stepper
+
+Watch `low`, `mid`, and `high` halve the search space (`T(n) = T(n/2) + O(1) → O(log n)`):
+
+<BinarySearchVisualizer />
+
+```javascript
+function binarySearch(nums, target) {
+  let low = 0, high = nums.length - 1;
+  while (low <= high) {
+    // Overflow-safe midpoint calculation
+    const mid = low + Math.floor((high - low) / 2);
+    if (nums[mid] === target) return mid;
+    if (nums[mid] < target) low = mid + 1;
+    else high = mid - 1;
+  }
+  return -1;
+}
+```
+
+## Quick Checkpoint
+
+<Checkpoint
+  question="What is the tight bound for T(n) = 4T(n/2) + n?"
+  options={[
+    "Θ(n)",
+    "Θ(n log n)",
+    "Θ(n²)",
+    "Θ(n² log n)"
+  ]}
+  answer={2}
+  explanation="a=4, b=2 → n^(log₂4) = n². Since f(n)=n is polynomially smaller than n², Case 1 gives Θ(n²)."
+/>

@@ -1,0 +1,54 @@
+---
+title: "LL(1) Parsing, FIRST/FOLLOW & Left Recursion"
+shortTitle: "LL(1) & FIRST/FOLLOW"
+summary: "Learn how top-down predictive parsers choose productions deterministically using FIRST/FOLLOW sets and grammar transformations."
+version: "2026 Ed."
+level: "Intermediate"
+updated: "Dec 2026"
+order: 2
+tags: ["compiler-design", "ll1", "first-follow", "cfg"]
+---
+
+## Eliminating Left Recursion
+
+A recursive-descent LL(1) parser calls `E()` immediately when given `E → E + T`, causing infinite recursion before consuming any token. Rewrite it into right recursion:
+
+```text
+Before (left-recursive — loops forever in LL(1)):
+  E  → E + T | T
+
+After (LL(1)-friendly):
+  E  → T E'
+  E' → + T E' | ε
+```
+
+## Computing FIRST & FOLLOW Sets
+
+- **`FIRST(α)`:** The set of terminals that can begin strings derived from `α` (plus `ε` if `α` can derive empty).
+- **`FOLLOW(A)`:** The set of terminals that can appear immediately to the **right** of non-terminal `A` in any sentential form (plus `$` EOF for the start symbol).
+
+## When Is a Grammar LL(1)?
+
+A grammar is **LL(1)** if every cell `M[A, a]` in its predictive parsing table holds **at most one production**:
+
+- No left recursion
+- Left-factored (no two productions share the same starting prefix)
+- For `A → α | β`: `FIRST(α) ∩ FIRST(β) = ∅`
+
+<Callout type="info" title="LL vs LR Note">
+  Bottom-up **LR(1) / LALR** parsers (used by Bison, Yacc, and many production generators) handle left recursion natively and recognize a strictly larger class of grammars than LL(1).
+</Callout>
+
+## Quick Checkpoint
+
+<Checkpoint
+  question="In LL(1), what does the '1' represent?"
+  options={[
+    "Exactly 1 non-terminal in the grammar",
+    "1 lookahead token used to choose the production",
+    "Maximum 1 production per non-terminal",
+    "Only 1 parsing pass over disk"
+  ]}
+  answer={1}
+  explanation="LL(1) reads Left-to-right, constructs a Leftmost derivation, and inspects 1 lookahead token."
+/>

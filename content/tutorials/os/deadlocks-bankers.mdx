@@ -1,0 +1,52 @@
+---
+title: "Deadlocks & Banker’s Algorithm"
+shortTitle: "Deadlocks & Banker’s"
+summary: "Master the four Coffman conditions, lock-ordering prevention, and Banker’s safety-state check for avoiding deadlocks."
+version: "2026 Ed."
+level: "Intermediate"
+updated: "Dec 2026"
+order: 2
+tags: ["os", "deadlocks", "bankers-algorithm"]
+---
+
+## The Four Coffman Conditions
+
+A deadlock happens **if and only if** all four conditions hold simultaneously:
+
+1. **Mutual Exclusion:** At least one resource cannot be shared concurrently.
+2. **Hold and Wait:** A process holds one resource while waiting to acquire another.
+3. **No Preemption:** Held resources cannot be forcibly taken away.
+4. **Circular Wait:** A closed cycle exists where `P0` waits on `P1`, ..., `Pn` waits on `P0`.
+
+## Handling Strategies
+
+- **Prevention:** Break any single Coffman condition structurally. In production code, the most practical approach is breaking **Circular Wait** via a **global lock ordering** (always lock Account with smaller `id` first).
+- **Avoidance (Banker’s Algorithm):** Before granting a resource request, simulate whether at least one **safe sequence** exists allowing every process to finish with available resources (`Need[i] <= Work`).
+- **Detection & Recovery:** Allow deadlocks, run cycle detection on the Wait-For Graph periodically, then abort or roll back a victim process.
+
+```java
+// Break Circular Wait by ordering locks deterministically
+void transfer(Account a, Account b, long amount) {
+  Account first = a.id() < b.id() ? a : b;
+  Account second = a.id() < b.id() ? b : a;
+  synchronized (first) {
+    synchronized (second) {
+      // safe: never forms A->B and B->A cycle
+    }
+  }
+}
+```
+
+## Quick Checkpoint
+
+<Checkpoint
+  question="Which Coffman condition is eliminated when every thread acquires locks in strictly ascending ID order?"
+  options={[
+    "Mutual Exclusion",
+    "Hold and Wait",
+    "No Preemption",
+    "Circular Wait"
+  ]}
+  answer={3}
+  explanation="Strict total ordering makes a closed cycle impossible in the Wait-For Graph, eliminating Circular Wait."
+/>

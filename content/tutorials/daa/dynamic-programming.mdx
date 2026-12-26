@@ -1,0 +1,50 @@
+---
+title: "Dynamic Programming vs Greedy Algorithms"
+shortTitle: "DP vs Greedy"
+summary: "Know exactly when greedy choices work, when overlapping subproblems require DP, and how to turn recursion into O(n) tabulation."
+version: "2026 Ed."
+level: "Mid → Senior"
+updated: "Dec 2026"
+order: 2
+tags: ["daa", "dynamic-programming", "greedy"]
+---
+
+## The Two Signals of Dynamic Programming
+
+1. **Optimal Substructure:** An optimal solution contains optimal solutions to its subproblems.
+2. **Overlapping Subproblems:** Naive recursion recomputes the same state repeatedly (e.g., `fib(3)` inside `fib(5)`).
+
+Greedy algorithms also have optimal substructure, **plus** the **greedy-choice property**: you never need to reconsider an earlier local decision.
+
+| Problem | Optimal Strategy | Why |
+| --- | --- | --- |
+| **Fractional Knapsack** | Greedy (by value/weight ratio) | You can take arbitrary fractions |
+| **0/1 Knapsack** | Dynamic Programming | Taking a greedy item may waste leftover capacity |
+| **Coin Change (arbitrary coins)** | Dynamic Programming | Coins `{1,3,4}` target `6`: greedy picks `4+1+1` (3 coins) instead of `3+3` (2 coins) |
+| **Activity Selection** | Greedy (earliest finish time) | Leaves maximum remaining time |
+
+## Top-Down Memoization vs Bottom-Up Tabulation
+
+```python
+# 0/1 Knapsack — bottom-up 1D space-optimized O(n * W) time, O(W) space
+def knapsack(weights: list[int], values: list[int], cap: int) -> int:
+    dp = [0] * (cap + 1)
+    for w, v in zip(weights, values):
+        for c in range(cap, w - 1, -1):  # reverse prevents reusing same item twice
+            dp[c] = max(dp[c], dp[c - w] + v)
+    return dp[cap]
+```
+
+## Quick Checkpoint
+
+<Checkpoint
+  question="Why does the 1D 0/1 Knapsack inner loop iterate capacity backwards (cap down to w)?"
+  options={[
+    "To sort items in descending order",
+    "So each item is considered at most once instead of reusing updated values from the same row",
+    "Because Python lists only index backwards",
+    "To reduce time complexity to O(log n)"
+  ]}
+  answer={1}
+  explanation="Iterating forward would turn 0/1 Knapsack into Unbounded Knapsack by reusing the current item multiple times."
+/>

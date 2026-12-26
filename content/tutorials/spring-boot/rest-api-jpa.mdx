@@ -1,0 +1,73 @@
+---
+title: "Layered REST APIs, Spring Data JPA & ProblemDetail"
+shortTitle: "REST, JPA & N+1"
+summary: "Build clean REST controllers with Record DTOs, Bean Validation, RFC 9457 ProblemDetail errors, and fix the Hibernate N+1 problem."
+version: "Spring Boot 3.4"
+level: "Mid-Level"
+updated: "Dec 2026"
+order: 2
+tags: ["spring-boot", "rest", "jpa", "hibernate"]
+---
+
+## Use Java 21 Records as API DTOs
+
+Never expose JPA `@Entity` classes directly from a REST controller—it leaks schema details and risks lazy-loading serialization failures.
+
+```java
+public record CourseDto(long id, String title) {}
+
+@RestController
+@RequestMapping("/api/courses")
+public class CourseController {
+  private final CourseService service;
+
+  public CourseController(CourseService service) {
+    this.service = service;
+  }
+
+  @GetMapping("/{id}")
+  public ResponseEntity<CourseDto> get(@PathVariable long id) {
+    return ResponseEntity.ok(service.findById(id));
+  }
+}
+```
+
+## Standardized Errors with RFC 9457 ProblemDetail
+
+```java
+@RestControllerAdvice
+public class GlobalExceptionHandler {
+  @ExceptionHandler(IllegalArgumentException.class)
+  public ProblemDetail handleNotFound(IllegalArgumentException ex) {
+    var problem = ProblemDetail.forStatus(HttpStatus.NOT_FOUND);
+    problem.setTitle("Resource not found");
+    problem.setDetail(ex.getMessage());
+    return problem;
+  }
+}
+```
+
+## Fixing the Hibernate N+1 Query Problem
+
+Looping over `course.getEnrollments()` after `findAll()` fires **1 query for courses + N queries for enrollments**. Fix it with `@EntityGraph`, `JOIN FETCH`, or a direct DTO projection:
+
+```java
+public interface CourseRepository extends JpaRepository<Course, Long> {
+  @Query("SELECT c FROM Course c LEFT JOIN FETCH c.enrollments")
+  List<Course> findAllWithEnrollments();
+}
+```
+
+## Quick Checkpoint
+
+<Checkpoint
+  question="What is the cleanest built-in way to return standardized RFC 9457 error JSON in Spring Boot 3.4?"
+  options={[
+    "Return HTTP 200 with an error string",
+    "Use @RestControllerAdvice returning ProblemDetail",
+    "Print stack traces inside try/catch blocks",
+    "Disable Jackson serialization"
+  ]}
+  answer={1}
+  explanation="ProblemDetail natively implements RFC 9457 fields (type, title, status, detail, instance) across Spring 6 / Boot 3."
+/>

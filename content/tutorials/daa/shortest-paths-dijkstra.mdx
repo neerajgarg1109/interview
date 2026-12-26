@@ -1,0 +1,42 @@
+---
+title: "Shortest Paths: Dijkstra vs Bellman-Ford"
+shortTitle: "Shortest Paths"
+summary: "Pick the right single-source shortest path algorithm, inspect complexity bounds, and test Dijkstra live in the playground."
+version: "2026 Ed."
+level: "Mid-Level"
+updated: "Dec 2026"
+order: 3
+tags: ["daa", "graphs", "dijkstra", "bellman-ford"]
+---
+
+## Choosing the Right Algorithm
+
+| Graph Characteristic | Best Algorithm | Time Complexity |
+| --- | --- | --- |
+| Unweighted graph | **BFS** | `O(V + E)` |
+| Non-negative weights | **Dijkstra (min-heap)** | `O((V + E) log V)` |
+| Negative weights / cycle detection | **Bellman-Ford** | `O(V × E)` |
+| DAG (even with negative edges) | **Topo Sort + Relax** | `O(V + E)` |
+| All-pairs shortest paths (small V) | **Floyd-Warshall** | `O(V³)` |
+
+## Why Dijkstra Breaks on Negative Edges
+
+Dijkstra greedily pops the unvisited vertex `u` with the smallest tentative distance and marks it **permanently settled**. That invariant only holds if adding future edges can never *decrease* the path cost—which fails when an edge has weight `< 0`.
+
+<Callout type="info" title="Run Dijkstra Live">
+  Jump into the [JavaScript Playground](/playground?preset=js-dijkstra) to edit the graph weights and inspect shortest distances from node `A`.
+</Callout>
+
+## Quick Checkpoint
+
+<Checkpoint
+  question="You have a directed graph with negative edge weights and NO negative cycles. Which algorithm guarantees exact shortest paths from a single source?"
+  options={[
+    "Dijkstra with a min-heap",
+    "Bellman-Ford",
+    "Standard BFS",
+    "Prim’s MST algorithm"
+  ]}
+  answer={1}
+  explanation="Bellman-Ford relaxes all E edges V-1 times, safely propagating negative weights and detecting negative cycles on a V-th pass."
+/>

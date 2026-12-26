@@ -1,0 +1,93 @@
+export interface RoadmapTask {
+  id: string;
+  label: string;
+  href: string;
+  kind: 'Lesson' | 'Interview' | 'Quiz' | 'Playground';
+}
+
+export interface RoadmapWeek {
+  week: string;
+  focus: string;
+  tasks: RoadmapTask[];
+}
+
+export interface Roadmap {
+  id: string;
+  title: string;
+  subtitle: string;
+  weeks: RoadmapWeek[];
+}
+
+export const ROADMAPS: Roadmap[] = [
+  {
+    id: 'btech-mca-core',
+    title: 'B.Tech / MCA Core CS Sprint (4 Weeks)',
+    subtitle: 'Covers DBMS, OS, Computer Networks, Compiler Design, and DAA with visualizers & exam MCQs.',
+    weeks: [
+      {
+        week: 'Week 1',
+        focus: 'DBMS & SQL Foundations',
+        tasks: [
+          { id: 'bm-1', label: 'Transactions, ACID & Isolation Levels', href: '/tutorials/dbms/transactions-acid', kind: 'Lesson' },
+          { id: 'bm-2', label: 'Normalization from 1NF to BCNF', href: '/tutorials/dbms/normalization-bcnf', kind: 'Lesson' },
+          { id: 'bm-3', label: 'Run a LEFT JOIN anti-join in SQL Playground', href: '/playground?preset=sql-anti-join', kind: 'Playground' },
+          { id: 'bm-4', label: 'Drill DBMS Interview Flashcards', href: '/interview?track=dbms', kind: 'Interview' }
+        ]
+      },
+      {
+        week: 'Week 2',
+        focus: 'Operating Systems Internals',
+        tasks: [
+          { id: 'bm-5', label: 'Compare FCFS, SJF & Round Robin in CPU Scheduler', href: '/tutorials/os/process-scheduling', kind: 'Lesson' },
+          { id: 'bm-6', label: 'Deadlocks, Coffman Conditions & Banker’s Algorithm', href: '/tutorials/os/deadlocks-bankers', kind: 'Lesson' },
+          { id: 'bm-7', label: 'Virtual Memory, Paging & Thrashing', href: '/tutorials/os/virtual-memory-paging', kind: 'Lesson' }
+        ]
+      },
+      {
+        week: 'Week 3',
+        focus: 'Computer Networks & Compiler Design',
+        tasks: [
+          { id: 'bm-8', label: 'OSI vs TCP/IP & Packet Encapsulation', href: '/tutorials/cn/osi-vs-tcp-ip', kind: 'Lesson' },
+          { id: 'bm-9', label: 'TCP 3-Way Handshake & Subnetting (CIDR)', href: '/tutorials/cn/subnetting-cidr', kind: 'Lesson' },
+          { id: 'bm-10', label: 'Compilation Phases & LL(1) Parsing', href: '/tutorials/compiler-design/ll1-parsing-first-follow', kind: 'Lesson' }
+        ]
+      },
+      {
+        week: 'Week 4',
+        focus: 'DAA & Timed Verification',
+        tasks: [
+          { id: 'bm-11', label: 'Master Theorem & Asymptotic Complexity', href: '/tutorials/daa/asymptotic-analysis', kind: 'Lesson' },
+          { id: 'bm-12', label: 'Dynamic Programming vs Greedy Choices', href: '/tutorials/daa/dynamic-programming', kind: 'Lesson' },
+          { id: 'bm-13', label: 'Run Dijkstra’s Algorithm in the JS Playground', href: '/playground?preset=js-dijkstra', kind: 'Playground' },
+          { id: 'bm-14', label: 'Take a full mixed MCQ Quiz', href: '/quiz', kind: 'Quiz' }
+        ]
+      }
+    ]
+  },
+  {
+    id: 'spring-java-backend',
+    title: 'Java 21 & Spring Boot 3.4 Backend Path',
+    subtitle: 'Modern production backend prep—no stale Java 8 boilerplate or raw JDBC memorization.',
+    weeks: [
+      {
+        week: 'Week 1',
+        focus: 'Modern Core Java 21',
+        tasks: [
+          { id: 'sj-1', label: 'JVM, JRE & JDK with Tiered JIT', href: '/tutorials/java/jvm-jre-jdk', kind: 'Lesson' },
+          { id: 'sj-2', label: 'Simulate Collisions in HashMap Internals', href: '/tutorials/java/hashmap-internals', kind: 'Lesson' },
+          { id: 'sj-3', label: 'Records, Sealed Types & Virtual Threads', href: '/tutorials/java/virtual-threads-records', kind: 'Lesson' }
+        ]
+      },
+      {
+        week: 'Week 2',
+        focus: 'Spring Boot 3.4 Architecture',
+        tasks: [
+          { id: 'sj-4', label: 'IoC Container, Bean Lifecycle & Constructor DI', href: '/tutorials/spring-boot/ioc-di-lifecycle', kind: 'Lesson' },
+          { id: 'sj-5', label: 'REST APIs, Spring Data JPA & N+1 Prevention', href: '/tutorials/spring-boot/rest-api-jpa', kind: 'Lesson' },
+          { id: 'sj-6', label: 'Stateless JWT Security & Slice Testing', href: '/tutorials/spring-boot/security-jwt-testing', kind: 'Lesson' },
+          { id: 'sj-7', label: 'Master Spring Boot Interview Deck', href: '/interview?track=spring-boot', kind: 'Interview' }
+        ]
+      }
+    ]
+  }
+];

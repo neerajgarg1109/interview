@@ -1,0 +1,53 @@
+---
+title: "CIDR Subnetting Made Fast"
+shortTitle: "CIDR & Subnetting"
+summary: "Calculate usable hosts, subnet masks, network IDs, and broadcast addresses in seconds without memorizing giant tables."
+version: "2026 Ed."
+level: "Beginner → Mid"
+updated: "Dec 2026"
+order: 3
+tags: ["cn", "cidr", "subnetting", "ipv4"]
+---
+
+## The Only Formula You Need
+
+For an IPv4 CIDR block `/p`:
+
+- **Host bits:** `h = 32 - p`
+- **Total addresses (block size):** `2^h`
+- **Usable host addresses:** `2^h - 2` (subtract network ID and broadcast)
+
+## Common Prefix Reference
+
+| Prefix | Subnet Mask | Total IPs | Usable Hosts |
+| --- | --- | --- | --- |
+| `/24` | `255.255.255.0` | 256 | 254 |
+| `/25` | `255.255.255.128` | 128 | 126 |
+| `/26` | `255.255.255.192` | 64 | 62 |
+| `/27` | `255.255.255.224` | 32 | 30 |
+| `/30` | `255.255.255.252` | 4 | 2 |
+
+```text
+Example: 192.168.10.75/26
+Block size = 2^(32-26) = 64
+Subnets: .0–.63, .64–.127, .128–.191, .192–.255
+
+Network ID:  192.168.10.64
+First Host:  192.168.10.65
+Last Host:   192.168.10.126
+Broadcast:   192.168.10.127
+```
+
+## Quick Checkpoint
+
+<Checkpoint
+  question="What is the broadcast address of the subnet containing 10.0.5.130/25?"
+  options={[
+    "10.0.5.127",
+    "10.0.5.128",
+    "10.0.5.255",
+    "10.0.255.255"
+  ]}
+  answer={2}
+  explanation="A /25 splits the last octet into 0–127 and 128–255. Since 130 falls in the second half, the broadcast address is 10.0.5.255."
+/>

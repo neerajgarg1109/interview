@@ -1,0 +1,38 @@
+---
+title: "The Event Loop, Microtasks & Closures"
+shortTitle: "Event Loop & Closures"
+summary: "Trace Promise.then() vs setTimeout(..., 0) step by step and master lexical closures without loop-index bugs."
+version: "ES2025"
+level: "Intermediate"
+updated: "Dec 2026"
+order: 1
+tags: ["javascript", "event-loop", "promises", "closures"]
+---
+
+## Interactive Event Loop Trace
+
+<EventLoopVisualizer />
+
+## Priority Rules
+
+1. **Synchronous code** runs to completion on the Call Stack.
+2. **Microtask Queue** (`Promise.then`, `queueMicrotask`, `await`) drains completely before the next macrotask.
+3. **Macrotask Queue** (`setTimeout`, `setInterval`, I/O) executes one callback per turn.
+
+<Callout type="info" title="Try Both in the Live Playground">
+  Run the [Event Loop Order](/playground?preset=js-event-loop) or [Closure Rate Limiter](/playground?preset=js-closures) directly in the sandboxed JS runner.
+</Callout>
+
+## Quick Checkpoint
+
+<Checkpoint
+  question="What runs immediately after synchronous code clears the JavaScript Call Stack?"
+  options={[
+    "The next setTimeout callback",
+    "The entire Microtask Queue (Promises, await continuations, queueMicrotask)",
+    "Only requestAnimationFrame",
+    "The browser garbage collector"
+  ]}
+  answer={1}
+  explanation="The event loop drains all pending microtasks before dequeuing the next macrotask."
+/>

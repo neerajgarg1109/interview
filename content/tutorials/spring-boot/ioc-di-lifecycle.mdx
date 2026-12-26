@@ -1,0 +1,62 @@
+---
+title: "IoC Container, Bean Lifecycle & Constructor DI"
+shortTitle: "IoC & Constructor DI"
+summary: "Understand how Spring Boot 3.4 wires application beans, why constructor injection beats field @Autowired, and singleton thread-safety rules."
+version: "Spring Boot 3.4"
+level: "Beginner → Mid"
+updated: "Dec 2026"
+order: 1
+tags: ["spring-boot", "ioc", "di", "beans"]
+---
+
+<LegacyVsModern
+  title="Upgrade Your Spring Injection Style"
+  legacy="Sprinkling @Autowired on private fields inside controllers and services."
+  modern="Use constructor injection with private final fields. Spring automatically injects single-constructor beans without even needing @Autowired."
+/>
+
+## Constructor Injection Pattern
+
+```java
+@Service
+public class CourseService {
+  private final CourseRepository repository;
+
+  // Single constructor: Spring injects automatically (no @Autowired needed!)
+  public CourseService(CourseRepository repository) {
+    this.repository = repository;
+  }
+
+  public CourseDto findById(long id) {
+    var course = repository.findById(id)
+        .orElseThrow(() -> new IllegalArgumentException("Course not found: " + id));
+    return new CourseDto(course.getId(), course.getTitle());
+  }
+}
+```
+
+## Bean Lifecycle Snapshot
+
+1. **Instantiation:** Container calls constructor.
+2. **Dependency Injection:** Required collaborators are supplied.
+3. **Initialization:** `@PostConstruct` / `InitializingBean` hooks run.
+4. **Proxy Wrapping:** AOP proxies apply for `@Transactional`, `@Async`, and `@Cacheable`.
+5. **Destruction:** `@PreDestroy` runs on graceful shutdown.
+
+<Callout type="warning" title="Singleton Thread-Safety Rule">
+  Spring beans are **singletons by default**. Never store per-request mutable user state in an instance field on a `@Service` or `@RestController`.
+</Callout>
+
+## Quick Checkpoint
+
+<Checkpoint
+  question="Why is constructor injection preferred for Spring Boot unit tests?"
+  options={[
+    "It forces Spring to boot an entire HTTP server during unit tests",
+    "Dependencies are final and can be passed directly with mocks using new CourseService(mockRepo)",
+    "It disables transaction management automatically",
+    "It bypasses Java compilation checks"
+  ]}
+  answer={1}
+  explanation="You can instantiate the class in plain JUnit without reflection or Spring context startup, and required collaborators cannot be null."
+/>

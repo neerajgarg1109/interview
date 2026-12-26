@@ -1,0 +1,60 @@
+import Link from 'next/link';
+import type { Metadata } from 'next';
+import { getAllLessons } from '@/lib/content';
+import { TRACK_CATEGORIES, TRACKS } from '@/data/tracks';
+
+export const metadata: Metadata = {
+  title: 'Tutorials & Curriculum Index',
+  description: 'Browse all MDX lessons across DBMS, Operating Systems, Computer Networks, Compiler Design, DAA, Spring Boot, Java 21, JavaScript, and Python.'
+};
+
+export default function TutorialsIndexPage() {
+  const lessons = getAllLessons();
+
+  return (
+    <div className="page-wrap">
+      <div style={{ marginBottom: '1.75rem' }}>
+        <h1 style={{ margin: 0, fontSize: '2rem', fontWeight: 800, letterSpacing: '-0.025em' }}>
+          Tutorials &amp; Curriculum Index
+        </h1>
+        <p style={{ margin: '0.4rem 0 0', color: 'var(--muted-foreground)', maxWidth: '64ch' }}>
+          Every page below is statically generated directly from <code className="code-font">content/tutorials/&lt;track&gt;/&lt;slug&gt;.mdx</code>. Add a new lesson anytime with <code className="code-font">npm run new-lesson</code>.
+        </p>
+      </div>
+
+      {TRACK_CATEGORIES.map((category) => (
+        <section key={category} style={{ marginBottom: '2.25rem' }}>
+          <h2 style={{ fontSize: '1.25rem', fontWeight: 750, marginBottom: '0.9rem', paddingBottom: '0.4rem', borderBottom: '1px solid var(--border)' }}>
+            {category}
+          </h2>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
+            {TRACKS.filter((t) => t.category === category).map((track) => {
+              const items = lessons.filter((l) => l.trackId === track.id);
+              return (
+                <div key={track.id}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.55rem', marginBottom: '0.6rem' }}>
+                    <span style={{ width: 10, height: 10, borderRadius: 999, background: track.accentColor }} />
+                    <h3 style={{ margin: 0, fontSize: '1.05rem', fontWeight: 700 }}>{track.name}</h3>
+                    <span className="badge code-font">{track.version}</span>
+                  </div>
+                  <div className="track-grid">
+                    {items.map((l) => (
+                      <Link key={l.href} href={l.href} className="card card-interactive track-card">
+                        <div style={{ display: 'flex', justifyContent: 'space-between', gap: '0.5rem', alignItems: 'center' }}>
+                          <span className="badge">{l.level}</span>
+                          <span className="tnum" style={{ fontSize: '0.74rem', color: 'var(--muted-foreground)' }}>{l.readMin} min</span>
+                        </div>
+                        <h4 style={{ margin: 0, fontSize: '0.98rem', fontWeight: 700 }}>{l.title}</h4>
+                        <p style={{ margin: 0, fontSize: '0.84rem', color: 'var(--muted-foreground)', lineHeight: 1.5 }}>{l.summary}</p>
+                      </Link>
+                    ))}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </section>
+      ))}
+    </div>
+  );
+}

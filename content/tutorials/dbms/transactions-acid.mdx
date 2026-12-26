@@ -1,0 +1,59 @@
+---
+title: "Transactions, ACID & Isolation Levels"
+shortTitle: "Transactions & ACID"
+summary: "Understand how relational databases guarantee atomic, durable writes and prevent dirty, non-repeatable, and phantom reads."
+version: "PostgreSQL 17"
+level: "Beginner → Mid"
+updated: "Dec 2026"
+order: 1
+tags: ["dbms", "acid", "sql", "transactions"]
+---
+
+## Why Transactions Exist
+
+A database transaction groups multiple SQL statements into **one logical unit of work**. In a bank transfer, debiting Account A and crediting Account B must never half-complete—even if the server crashes between the two statements.
+
+```sql
+BEGIN;
+
+UPDATE accounts SET balance = balance - 500 WHERE id = 1;
+UPDATE accounts SET balance = balance + 500 WHERE id = 2;
+
+COMMIT; -- Both changes become visible together, or ROLLBACK undoes both
+```
+
+## The Four ACID Guarantees
+
+| Property | Guarantee | How Databases Enforce It |
+| --- | --- | --- |
+| **Atomicity** | All operations succeed or all roll back | Undo logs / MVCC rollback |
+| **Consistency** | Database moves from one valid state to another | Primary keys, foreign keys, CHECK constraints |
+| **Isolation** | Concurrent transactions do not corrupt each other | MVCC snapshots & locking |
+| **Durability** | Committed changes survive power failures | Write-Ahead Log (WAL) + `fsync` |
+
+## Isolation Levels & Read Anomalies
+
+| Isolation Level | Dirty Read | Non-Repeatable Read | Phantom Read | Typical Use |
+| --- | --- | --- | --- | --- |
+| **Read Uncommitted** | Possible | Possible | Possible | Rarely used (PG behaves as Read Committed) |
+| **Read Committed** | Prevented | Possible | Possible | Default in PostgreSQL & Oracle |
+| **Repeatable Read** | Prevented | Prevented | Prevented in PG (MVCC) | Consistent reporting snapshots |
+| **Serializable** | Prevented | Prevented | Prevented | Critical financial ledgers |
+
+<Callout type="tip" title="Exam & Interview Distinction">
+  Remember: **Dirty Read** sees uncommitted data from another transaction. **Non-Repeatable Read** sees a committed `UPDATE` change a row you read twice. **Phantom Read** sees new rows appear from a committed `INSERT` matching your `WHERE` range.
+</Callout>
+
+## Quick Checkpoint
+
+<Checkpoint
+  question="Which mechanism gives relational databases Durability after a sudden power crash?"
+  options={[
+    "Keeping uncommitted rows only in RAM",
+    "Write-Ahead Logging (WAL) flushed to durable storage before acknowledging COMMIT",
+    "Foreign key cascading deletes",
+    "Disabling table indexes during reads"
+  ]}
+  answer={1}
+  explanation="WAL records state changes sequentially on disk and fsyncs them before confirming COMMIT, allowing crash recovery replay."
+/>

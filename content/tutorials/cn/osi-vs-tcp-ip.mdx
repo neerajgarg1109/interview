@@ -1,0 +1,44 @@
+---
+title: "OSI vs TCP/IP & Encapsulation"
+shortTitle: "OSI vs TCP/IP"
+summary: "Connect theoretical 7-layer OSI exams to the real 4-layer TCP/IP stack powering HTTP, DNS, TLS, and Ethernet."
+version: "2026 Ed."
+level: "Beginner"
+updated: "Dec 2026"
+order: 1
+tags: ["cn", "osi", "tcp-ip", "networking"]
+---
+
+## Layer Mapping & Protocol Data Units
+
+| OSI Layer | TCP/IP Layer | PDU Name | Real Protocols |
+| --- | --- | --- | --- |
+| 7. Application / 6. Presentation / 5. Session | **Application** | Data / Message | HTTP/3, DNS, TLS 1.3, SSH, gRPC |
+| 4. Transport | **Transport** | Segment / Datagram | TCP, UDP, QUIC |
+| 3. Network | **Internet** | Packet | IPv4, IPv6, ICMP, BGP |
+| 2. Data Link | **Link** | Frame | Ethernet (802.3), Wi-Fi (802.11), ARP |
+| 1. Physical | **Physical** | Bits | Fiber, Copper, Radio |
+
+## Encapsulation Down the Stack
+
+As an HTTP request leaves your browser, each layer wraps the payload with its own header:
+
+```text
+[ Ethernet Header | IP Header | TCP Header | TLS | HTTP Payload | FCS Trailer ]
+```
+
+Routers inspect only up to **Layer 3 (IP)**. Managed switches inspect **Layer 2 (MAC)**. Reverse proxies and load balancers often inspect **Layer 7 (HTTP path/headers)**.
+
+## Quick Checkpoint
+
+<Checkpoint
+  question="What is the Protocol Data Unit (PDU) name at the Transport layer for TCP?"
+  options={[
+    "Frame",
+    "Packet",
+    "Segment",
+    "Bit"
+  ]}
+  answer={2}
+  explanation="TCP wraps application data into Segments, IP creates Packets, and Ethernet wraps Link-layer Frames."
+/>

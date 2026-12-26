@@ -1,0 +1,51 @@
+---
+title: "CPU Process Scheduling & Gantt Charts"
+shortTitle: "CPU Scheduling"
+summary: "Compare FCFS, Shortest Job First, and Round Robin scheduling live using interactive Gantt timelines and wait-time formulas."
+version: "2026 Ed."
+level: "Beginner → Mid"
+updated: "Dec 2026"
+order: 1
+tags: ["os", "scheduling", "fcfs", "sjf", "round-robin"]
+---
+
+## Core Scheduling Metrics
+
+In Operating Systems exams and interviews, calculate these three metrics from the Gantt chart:
+
+- **Turnaround Time (TAT)** = `Completion Time − Arrival Time`
+- **Waiting Time (WT)** = `Turnaround Time − Burst Time`
+- **Response Time** = `First CPU Start Time − Arrival Time`
+
+## Interactive CPU Scheduler
+
+Switch between **FCFS**, **SJF (Non-Preemptive)**, and **Round Robin** (adjust the time quantum slider `q`) to compare Gantt charts and averages instantly.
+
+<CpuSchedulerVisualizer />
+
+## Algorithm Trade-Offs
+
+| Algorithm | Preemptive? | Starvation Risk | Best Use |
+| --- | --- | --- | --- |
+| **FCFS** | No | No (but Convoy Effect) | Simple batch queues |
+| **SJF / SRTF** | Optional | Yes (long jobs wait) | Provably lowest avg wait time |
+| **Round Robin** | Yes | No | Time-sharing interactive OS |
+| **MLFQ** | Yes | Low (aging boosts priority) | Real kernels (Linux/macOS/Windows) |
+
+<Callout type="warning" title="Tuning Round Robin Quantum">
+  If the time quantum `q` is **too large**, Round Robin degrades into FCFS. If `q` is **too small**, context-switching overhead eats CPU throughput.
+</Callout>
+
+## Quick Checkpoint
+
+<Checkpoint
+  question="What problem occurs in FCFS when a very long CPU-bound job arrives before several short jobs?"
+  options={[
+    "Thrashing",
+    "Convoy Effect (short jobs wait behind the long job)",
+    "Circular Deadlock",
+    "External Fragmentation"
+  ]}
+  answer={1}
+  explanation="The Convoy Effect spikes average waiting time because short processes queue behind one heavy CPU-bound process."
+/>
