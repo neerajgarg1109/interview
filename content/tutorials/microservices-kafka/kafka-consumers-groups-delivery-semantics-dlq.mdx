@@ -1,0 +1,65 @@
+---
+title: "Kafka Consumers, Rebalancing, Exactly-Once & Dead Letter Queues"
+shortTitle: "Consumers, EOS & DLQ"
+summary: "Master Consumer Groups, Cooperative Sticky rebalancing, offset commits, At-Least-Once vs Exactly-Once (EOS), consumer lag, poison pills, and retry/DLQ topologies."
+version: "Kafka 3.9 / 4.0"
+level: "Mid → Senior"
+updated: "Dec 2026"
+order: 3
+tags: ["kafka", "consumers", "rebalancing", "exactly-once", "dlq", "offsets"]
+---
+
+Most real-world Kafka production outages happen on the **consumer side**: duplicate payments, stalled rebalances, infinite retry loops on a single poison pill, or spiraling consumer lag.
+
+## 1. Consumer Groups & Partition Assignment
+
+```text
+Topic "orders" (4 partitions: P0, P1, P2, P3)
+
+Consumer Group A ("billing"):   C1 -> [P0, P1]   C2 -> [P2, P3]
+Consumer Group B ("analytics"): C1 -> [P0, P1, P2, P3]   (independent offset!)
+```
+
+- Within one **Consumer Group**, each partition is owned by **at most 1 consumer** at any instant → guarantees ordered per-partition processing.
+- **Scaling ceiling:** Max useful consumers in a group = **`numPartitions`**! Adding a 5th consumer to a 4-partition topic leaves it **completely idle**.
+- **Multiple Consumer Groups** broadcast independently (pub/sub) — each group tracks its own committed offset in `__consumer_offsets`.
+- **Consumer Group vs Queue:** Kafka unifies **pub/sub** (different group IDs) and **competing workers** (same group ID)!
+
+## 2. Rebalancing & Avoiding "Stop-the-World" Storms
+
+When a consumer joins, crashes, or misses `max.poll.interval.ms` (e.g., slow DB call blocks `poll()`), Kafka triggers a **rebalance**:
+
+- **Legacy Eager Rebalance:** revokes **ALL** partitions from **ALL** consumers simultaneously → complete pause ("stop-the-world")!
+- **Cooperative Sticky Assignor (`CooperativeStickyAssignor`):** incremental rebalance — revokes **only** the partitions moving to a new owner while healthy consumers keep processing!
+- **Static Group Membership (`group.instance.id`):** restarting a pod/container inside `session.timeout.ms` keeps its exact partitions with **zero rebalance**.
+
+<Callout type="warning" title="Slow Processing Triggers Infinite Rebalance">
+If `poll()` fetches `500` records and each takes `1s` to call an external API (`500s > max.poll.interval.ms` default `300s`), the broker assumes the consumer died, kicks it out, **rebalances**, and the next consumer hits the **exact same 500s wall**! Fix: lower `max.poll.records`, make handlers async/batched, or raise `max.poll.interval.ms`.
+</Callout>
+
+## 3. Delivery Semantics & Offset Commits
+
+| Semantic | How It Works | Trade-Off |
+| --- | --- | --- |
+| **At-Most-Once** | Commit offset **before** processing | No duplicates, **can lose messages** if crash mid-process |
+| **At-Least-Once** *(Default)* | Process **first**, then commit offset manually (`commitSync` / `commitAsync`) | Zero data loss, **possible duplicates** on crash before commit → make consumer **idempotent**! |
+| **Exactly-Once (EOS)** | **Kafka→Kafka** read-process-write inside `initTransactions` + `sendOffsetsToTransaction` + consumer `isolation.level=read_committed` | Strongest guarantee **inside Kafka**; external DBs still need Outbox/Idempotency! |
+
+- **Idempotent Producer (`enable.idempotence=true`):** assigns broker-tracked `(PID, sequenceNumber)` per partition so producer network retries **never** write duplicate records into Kafka.
+- **Auto-commit trap (`enable.auto.commit=true`):** commits offsets every `5s` blindly on next `poll()`, risking silent data loss if background threads crash. Disable it for critical workloads!
+
+## 4. Poison Pills, Retry Topics & DLQ Topology
+
+Never block a partition retrying a malformed JSON payload forever — that halts *every valid message behind it*!
+
+```text
+Main Topic ("payments")
+   │
+   ├─ Transient error (503 timeout) ──> payments.retry-1m ──> payments.retry-10m ──┐
+   │                                                                               ▼
+   └─ Permanent error (bad schema) / max retries exceeded ──────────────> payments.DLQ (alert + inspect!)
+```
+
+- **Transient errors** (network blip, DB failover) → non-blocking **delayed retry topics** (`1m`, `5m`, `30m`).
+- **Permanent errors** (invalid payload, missing required field) → route straight to **Dead Letter Queue (`.DLQ`)** with original headers, exception stack trace, partition, and offset for inspection + one-click replay.
+- **Key alert metric:** **Consumer Lag** (`logEndOffset - committedOffset`) tracked per partition via Prometheus/Burrow/Lag Exporter.

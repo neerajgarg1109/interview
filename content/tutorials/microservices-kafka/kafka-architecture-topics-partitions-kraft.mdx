@@ -1,0 +1,66 @@
+---
+title: "Apache Kafka Architecture: Topics, Partitions, Producers & KRaft"
+shortTitle: "Kafka Internals & KRaft"
+summary: "Understand Kafka's append-only commit log, partition ordering, ISR, producer durability (acks=all + min.insync.replicas), zero-copy I/O, and KRaft consensus."
+version: "Kafka 3.9 / 4.0"
+level: "Mid → Senior"
+updated: "Dec 2026"
+order: 2
+tags: ["kafka", "partitions", "kraft", "isr", "producers", "event-driven"]
+---
+
+Why can **Apache Kafka** sustain **millions of events per second** on commodity SSDs/HDDs while traditional message queues choke? Because it treats messages as an **immutable, append-only disk log** and leverages **OS page cache + zero-copy `sendfile()`**.
+
+## 1. Core Storage Model: Topics, Partitions & Offsets
+
+```text
+Topic: "orders" (3 Partitions, Replication Factor = 3)
+
+Partition 0: [off 0][off 1][off 2][off 3]  ──> append only (ordered!)
+Partition 1: [off 0][off 1][off 2]         ──> append only (ordered!)
+Partition 2: [off 0][off 1][off 2][off 3][off 4]
+```
+
+- **Strict ordering ONLY within a single Partition!** There is **no global order** across partitions of a topic.
+- **Partition Key routing:** `hash(key) % numPartitions` — use `orderId` or `userId` so all events for the same entity land in the **same partition** in exact order.
+- **Offsets:** monotonically increasing `64-bit` IDs per partition. Unlike RabbitMQ (which deletes messages upon ACK), Kafka **retains events** based on time/size (`retention.ms`, e.g., 7 days), letting new services replay history freely!
+- **Why Kafka is insanely fast:**
+  1. **Sequential disk writes** (nearly as fast as random RAM writes).
+  2. **OS Page Cache** (avoids JVM heap GC pressure!).
+  3. **Zero-copy (`sendfile`)** — transfers bytes directly from kernel page cache to network socket NIC without copying into user space.
+
+## 2. KRaft (No More ZooKeeper!)
+
+Legacy Kafka (`< 3.3`) relied on a separate **Apache ZooKeeper** cluster for metadata & controller election, causing slow failover and operational pain. **KRaft (Kafka Raft)** stores metadata inside an internal Raft-replicated topic (`__cluster_metadata`) directly inside Kafka controllers — mandatory in **Kafka 4.0+**:
+- Millions of partitions supported cleanly.
+- Sub-second controller failover.
+- Single system to operate, monitor, and secure.
+
+## 3. Replication, Leader & ISR (In-Sync Replicas)
+
+- Every partition has **1 Leader** (serves all reads & writes, or follower fetch in geo-aware setups) and `RF - 1` **Followers** pulling sequentially from the Leader.
+- **ISR (In-Sync Replicas):** subset of replicas caught up within `replica.lag.time.max.ms` (default `30s`).
+- **HWM (High Watermark):** highest offset replicated across **all ISR members** — consumers can **never** read uncommitted bytes above the HWM!
+
+## 4. Producer Durability Matrix (Classic Interview Question!)
+
+| `acks` | What Leader Waits For | Data Loss Risk | Latency |
+| --- | --- | --- | --- |
+| **`acks=0`** | Fire & forget (no broker ACK) | **High** (logs/metrics only) | Lowest |
+| **`acks=1`** | Leader writes to its local log only | **Medium** (leader crashes before replication) | Low |
+| **`acks=all` (`-1`)** | Leader + **ALL ISR replicas** write | **Minimal** *(pair with settings below!)* | Higher |
+
+<Callout type="warning" title="The Golden Durability Trio">
+Setting `acks=all` alone is **NOT enough** if `min.insync.replicas=1` (when followers die, only the leader stays in ISR!). Production financial topics **always** pair:
+- **`replication.factor = 3`**
+- **`min.insync.replicas = 2`** (rejects writes with `NotEnoughReplicasException` if `< 2` brokers are alive!)
+- **`acks = all` + `enable.idempotence = true`**
+- **`unclean.leader.election.enable = false`** (never elect a lagging out-of-sync replica as leader!)
+</Callout>
+
+## 5. Log Compaction & Hot-Key Trap
+
+- **Delete retention:** drops old segments past `retention.ms` (event streams).
+- **Log Compaction (`cleanup.policy=compact`):** retains at least the **latest value for every key** (ideal for changelog/CDC topics like `user-profiles`; writing a `null` payload = **tombstone** deletes the key).
+- **Hot Partition trap:** if one giant enterprise customer generates 70% of traffic and you key by `tenantId`, one partition saturates while others sit idle! Fix: **salted composite key** (`tenantId#0..N`) when strict global per-tenant order isn't required.
+- **Throughput tuning:** batch with `linger.ms` (e.g., `5–20 ms`), `batch.size` (`64 KB`), and `compression.type=zstd` or `lz4`.

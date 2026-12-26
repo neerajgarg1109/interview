@@ -742,5 +742,31 @@ export const ROADMAPS: Roadmap[] = [
         ]
       }
     ]
+  },
+  {
+    id: 'microservices-kafka-mastery',
+    title: 'Microservices & Apache Kafka Mastery (2 Weeks)',
+    subtitle: 'Senior backend & event-driven prep: DDD Bounded Contexts, Strangler Fig, Kafka partitions/KRaft/acks=all, Rebalancing/EOS/DLQ, Saga/Outbox/CDC, Circuit Breakers & OTel.',
+    weeks: [
+      {
+        week: 'Week 1',
+        focus: 'Service Boundaries & Kafka Internals',
+        tasks: [
+          { id: 'mk-1', label: 'Microservices Boundaries, DDD, API Gateway & Strangler Fig', href: '/tutorials/microservices-kafka/microservices-boundaries-ddd-strangler-fig', kind: 'Lesson' },
+          { id: 'mk-2', label: 'Kafka Architecture: Partitions, Producers, ISR & KRaft', href: '/tutorials/microservices-kafka/kafka-architecture-topics-partitions-kraft', kind: 'Lesson' },
+          { id: 'mk-3', label: 'Kafka Consumers, Rebalancing, EOS & DLQ Topologies', href: '/tutorials/microservices-kafka/kafka-consumers-groups-delivery-semantics-dlq', kind: 'Lesson' },
+          { id: 'mk-4', label: 'Drill 28 Microservices & Kafka Interview Flashcards', href: '/interview/microservices-kafka', kind: 'Interview' }
+        ]
+      },
+      {
+        week: 'Week 2',
+        focus: 'Distributed Consistency, Resilience & Tracing',
+        tasks: [
+          { id: 'mk-5', label: 'Saga Pattern, Transactional Outbox, CDC, CQRS & ES', href: '/tutorials/microservices-kafka/distributed-transactions-saga-outbox-cqrs', kind: 'Lesson' },
+          { id: 'mk-6', label: 'Circuit Breakers, Backoff+Jitter, Schema Registry & OTel', href: '/tutorials/microservices-kafka/resilience-circuit-breaker-observability-otel', kind: 'Lesson' },
+          { id: 'mk-7', label: 'Pass the 20-Question Microservices & Kafka MCQ Sprint', href: '/quiz/microservices-kafka', kind: 'Quiz' }
+        ]
+      }
+    ]
   }
 ];

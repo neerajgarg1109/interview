@@ -121,6 +121,16 @@ export const TRACKS: Track[] = [
     summary: 'Capacity estimation, sharding & consistent hashing, CAP/PACELC, caching/Kafka/rate limits, top 5 HLD case studies, SOLID & Design Patterns.'
   },
   {
+    id: 'microservices-kafka',
+    name: 'Microservices & Apache Kafka',
+    shortName: 'Kafka / Microsvc',
+    category: 'Backend & Frameworks',
+    version: 'Kafka 4.0 / 2026',
+    level: 'Mid → Senior',
+    accentColor: 'var(--chart-1)',
+    summary: 'DDD bounded contexts & Strangler Fig, Kafka partitions/KRaft/ISR/acks=all, Consumer Groups/CooperativeSticky/DLQ, Saga/Outbox/CDC/CQRS, Circuit Breaker, Schema Registry & OTel.'
+  },
+  {
     id: 'devops',
     name: 'Docker, Kubernetes & DevOps',
     shortName: 'DevOps / K8s',

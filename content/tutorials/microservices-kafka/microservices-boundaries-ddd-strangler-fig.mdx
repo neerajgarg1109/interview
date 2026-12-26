@@ -1,0 +1,61 @@
+---
+title: "Microservices Boundaries, DDD, API Gateway & Strangler Fig"
+shortTitle: "Boundaries, DDD & Strangler"
+summary: "Master Modular Monolith vs Microservices, DDD Bounded Contexts, Database-per-Service, API Gateway vs BFF, Service Mesh sidecars, and Strangler Fig migrations."
+version: "2026 Ed."
+level: "Mid → Senior"
+updated: "Dec 2026"
+order: 1
+tags: ["microservices", "ddd", "bounded-context", "api-gateway", "bff", "strangler-fig"]
+---
+
+Microservices are **not** a silver bullet — splitting too early turns a fast in-memory method call into a **slow, failing network hop**. Great architects know *when* to split, *where* to cut seams, and *how* to migrate without downtime.
+
+## 1. Monolith vs Modular Monolith vs Microservices
+
+| Dimension | Monolith | Modular Monolith | Microservices |
+| --- | --- | --- | --- |
+| **Deployment Unit** | Single binary/JAR | Single binary with strict module boundaries | Many independently deployed services |
+| **Data Ownership** | Shared DB schema | Logical schema isolation per module | Strict **Database-per-Service** |
+| **Latency / Calls** | In-process (`ns`) | In-process (`ns`) | Network RPC / HTTP / gRPC (`ms`) |
+| **Transactions** | Local ACID `BEGIN/COMMIT` | Local ACID inside module | **Sagas / Outbox / Eventual Consistency** |
+| **Team Fit** | `< 10` devs | `10–40` devs | Multiple independent autonomous squads |
+
+<Callout type="warning" title="Distributed Monolith Anti-Pattern">
+If Service A, B, and C **share the same database tables**, must be **deployed together in lockstep**, or chain **5 synchronous REST calls** per user click, you built a **Distributed Monolith** — all the complexity of microservices with zero autonomy!
+</Callout>
+
+## 2. DDD Bounded Contexts & Database-per-Service
+
+Use **Domain-Driven Design (DDD)** to slice around **business capabilities**, not technical layers (`controller-service`, `dao-service`):
+
+- **Bounded Context:** an explicit boundary where a domain term has **one exact meaning** (e.g., `Product` in *Catalog* has images/descriptions; `Product` in *Warehouse* only needs SKU/weight/bin location; `Order` in *Billing* tracks invoices/tax).
+- **Database-per-Service:** never let Service B `JOIN` Service A's private tables! Share state via **APIs** (sync reads) or **domain events** (async read replicas / materialized views).
+- **Context Mapping patterns:**
+  - *Anti-Corruption Layer (ACL):* translator adapter shielding your clean domain from an ugly legacy schema.
+  - *Shared Kernel:* tiny versioned contract library shared sparingly between close teams.
+  - *Open Host Service / Published Language:* stable versioned OpenAPI/Protobuf/Avro schemas.
+
+## 3. Edge Patterns: API Gateway vs BFF vs Service Mesh
+
+```text
+Mobile App ──┐
+             ├──> API Gateway (TLS, AuthN, Rate Limit, Routing)
+Web App    ──┘        ├──> Mobile BFF  (compact payloads, aggregation)
+                      ├──> Web BFF     (rich dashboard aggregation)
+                      └──> Internal Services + Sidecar Proxy (mTLS, retries, OTel)
+```
+
+- **API Gateway:** single public entry point handling cross-cutting edge concerns (TLS termination, JWT validation, rate limiting, CORS, routing).
+- **BFF (Backend for Frontend):** dedicated thin aggregator **per client type** (iOS/Android vs Web vs Partner API) preventing over-fetching and keeping mobile clients decoupled from internal refactors.
+- **Service Mesh (Istio / Linkerd / Cilium):** handles **east-west** (service-to-service) traffic via sidecars/eBPF: automatic **mTLS**, canary traffic splitting, retries, circuit breaking, and tracing with zero app code changes.
+- **Sync vs Async:** use **HTTP/gRPC** for immediate read queries; use **Kafka/events** for decoupling side effects (`OrderPlaced` → Email, Inventory, Analytics).
+
+## 4. Strangler Fig Migration (Zero-Downtime Decomposition)
+
+Never do a **"big-bang rewrite."** Incrementally extract slices behind a routing proxy:
+
+1. **Intercept:** place API Gateway / reverse proxy in front of the legacy monolith.
+2. **Carve:** build the new `Payments` microservice alongside the monolith (shadow-read/dual-write or CDC sync for parity verification).
+3. **Shift traffic:** canary `1% → 10% → 50% → 100%` of `/api/payments/*` to the new service.
+4. **Retire:** once stable, delete the dead payments code from the monolith. Repeat!

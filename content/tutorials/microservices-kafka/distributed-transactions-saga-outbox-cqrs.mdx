@@ -1,0 +1,65 @@
+---
+title: "Distributed Transactions: Saga, Outbox Pattern, CQRS & Event Sourcing"
+shortTitle: "Saga, Outbox & CQRS"
+summary: "Replace brittle 2PC with Choreography/Orchestration Sagas, solve dual writes with Transactional Outbox + Debezium CDC, and master CQRS & Event Sourcing."
+version: "2026 Ed."
+level: "Mid → Senior"
+updated: "Dec 2026"
+order: 4
+tags: ["microservices", "saga", "outbox", "cdc", "cqrs", "event-sourcing", "kafka"]
+---
+
+In a monolith, a single `BEGIN; UPDATE orders; UPDATE inventory; COMMIT;` guarantees atomicity. Across separate microservices and Kafka, **you cannot share one ACID lock** — so you need **eventual consistency patterns**.
+
+## 1. Why 2PC (Two-Phase Commit) Fails in Microservices
+
+- Holds **distributed database locks** across network hops while the coordinator waits — devastating throughput.
+- **Blocking coordinator SPOF:** if the coordinator crashes mid-commit, participants hang locked!
+- Many cloud brokers (Kafka, SQS, DynamoDB) **don't even implement XA/2PC**.
+
+## 2. The Saga Pattern (Local TX + Compensating Actions)
+
+A **Saga** splits a business workflow into a sequence of **local ACID transactions**. If Step `k` fails, it executes **compensating transactions** (`k-1, ..., 1`) in reverse to semantically undo prior work (e.g., `refundPayment()`, `releaseStock()`).
+
+| Style | How Steps Coordinate | Pros | Cons |
+| --- | --- | --- | --- |
+| **Choreography** | Services emit & listen to domain events (`OrderCreated → StockReserved → PaymentCharged`) | Simple for `2–3` steps; zero central SPOF | Hard to trace/debug >4 steps; cyclic event spaghetti |
+| **Orchestration** | Central **Saga Orchestrator** (Temporal, Step Functions, Conductor) commands each step & triggers rollbacks | Clear workflow state, easy timeouts, retries & visibility | Extra component to run (manage HA!) |
+
+<Callout type="warning" title="Isolation Anomaly & Pivot Transaction">
+Sagas lack **I (Isolation)**! User B might see an order briefly marked `CREATED` before Payment fails and cancels it. Fix with **Semantic Locks** (`PENDING_PAYMENT` state) and **Idempotent/Commutative compensations**. Designate one **Pivot Transaction** (e.g., `ChargePayment`): steps *before* it are **Compensatable**; steps *after* it (e.g., `SendConfirmationEmail`) must be **Retryable** until success!
+</Callout>
+
+## 3. Solving the Dual-Write Problem: Transactional Outbox + CDC
+
+**Broken dual-write (NEVER do this!):**
+```text
+1. db.save(order)        <-- succeeds!
+2. kafka.publish(event)  <-- crashes / network timeout!
+Result: Order exists in DB, Inventory & Email NEVER hear about it!
+```
+*(Flipping the order causes the opposite ghost event when the DB rolls back!)*
+
+**Bulletproof Fix — Transactional Outbox Pattern:**
+```text
+BEGIN TRANSACTION;
+  INSERT INTO orders (...) VALUES (...);
+  INSERT INTO outbox (id, aggregate_id, topic, payload) VALUES (...);
+COMMIT;   <-- Single local ACID transaction: BOTH commit or NEITHER!
+
+Relay (Debezium CDC reading Postgres WAL / MySQL binlog)
+   ──> publishes outbox row to Kafka (at-least-once!)
+   ──> Consumers deduplicate using processed_events(event_id PK) table!
+```
+
+- **Polling Publisher** (`SELECT ... FOR UPDATE SKIP LOCKED` every 200 ms) is simple at low/medium volume.
+- **CDC (Debezium)** reads the DB WAL directly with **near-zero DB query load** and millisecond latency.
+- **Always pair Outbox with Idempotent Consumers** (store `event_id` with a `UNIQUE` constraint inside the consumer's local DB transaction!).
+
+## 4. CQRS & Event Sourcing
+
+- **CQRS (Command Query Responsibility Segregation):** separate **Write models** (normalized, validates invariants) from **Read models** (denormalized Elasticsearch/Redis/Postgres projections tailored for fast UI queries). *You can use CQRS without Event Sourcing!*
+- **Event Sourcing:** instead of overwriting `balance = 150`, append immutable facts:
+  `[AccountOpened(100), Deposited(80), Withdrew(30)]`.
+  - **Pros:** complete audit log, time-travel debugging, rebuild any read projection from scratch!
+  - **Cons:** **eventual consistency**, **schema evolution / upcasting** (`v1 → v2` events), **GDPR deletion** (crypto-shredding per-user keys), and **Snapshotting** every `N` events so replay stays fast!
