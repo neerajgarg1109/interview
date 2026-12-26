@@ -1,0 +1,74 @@
+---
+title: "CPU Pipelining, Hazards, Performance & Amdahl's Law"
+shortTitle: "Pipelining, Hazards & Amdahl"
+summary: "Master the 5-stage RISC pipeline, CPI & execution-time equation, Amdahl's Law, RAW/WAR/WAW data hazards, forwarding, load-use stalls, and branch prediction."
+version: "GATE / B.Tech"
+level: "Fresher → Mid"
+updated: "Dec 2026"
+order: 2
+tags: ["coa", "pipelining", "hazards", "amdahls-law", "branch-prediction", "gate"]
+---
+
+Pipelining overlaps instruction execution like an assembly line — boosting **throughput** dramatically without lowering individual instruction **latency**.
+
+## 1. CPU Performance Equation & Amdahl's Law
+
+```text
+CPU Time = Instruction Count (IC) × CPI × Clock Cycle Time
+         = (IC × CPI) / Clock Rate (Hz)
+```
+*(**CPI** = Cycles Per Instruction. Raising GHz alone fails if CPI shoots up due to cache misses or pipeline stalls!)*
+
+### Amdahl's Law (Diminishing Returns of Parallelism)
+If fraction **`p`** of runtime is sped up by factor **`s`** (leaving `1 - p` sequential):
+
+```text
+Speedup = 1 / ((1 - p) + p / s)
+```
+*Example:* If `90%` is parallelizable (`p = 0.9`, `1 - p = 0.1`), even **infinite CPU cores** (`s → ∞`) cap maximum speedup at **`1 / 0.1 = 10×`**!
+
+## 2. Classic 5-Stage RISC Pipeline
+
+```text
+Cycle:     1    2    3    4    5    6    7
+Inst 1:  [IF] [ID] [EX] [MEM][WB]
+Inst 2:       [IF] [ID] [EX] [MEM][WB]
+Inst 3:            [IF] [ID] [EX] [MEM][WB]
+```
+
+1. **IF** (Instruction Fetch) — read instruction at `PC` from I-Cache; `PC += 4`.
+2. **ID** (Instruction Decode) — decode opcode & read source registers.
+3. **EX** (Execute) — ALU arithmetic or compute branch/memory address.
+4. **MEM** (Memory Access) — load/store from D-Cache.
+5. **WB** (Write Back) — write result back into register file.
+
+- **Pipeline Clock Cycle Time:** `max(stage delays) + latch (register) overhead` — limited by the **slowest stage**!
+- **Ideal Speedup** (`k` stages, `n` instructions):
+  ```text
+  T_nonpipe = n × k × t_n
+  T_pipe    = (k + n - 1) × t_p
+  As n → ∞, ideal CPI → 1 and speedup ≈ k (if balanced & zero stalls)
+  With stalls: Speedup = k / (1 + stalls per instruction)
+  ```
+
+## 3. The 3 Pipeline Hazards (GATE Favorite!)
+
+| Hazard Type | Root Cause | Hardware / Compiler Fix |
+| --- | --- | --- |
+| **Structural** | Two instructions need the **same hardware** in one cycle (e.g., unified memory for IF + MEM) | Split **L1 I-Cache & D-Cache**; duplicate units |
+| **Data** | Instruction depends on result of an earlier in-flight instruction | **Operand Forwarding (Bypassing)**, stalling (`NOP` bubbles), compiler reordering |
+| **Control** | Branch (`if`/`for`) changes `PC` before target is resolved | **Branch Prediction** (2-bit saturating counter, BTB), speculative execution, flush on mispredict |
+
+### 3 Flavors of Data Dependencies
+1. **RAW (Read After Write) — *True Dependency*:** `I2` reads register `I1` writes. *(Eliminated mostly by **EX→EX forwarding**; **Load-Use** `LW`→`ADD` still needs **`1` stall cycle** because data only arrives after `MEM`!)*
+2. **WAR (Write After Read) — *Anti-Dependency*:** `I2` writes a register `I1` hasn't read yet. *(Eliminated by **Register Renaming** in Out-of-Order CPUs!)*
+3. **WAW (Write After Write) — *Output Dependency*:** `I2` and `I1` write the same register. *(Eliminated by **Register Renaming**!)*
+
+<Callout type="tip" title="Always Check Structural vs Data Stall Math">
+If a `5`-stage pipeline has `20%` branch instructions and each branch causes `2` stall cycles:
+```text
+Avg stalls/instruction = 0.20 × 2 = 0.40
+Effective CPI = 1 + 0.40 = 1.40
+```
+**Load-Use rule:** Even *with* full forwarding enabled, `LW R1, 0(R2)` immediately followed by `ADD R3, R1, R4` always incurs **1 bubble stall** (data ready at end of `MEM`, needed at start of `EX`).
+</Callout>

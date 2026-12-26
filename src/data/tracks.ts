@@ -58,6 +58,17 @@ export const TRACKS: Track[] = [
     summary: 'Compilation phases, Regex→NFA→DFA & symbol tables, FIRST/FOLLOW & LL(1), LR/SLR/LALR/CLR & SDT, TAC/SSA IR, optimizations, and graph-coloring regalloc.'
   },
   {
+    id: 'coa-toc',
+    name: 'COA & Theory of Computation',
+    shortName: 'COA / TOC',
+    category: 'B.Tech & MCA Core',
+    version: 'GATE / 2026 Ed.',
+    level: 'Fresher → Senior',
+    accentColor: 'var(--chart-2)',
+    semesterHint: 'B.Tech / GATE CS',
+    summary: 'RISC vs CISC, addressing modes & IEEE 754, 5-stage pipelining/hazards/Amdahl, cache mapping & AMAT, DMA, Chomsky hierarchy, DFA/NFA/Pumping Lemma, CFG/PDA, Turing Machines, Rice’s Theorem & P vs NP.'
+  },
+  {
     id: 'daa',
     name: 'DSA & Algorithms (DAA)',
     shortName: 'DSA / DAA',

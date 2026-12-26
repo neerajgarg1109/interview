@@ -1,0 +1,61 @@
+---
+title: "Theory of Computation: Chomsky Hierarchy, DFA, NFA & Pumping Lemma"
+shortTitle: "DFA, NFA & Pumping Lemma"
+summary: "Master the Chomsky Hierarchy, DFA vs NFA vs ε-NFA equivalence, Moore vs Mealy machines, Myhill-Nerode minimization, regex closures, and Pumping Lemma proofs."
+version: "GATE / B.Tech"
+level: "Fresher → Mid"
+updated: "Dec 2026"
+order: 4
+tags: ["toc", "automata", "dfa", "nfa", "chomsky", "pumping-lemma", "gate"]
+---
+
+Theory of Computation (TOC) answers the ultimate CS question: **what can (and cannot!) a computer compute?** It is one of the highest-scoring sections of **GATE CS** and **compiler/parser interviews**.
+
+## 1. The Chomsky Hierarchy (Memorize!)
+
+| Type | Language Class | Grammar Form | Recognizing Automaton | Example |
+| --- | --- | --- | --- | --- |
+| **Type 3** | **Regular** | `A → aB \| a` (right-linear) | **Finite Automaton (DFA / NFA)** | `(a\|b)*abb` |
+| **Type 2** | **Context-Free (CFL)** | `A → α` (single NT on LHS) | **Pushdown Automaton (PDA)** | `{a^n b^n}` |
+| **Type 1** | **Context-Sensitive (CSL)** | `αAβ → αγβ` (`\|α\| ≤ \|γ\|`) | **Linear Bounded Automaton (LBA)** | `{a^n b^n c^n}` |
+| **Type 0** | **Recursively Enumerable (RE)** | Unrestricted `α → β` | **Turing Machine (TM)** | Halting Language |
+
+*(Strict inclusion: **`Regular ⊂ DCFL ⊂ CFL ⊂ CSL ⊂ Recursive (Decidable) ⊂ RE`**!)*
+
+## 2. DFA vs NFA vs ε-NFA
+
+- **DFA** (Deterministic): **exact 1 transition** per `(state, symbol)` pair — no `ε`, fast `O(n)` matching.
+- **NFA** (Non-deterministic): `0, 1, or many` transitions per `(state, symbol)`; accepts if **at least one path** ends in an accept state.
+- **Equivalence:** **DFA ≡ NFA ≡ ε-NFA ≡ Regular Expressions!** *(Every `n`-state NFA converts to a DFA with at most **`2^n` states** via **Subset Construction** — zero extra language power, just exponential compactness!)*
+- **Myhill–Nerode Theorem:** gives the **unique minimum number of states** in a DFA = number of distinguishable equivalence classes of prefixes.
+- **Finite state intuition:** a DFA has **finite memory** — it can check modulo (`divisible by 3`, `even number of 1s`), fixed suffixes/prefixes, or bounded counts, **never** unbounded matching (`a^n b^n`)!
+
+## 3. Moore vs Mealy Machines (Transducers with Output)
+
+| Feature | Moore Machine | Mealy Machine |
+| --- | --- | --- |
+| **Output depends on** | **Current state only** | **Current state + input symbol** |
+| **Output length** (for input length `n`) | **`n + 1`** (outputs initial state!) | **`n`** |
+| **States needed** | Usually same or **more** states | Often **fewer** states; reacts 1 cycle faster |
+
+## 4. Regular Language Closure Properties
+
+Regular languages are closed under **EVERY** standard set operation:
+- **Union (`∪`)**, **Intersection (`∩`)**, **Complement (`L'`)**, **Difference (`L1 − L2`)**, **Concatenation**, **Kleene Star (`*`)**, **Reversal (`L^R`)**, **Homomorphism**!
+
+## 5. Pumping Lemma (Disproving Regularity!)
+
+<Callout type="warning" title="One-Way Tool Only!">
+The Pumping Lemma can **ONLY prove a language is NOT regular** (by contradiction). Passing the Pumping Lemma **never** proves a language *is* regular!
+</Callout>
+
+If `L` is regular, there exists pumping length `p ≥ 1` such that every string `s ∈ L` with `|s| ≥ p` splits as `s = xyz` satisfying:
+1. **`|xy| ≤ p`**
+2. **`|y| ≥ 1`** (non-empty pump)
+3. **`xy^i z ∈ L` for ALL `i ≥ 0`**
+
+**Classic Proof — `L = { a^n b^n | n ≥ 0 }` is NOT Regular:**
+- Pick `s = a^p b^p`. Since `|xy| ≤ p`, **`y` consists purely of `a`s** (`y = a^k, k ≥ 1`).
+- Pump with `i = 2`: `xy^2 z = a^(p+k) b^p ∉ L`! **Contradiction → NOT Regular!**
+
+*(Same trick proves **palindromes**, **`a^n b^m` where `n > m`**, **`a^(p)` where `p` is prime**, and **balanced parentheses** are NOT regular!)*

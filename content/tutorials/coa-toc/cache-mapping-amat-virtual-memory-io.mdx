@@ -1,0 +1,74 @@
+---
+title: "Cache Mapping, AMAT, Write Policies & DMA I/O"
+shortTitle: "Cache, AMAT & DMA"
+summary: "Solve GATE Tag/Index/Offset bit-split numericals across Direct, Fully Associative, and Set-Associative caches, AMAT, 3 C's misses, write policies, and DMA."
+version: "GATE / B.Tech"
+level: "Fresher → Senior"
+updated: "Dec 2026"
+order: 3
+tags: ["coa", "cache", "amat", "dma", "memory-hierarchy", "gate"]
+---
+
+Cache mapping numericals and **AMAT (Average Memory Access Time)** appear on almost every **GATE CS** exam and **performance-engineering interview** (remember: L1 cache ≈ `1 ns`, RAM ≈ `100 ns`!).
+
+## 1. Principle of Locality
+
+- **Temporal Locality:** recently accessed data will likely be accessed again soon (loop variables, hot keys).
+- **Spatial Locality:** nearby addresses will likely be accessed soon (sequential array traversal `arr[i]` — **row-major beats column-major** in C/Java/Python!).
+
+## 2. The 3 Cache Mapping Techniques
+
+Given **Physical Address = `A` bits**, **Cache Size = `C`**, **Block/Line Size = `B`**:
+- `Number of Cache Lines = C / B`
+- `Block Offset bits = log2(B)`
+
+| Mapping | Address Bit Split | Pros / Cons |
+| --- | --- | --- |
+| **Direct Mapped** (`1`-way) | `[ Tag \| Line Index \| Offset ]` | Fastest, cheapest hardware; high **conflict misses** (`block mod L`) |
+| **Fully Associative** | `[ Tag \| Offset ]` (no index!) | Zero conflict misses; expensive parallel **CAM comparators** |
+| **`k`-Way Set Associative** *(Real CPUs!)* | `[ Tag \| Set Index \| Offset ]` | `Sets = Lines / k`; balanced hit rate + cost (e.g., 8-way L1) |
+
+```text
+Worked Example (GATE Classic):
+  Address = 32 bits, Cache = 64 KB (2^16), Block = 64 B (2^6), 4-way Set-Associative
+  1. Offset bits = log2(64) = 6 bits
+  2. Total lines = 64 KB / 64 B = 1024 = 2^10 lines
+  3. Total sets  = 1024 / 4 = 256 = 2^8 sets  --> Set Index = 8 bits
+  4. Tag bits    = 32 - 8 - 6 = 18 bits
+```
+
+*(Note: Tag bits **grow** as associativity `k` increases because `Set Index` shrinks!)*
+
+## 3. AMAT & The "3 C's" of Cache Misses
+
+```text
+AMAT (Single-level) = Hit_Time + (Miss_Rate × Miss_Penalty)
+
+Multi-level (L1 + L2):
+AMAT = L1_Hit + L1_MissRate × (L2_Hit + L2_MissRate × Mem_Penalty)
+```
+*Example:* `L1 Hit = 1 ns`, `Miss Rate = 5%`, `Penalty = 100 ns` → `AMAT = 1 + 0.05 × 100 = 6 ns`.
+
+**The 3 C's of Cache Misses:**
+1. **Compulsory (Cold):** first-ever access to a block (unavoidable unless prefetched).
+2. **Capacity:** working set exceeds **total cache size**.
+3. **Conflict (Collision):** multiple blocks map to the **same line/set** even with free space elsewhere (fixed by raising associativity `k`!).
+
+## 4. Write Policies & Replacement
+
+- **Write-Through:** writes to **both** Cache and RAM immediately (simple consistency, slower writes — pair with a **Write Buffer**).
+- **Write-Back:** updates Cache only and sets a **Dirty Bit**; writes to RAM only upon **eviction** (much faster for repeated writes!).
+- **Write-Allocate** (usually with Write-Back): load missed block into cache first, then write.
+- **No-Write-Allocate** (usually with Write-Through): write straight to RAM.
+- **Replacement Policies:** **LRU** (best practical approximation of optimal), **FIFO** (risks Belady's anomaly in paging), **Random**, **PLRU** (pseudo-LRU used in CPUs).
+
+## 5. I/O Transfer Modes (Programmed vs Interrupt vs DMA)
+
+| Mode | CPU Involvement | Best For |
+| --- | --- | --- |
+| **Programmed I/O (Polling)** | CPU loops checking status flag (**100% wasted!**) | Ultra-simple embedded sensors |
+| **Interrupt-Driven I/O** | Device interrupts CPU **per byte/word** | Keyboard, mouse, low-rate devices |
+| **DMA (Direct Memory Access)** | Dedicated DMA controller transfers **whole blocks** directly to RAM; **1 interrupt at end!** | Disks/NVMe, GPUs, high-speed NICs |
+
+- **DMA Cycle Stealing:** DMA grabs 1 memory bus cycle at a time from CPU (minimal stall).
+- **DMA Burst Mode:** DMA locks bus until entire block finishes (fastest I/O, temporarily pauses CPU memory accesses).

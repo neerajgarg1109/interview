@@ -1,0 +1,72 @@
+---
+title: "CPU Architecture, Addressing Modes, Endianness & IEEE 754"
+shortTitle: "CPU, Addressing & IEEE 754"
+summary: "Master Von Neumann vs Harvard, RISC vs CISC, hardwired vs microprogrammed control, addressing modes, endianness, two's complement, and IEEE 754 floats."
+version: "GATE / B.Tech"
+level: "Fresher → Mid"
+updated: "Dec 2026"
+order: 1
+tags: ["coa", "cpu", "risc-cisc", "addressing-modes", "ieee-754", "gate"]
+---
+
+Computer Organization & Architecture (COA) connects software instructions directly to silicon hardware — a staple of **B.Tech/MCA exams**, **GATE CS**, and **systems/embedded interviews**.
+
+## 1. Von Neumann vs Harvard & RISC vs CISC
+
+| Architecture | Memory Bus | Key Trait | Typical Use |
+| --- | --- | --- | --- |
+| **Von Neumann** | **Shared** bus for instructions & data | Suffers **Von Neumann bottleneck** | General-purpose PCs/servers (unified RAM) |
+| **Harvard** | **Separate** instruction & data buses | Fetch instruction + read data **in parallel** | Microcontrollers, DSPs, **CPU L1 I-Cache / L1 D-Cache!** |
+
+*(Modern Intel/ARM CPUs are **Modified Harvard**: unified L2/L3/RAM, split **L1 Instruction & L1 Data caches**.)*
+
+| Feature | RISC (ARM64, RISC-V, MIPS) | CISC (x86-64) |
+| --- | --- | --- |
+| **Instruction Length** | **Fixed** (e.g., 32-bit) — easy pipelining | Variable (1–15 bytes) |
+| **Memory Access** | **Load/Store only** (`LDR`/`STR`) | Arithmetic ops read/write RAM directly |
+| **Registers** | Many (`32+` GPRs) | Fewer legacy GPRs (`16` in x86-64) |
+| **Control Unit** | Usually **Hardwired** (fast!) | Traditionally **Microprogrammed** (flexible, ROM) |
+
+*(Modern x86-64 decodes complex CISC instructions internally into **RISC-like micro-ops `µops`**!)*
+
+## 2. Addressing Modes (Cheat Sheet)
+
+| Mode | Effective Address (`EA`) | Typical Use |
+| --- | --- | --- |
+| **Immediate** | Operand inside instruction (`ADD R1, #5`) | Constants |
+| **Register** | Inside CPU register (`ADD R1, R2`) | Fastest (0 memory fetches) |
+| **Direct** | `EA = addr` field (`LOAD R1, [0x400]`) | Global/static variables |
+| **Indirect / Register Indirect** | `EA = M[addr]` or `M[R2]` | **Pointers & dereferencing (`*ptr`)** |
+| **Indexed / Base-Offset** | `EA = R_base + offset` | **Arrays & struct fields (`arr[i]`)** |
+| **PC-Relative** | `EA = PC + offset` | **Branches & Position-Independent Code (PIC)** |
+| **Auto-Increment / Decrement** | Use `R`, then `R += size` | Loops, stack `PUSH`/`POP` |
+
+## 3. Endianness & Two's Complement
+
+Store `32-bit` integer `0x12345678` starting at byte address `0x100`:
+- **Big-Endian** *(Network Byte Order — TCP/IP!)*: MSB `0x12` at `0x100`, `0x34` at `0x101`, `0x56` at `0x102`, `0x78` at `0x103`.
+- **Little-Endian** *(x86-64, ARM64 default)*: LSB `0x78` at `0x100`, ..., `0x12` at `0x103`.
+
+**Two's Complement (`n` bits):**
+- Invert bits and add `1`: `-x = ~x + 1`.
+- Range: **`-2^(n-1)` to `+(2^(n-1) - 1)`** (e.g., `8-bit signed`: **`-128` to `+127`**; only **one** zero!).
+
+## 4. IEEE 754 Floating-Point Representation
+
+```text
+Single Precision (32-bit float):   [ 1 Sign |  8 Exponent (Bias 127) | 23 Mantissa ]
+Double Precision (64-bit double):  [ 1 Sign | 11 Exponent (Bias 1023) | 52 Mantissa ]
+
+Normalized Value = (-1)^S × (1.Mantissa) × 2^(E - Bias)
+```
+
+- **Special Encodings (32-bit):**
+  - `E = 0, M = 0` → `±0.0`
+  - `E = 0, M ≠ 0` → **Subnormal (denormal)** numbers (gradual underflow)
+  - `E = 255, M = 0` → **`±∞`**
+  - `E = 255, M ≠ 0` → **`NaN`** (`0/0`, `√-1`)
+- **Why `0.1 + 0.2 !== 0.3`?** Just like `1/3` repeats infinitely in base 10 (`0.333...`), `0.1` (`1/10`) repeats infinitely in **base 2 binary** (`0.000110011...`), causing tiny rounding errors!
+
+<Callout type="warning" title="Never Store Money in IEEE 754 Floats!">
+Always store currency as **integer minor units** (paise/cents: `BIGINT`) or exact **`DECIMAL`/`NUMERIC`** types (`BigDecimal` in Java, `Decimal` in Python).
+</Callout>

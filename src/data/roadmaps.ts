@@ -794,5 +794,31 @@ export const ROADMAPS: Roadmap[] = [
         ]
       }
     ]
+  },
+  {
+    id: 'coa-toc-mastery',
+    title: 'COA & Theory of Computation (2 Weeks — GATE Prep)',
+    subtitle: 'High-scoring B.Tech/MCA & GATE CS core: CPU/IEEE 754, Pipelining & Hazards, Cache Mapping & AMAT, DMA, DFA/NFA/Pumping Lemma, CFG/NPDA, Decidability, Rice’s Theorem & P vs NP.',
+    weeks: [
+      {
+        week: 'Week 1',
+        focus: 'Computer Organization & Architecture (COA)',
+        tasks: [
+          { id: 'ct-1', label: 'CPU Architecture, Addressing Modes, Endianness & IEEE 754', href: '/tutorials/coa-toc/cpu-architecture-isa-addressing-ieee754', kind: 'Lesson' },
+          { id: 'ct-2', label: 'Pipelining, Hazards (RAW/WAR/WAW), CPI & Amdahl’s Law', href: '/tutorials/coa-toc/pipelining-hazards-amdahl-cpu-performance', kind: 'Lesson' },
+          { id: 'ct-3', label: 'Cache Mapping (Tag/Index/Offset), AMAT & DMA I/O', href: '/tutorials/coa-toc/cache-mapping-amat-virtual-memory-io', kind: 'Lesson' },
+          { id: 'ct-4', label: 'Drill 28 COA & TOC GATE/Interview Flashcards', href: '/interview/coa-toc', kind: 'Interview' }
+        ]
+      },
+      {
+        week: 'Week 2',
+        focus: 'Theory of Computation (TOC) & Complexity',
+        tasks: [
+          { id: 'ct-5', label: 'Chomsky Hierarchy, DFA vs NFA, Moore/Mealy & Pumping Lemma', href: '/tutorials/coa-toc/finite-automata-regex-pumping-lemma', kind: 'Lesson' },
+          { id: 'ct-6', label: 'CFG, NPDA > DPDA, Turing Machines, Rice’s Theorem & P vs NP', href: '/tutorials/coa-toc/cfg-pda-turing-machines-decidability', kind: 'Lesson' },
+          { id: 'ct-7', label: 'Pass the 20-Question COA & TOC MCQ Sprint', href: '/quiz/coa-toc', kind: 'Quiz' }
+        ]
+      }
+    ]
   }
 ];

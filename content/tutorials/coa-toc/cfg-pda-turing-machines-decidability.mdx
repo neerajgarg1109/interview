@@ -1,0 +1,65 @@
+---
+title: "CFG, Pushdown Automata, Turing Machines & Undecidability"
+shortTitle: "CFG, PDA & Decidability"
+summary: "Master CFGs, ambiguity & CNF, why NPDA is strictly stronger than DPDA, CFL closure traps, Turing Machines, Halting Problem, Rice's Theorem, and P vs NP."
+version: "GATE / B.Tech"
+level: "Mid → Senior"
+updated: "Dec 2026"
+order: 5
+tags: ["toc", "cfg", "pda", "turing-machine", "undecidability", "p-vs-np", "gate"]
+---
+
+Moving past Finite Automata adds **a stack (PDA)** and then **an infinite read/write tape (Turing Machine)** — crossing the exact boundary between *parsable syntax* and *uncomputable problems*.
+
+## 1. Context-Free Grammars (CFG), Ambiguity & Normal Forms
+
+- **CFG `G = (V, Σ, R, S)`:** rules of form `A → α` (single non-terminal on LHS). Powers every programming language's syntax (JSON, SQL, Python, Java).
+- **Ambiguous Grammar:** **one string** has **≥ 2 distinct parse trees** (or 2 leftmost derivations), e.g., `E → E + E | E * E | id` or classic **Dangling Else**!
+  - Fix by encoding **operator precedence & associativity** via layered non-terminals (`E → E + T | T`, `T → T * F | F`).
+  - *Note:* Some languages are **inherently ambiguous** — *no* unambiguous CFG exists for them!
+- **Chomsky Normal Form (CNF):** every rule is `A → BC` or `A → a` (plus `S → ε`). Any string of length **`n`** derives in **exactly `2n − 1` steps**! Powers **`O(n³)` CYK parsing**.
+- **Greibach Normal Form (GNF):** `A → aα` (starts with terminal `a` followed by non-terminals) — directly maps to ε-free PDAs.
+
+## 2. Pushdown Automata: **NPDA > DPDA!**
+
+A PDA = Finite Automaton + **1 unbounded LIFO stack**:
+- **Unlike DFA ≡ NFA**, **`NPDA` is STRICTLY more powerful than `DPDA`!**
+  - `{ a^n b^n }` → **DCFL** (DPDA can count `a`s then match `b`s).
+  - **Even palindromes `{ w w^R }`** → **CFL, NOT DCFL!** (A deterministic PDA cannot guess the midpoint without a center marker `c`, like `w c w^R`!)
+- **Why 2 stacks = Turing Machine?** Two LIFO stacks facing each other act as an **infinite read/write tape** (push left half on Stack 1, pop/push right half on Stack 2)!
+- **Classic non-CFL:** **`{ a^n b^n c^n }`** and **`{ w w }`** *(a single stack cannot simultaneously match 3 counts or copy in FIFO order!)*.
+
+## 3. CFL vs Regular vs DCFL Closure Matrix (GATE Trap!)
+
+| Operation | Regular | DCFL | CFL |
+| --- | --- | --- | --- |
+| **Union (`∪`)** | **Yes** | No | **Yes** |
+| **Concatenation & Star (`*`)** | **Yes** | No | **Yes** |
+| **Intersection (`∩`)** | **Yes** | No | **No!** *(closed with **Regular**!)* |
+| **Complement (`L'`)** | **Yes** | **Yes!** | **No!** |
+
+<Callout type="warning" title="Top GATE Trap: CFL ∩ Regular = CFL!">
+- `CFL ∩ CFL` is **NOT** always a CFL (e.g., `{a^n b^n c^m} ∩ {a^m b^n c^n} = {a^n b^n c^n}`!).
+- **`CFL ∩ Regular` IS ALWAYS a CFL!** (Product construction of PDA × DFA.)
+</Callout>
+
+## 4. Turing Machines, Decidability & Rice's Theorem
+
+- **Recursive (Decidable):** TM **halts on EVERY input** (`YES` or `NO`). Closed under `∪, ∩, complement`.
+- **Recursively Enumerable (RE / Semi-Decidable):** TM halts & accepts if `w ∈ L`, but **may loop forever** if `w ∉ L`! *(NOT closed under complement — if both `L` and `L'` are RE, then `L` is **Recursive/Decidable**!)*
+- **Classic Undecidable Problems:**
+  - **Halting Problem (`A_TM` / `HALT_TM`):** does TM `M` halt on input `w`? *(RE, **NOT** Decidable — proved via Cantor diagonalization!)*
+  - **Post Correspondence Problem (PCP)**
+  - **CFG Ambiguity & CFL Equivalence (`L(G1) = L(G2)`)**
+- **Rice's Theorem:** *"EVERY **non-trivial semantic property** of the **language recognized by a Turing Machine** is **Undecidable**!"*
+  - *Trivial* = true for ALL TMs or NO TMs (decidable).
+  - *Syntactic* = about the TM description itself (e.g., *"does `M` have ≤ 10 states?"* → **Decidable!**).
+  - *Semantic* = *"does `L(M)` accept `"hello"` / is `L(M)` empty / regular / finite?"* → **ALWAYS Undecidable!**
+
+## 5. Complexity Classes: P, NP & NP-Complete
+
+- **`P`:** solvable in **deterministic polynomial time** (Sorting, Dijkstra, BFS, LP).
+- **`NP`:** solutions are **verifiable** in deterministic polynomial time (3-SAT, TSP decision, Hamiltonian Cycle, Graph Coloring).
+- **`NP-Hard`:** at least as hard as *every* problem in `NP` (need NOT be in `NP` — e.g., **Halting Problem** is NP-Hard!).
+- **`NP-Complete`:** **both** inside `NP` **AND** `NP-Hard` (SAT — **Cook–Levin Theorem**, 3-SAT, Clique, Vertex Cover, Knapsack decision).
+- If *any* single NP-Complete problem gets a polynomial-time algorithm, **`P = NP`** instantly!
