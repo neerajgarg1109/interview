@@ -2,6 +2,8 @@
 
 Modern CS, B.Tech/MCA, Spring Boot, and programming tutorials built with **Next.js App Router**, **TypeScript**, **Vanilla CSS**, and **MDX authoring**.
 
+**Live Site:** [https://techinterviewready.vercel.app/](https://techinterviewready.vercel.app/)
+
 ## Highlights
 
 - **9 Curriculum Tracks (22 static MDX lessons):**
