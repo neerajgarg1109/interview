@@ -1,0 +1,57 @@
+---
+title: "Redis at Scale: Distributed Locks, Pub/Sub vs Streams & Cluster"
+shortTitle: "Redis Locks & Clustering"
+summary: "Implement safe distributed locks with SET NX PX + Lua unlock, understand Redlock & fencing tokens, pick Pub/Sub vs Streams, and scale across 16,384 Cluster hash slots."
+version: "Redis 7.4 / Valkey"
+level: "Mid → Senior"
+updated: "Dec 2026"
+order: 5
+tags: ["redis", "distributed-locks", "pubsub", "cluster", "hot-keys"]
+---
+
+## Safe Distributed Lock (Single Redis Instance)
+
+A naive `SETNX lock 1` followed by `EXPIRE lock 10` crashes if the process dies between the two commands — **permanent deadlock!** Always do it atomically in one call with a **unique owner token**:
+
+```text
+# 1. Acquire atomically (NX = only if absent, PX = millisecond TTL):
+SET lock:order:42 "<random-uuid-token>" NX PX 10000
+
+# 2. Release atomically via Lua script (ONLY delete if YOU still own the lock!):
+if redis.call("GET", KEYS[1]) == ARGV[1] then
+  return redis.call("DEL", KEYS[1])
+else
+  return 0
+end
+```
+
+*Why check the owner token?* If Worker A stalls past the 10s TTL (GC pause!), Redis expires the lock and grants it to Worker B. Without the Lua owner check, Worker A wakes up and **`DEL`etes Worker B's active lock!**
+- **Strict correctness caveat (Fencing Tokens):** For money/inventory safety where *even 1ms overlap* is unacceptable, attach a monotonically increasing **fencing token** from the DB/lock service and reject stale writes (`WHERE version < token`). Prefer PostgreSQL/etcd/ZooKeeper over Redlock for strict correctness locks!
+
+## Redis Pub/Sub vs Redis Streams
+
+| Trait | Pub/Sub (`PUBLISH`/`SUBSCRIBE`) | Redis Streams (`XADD`/`XREADGROUP`) |
+| --- | --- | --- |
+| Persistence | **Fire-and-forget (in-memory only!)** | **Persisted** ordered append-only log |
+| Offline subscriber | **Misses every message forever!** | Reads missed messages upon reconnect |
+| Consumer groups & ACKs | No | **Yes!** (`XACK`, pending list, retries) |
+| Best For | Live chat typing indicators, cache invalidation broadcasts | Reliable async jobs, event pipelines, lightweight Kafka alternative |
+
+## Redis Cluster & Hot Keys
+
+- **16,384 Hash Slots:** Every key maps to `CRC16(key) % 16384`. Multi-key commands (`MGET`, Lua scripts) **fail (`CROSSSLOT`)** unless all keys share the same **hash tag** (`{user:42}:profile` and `{user:42}:cart` hash strictly on `user:42`!).
+- **Hot Key Problem:** If one viral key (`promo:iphone`) takes 100K req/s, **one shard melts** even if you have 20 Redis nodes!
+  - **Fixes:** Small in-process **L1 local cache (5–30s TTL)** inside API pods, key salting/replication (`promo:iphone#0..9`) across shards for reads, or CDN edge caching!
+- **Big Key Problem:** A single Hash/Set with 10M entries hogs RAM, blocks replication, and spikes latency. Split into sharded buckets and remove with **`UNLINK`**.
+
+<Checkpoint
+  question="In Redis Cluster, why does `MGET user:42:profile user:42:cart` fail with a CROSSSLOT error, and how do you fix it?"
+  options={[
+    "Redis Cluster disables MGET completely",
+    "The keys hash to different slots; wrap the shared prefix in `{user:42}` hash tags (`{user:42}:profile`, `{user:42}:cart`) so both land on the same slot",
+    "Switch from String to HyperLogLog",
+    "Disable AOF persistence"
+  ]}
+  answer={1}
+  explanation="Redis Cluster hashes strictly the substring inside `{...}` when present, co-locating related keys on the same shard for atomic multi-key or Lua ops."
+/>

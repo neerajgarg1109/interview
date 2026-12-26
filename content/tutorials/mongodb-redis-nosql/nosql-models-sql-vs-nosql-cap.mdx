@@ -1,0 +1,51 @@
+---
+title: "NoSQL Families, SQL vs NoSQL Trade-Offs & CAP / PACELC"
+shortTitle: "NoSQL Models & PACELC"
+summary: "Choose cleanly between Document (MongoDB), Key-Value (Redis/DynamoDB), Wide-Column (Cassandra), and Graph (Neo4j) databases — and apply CAP and PACELC in system design interviews."
+version: "2026 Ed."
+level: "Beginner → Mid"
+updated: "Dec 2026"
+order: 1
+tags: ["nosql", "mongodb", "redis", "cassandra", "cap"]
+---
+
+Never say *"NoSQL is faster than SQL."* Senior engineers pick the database whose **data model, query access patterns, and consistency guarantees** match the workload.
+
+## The 4 NoSQL Families
+
+| Family | Examples | Best Workload | Weak Spot |
+| --- | --- | --- | --- |
+| **Document** | MongoDB, Firestore | Flexible nested aggregates (catalogs, CMS, orders) | Complex multi-table ad-hoc joins |
+| **Key-Value** | Redis, DynamoDB, Valkey | Ultra-low-latency caching, sessions, shopping carts, counters | Arbitrary range/filter scans across values |
+| **Wide-Column** | Apache Cassandra, ScyllaDB | Massive write-heavy time-series, IoT, chat logs (multi-region) | Ad-hoc queries not matching primary partition key |
+| **Graph** | Neo4j, Amazon Neptune | Deep multi-hop relationships (fraud rings, social feeds, RBAC) | Bulk analytics scans |
+
+## CAP & PACELC in Real Interviews
+
+In distributed systems, **network partitions (`P`) will happen**—so CAP reduces to choosing during a partition between:
+- **CP (Consistency over Availability):** Rejects/errors writes on the minority side so no stale/conflicting reads happen (e.g., MongoDB replica set primary election, ZooKeeper, etcd).
+- **AP (Availability over Consistency):** Accepts writes on both sides and reconciles later via eventual consistency / conflict resolution (e.g., Cassandra, DynamoDB default eventual reads).
+
+**PACELC** completes the picture for *normal* (non-partitioned) days:
+- **If Partition (`P`)** → trade off **Availability (`A`) vs Consistency (`C`)**.
+- **Else (`E`, healthy network)** → trade off **Latency (`L`) vs Consistency (`C`)** (e.g., async replication gives low latency at the risk of stale reads; sync quorum adds latency for strong consistency).
+
+## Polyglot Persistence
+
+Modern production stacks rarely use just one DB:
+- **PostgreSQL** for core transactional source of truth (orders, billing, users).
+- **Redis / Valkey** for sub-ms caching, rate limiting, locks, and leaderboards.
+- **MongoDB** for rich evolving product/CMS schemas.
+- **OpenSearch / Elasticsearch** for full-text search & faceted analytics.
+
+<Checkpoint
+  question="You are building an append-only IoT platform ingesting 500,000 sensor events/sec globally across 3 regions where queries always look up by `(device_id, timestamp_range)` and brief staleness is acceptable. Which NoSQL family fits best?"
+  options={[
+    "Graph database (Neo4j)",
+    "Wide-column database (Cassandra / ScyllaDB)",
+    "Single-node SQLite",
+    "Browser localStorage"
+  ]}
+  answer={1}
+  explanation="Cassandra/ScyllaDB use LSM-trees and partition keys `(device_id)` with clustering keys `(timestamp)` for blazing multi-region write throughput and AP resilience."
+/>

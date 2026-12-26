@@ -1,0 +1,51 @@
+---
+title: "MongoDB Schema Design: Embedding vs Referencing & Patterns"
+shortTitle: "MongoDB Schema Patterns"
+summary: "Model MongoDB documents around access patterns: embed vs reference rules, the 16 MB BSON limit, unbounded array anti-patterns, Bucket/Subset/Computed patterns, and ObjectId."
+version: "MongoDB 8.0"
+level: "Beginner → Senior"
+updated: "Dec 2026"
+order: 2
+tags: ["mongodb", "schema-design", "bson", "objectid", "nosql"]
+---
+
+The golden rule of MongoDB data modeling: ***"Data that is accessed together should be stored together."*** Unlike normalized SQL (3NF), MongoDB encourages intentional denormalization aligned with your read/write patterns.
+
+## Embedding vs Referencing
+
+| Choose **Embedding** When | Choose **Referencing (`ObjectId`)** When |
+| --- | --- |
+| 1:1 or **small bounded** 1:few relationships (`address`, order line items) | **1:many (unbounded)** or many:many (`user → 500k logs`, `post → millions of likes`) |
+| Sub-doc is always read & updated with parent | Child entity is queried independently or updated frequently by many actors |
+| Atomic single-document updates are ideal | Embedding would duplicate huge rapidly changing fields or risk hitting **16 MB BSON limit** |
+
+## Anti-Pattern: Unbounded Arrays
+Storing `comments: [...]` directly inside a viral `post` document eventually:
+1. Causes frequent document growth & page fragmentation.
+2. Crashes once the document exceeds **16 MB BSON max size**!
+3. Blows up multikey index size (`O(total array elements)`).
+
+## 3 Classic MongoDB Design Patterns
+1. **Subset Pattern:** Keep the *most recent 10 reviews* embedded right inside the `product` doc (serves 99% of page loads in 1 read!), and store the full history in a `reviews` collection.
+2. **Bucket Pattern:** Group IoT/time-series readings into **1 document per device per hour** (`readings: [60 entries]`) — shrinks document count, index size, and RAM dramatically!
+3. **Computed Pattern:** Pre-compute `avg_rating` / `total_sales` on write when reads outnumber writes 100:1, avoiding expensive `$group` aggregations on every page view.
+
+## Inside a 12-Byte `ObjectId`
+MongoDB's default `_id` is globally unique without central coordination:
+- **4 bytes:** Unix timestamp (seconds) — roughly time-sortable!
+- **5 bytes:** Random value unique to machine/process.
+- **3 bytes:** Incrementing counter starting from a random value.
+
+*Note:* Because `ObjectId` embeds creation time, `id.getTimestamp()` works out of the box—though don't expose sequential/predictable internals blindly if you want to hide exact signup volume!
+
+<Checkpoint
+  question="A blog platform embeds every comment inside the `posts` document. A viral post hits 120,000 comments and starts failing writes. Which hard MongoDB limit and anti-pattern caused this?"
+  options={[
+    "Unbounded Array anti-pattern hitting the 16 MB max BSON document limit",
+    "Maximum 5 collections per database",
+    "ObjectId overflow after 100,000 writes",
+    "TTL expiration deleting live posts"
+  ]}
+  answer={0}
+  explanation="Move unbounded comments into a separate `comments` collection referencing `post_id` (optionally keeping only the latest 5–10 preview comments via the Subset Pattern)."
+/>

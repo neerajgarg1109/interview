@@ -586,5 +586,31 @@ export const ROADMAPS: Roadmap[] = [
         ]
       }
     ]
+  },
+  {
+    id: 'mongodb-redis-nosql-mastery',
+    title: 'MongoDB, Redis & NoSQL Databases (2 Weeks)',
+    subtitle: 'Backend & system design prep: CAP/PACELC, MongoDB schema patterns, ESR indexing & aggregations, Redis data structures, RDB/AOF, Lua distributed locks, Streams & Cluster slots.',
+    weeks: [
+      {
+        week: 'Week 1',
+        focus: 'NoSQL Trade-offs & MongoDB Mastery',
+        tasks: [
+          { id: 'nosql-1', label: 'NoSQL Families, SQL vs NoSQL & CAP / PACELC', href: '/tutorials/mongodb-redis-nosql/nosql-models-sql-vs-nosql-cap', kind: 'Lesson' },
+          { id: 'nosql-2', label: 'MongoDB Schema Design: Embedding vs Referencing', href: '/tutorials/mongodb-redis-nosql/mongodb-schema-design-embedding-referencing', kind: 'Lesson' },
+          { id: 'nosql-3', label: 'MongoDB Indexing (ESR Rule), Aggregation & ACID', href: '/tutorials/mongodb-redis-nosql/mongodb-indexing-aggregation-transactions', kind: 'Lesson' },
+          { id: 'nosql-4', label: 'Drill 28 MongoDB, Redis & NoSQL Flashcards', href: '/interview/mongodb-redis-nosql', kind: 'Interview' }
+        ]
+      },
+      {
+        week: 'Week 2',
+        focus: 'Redis Internals, Locks & Clustering',
+        tasks: [
+          { id: 'nosql-5', label: 'Redis Internals: Data Structures, RDB/AOF & Eviction', href: '/tutorials/mongodb-redis-nosql/redis-data-structures-persistence-eviction', kind: 'Lesson' },
+          { id: 'nosql-6', label: 'Redis at Scale: Locks, Pub/Sub vs Streams & Cluster', href: '/tutorials/mongodb-redis-nosql/redis-distributed-locks-caching-patterns', kind: 'Lesson' },
+          { id: 'nosql-7', label: 'Pass the 20-Question MongoDB/Redis/NoSQL MCQ Sprint', href: '/quiz/mongodb-redis-nosql', kind: 'Quiz' }
+        ]
+      }
+    ]
   }
 ];

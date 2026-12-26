@@ -169,6 +169,16 @@ export const TRACKS: Track[] = [
     summary: 'libuv Event Loop & Streams/backpressure, Express 5 middleware & Zod validation, REST idempotency/ETags, GraphQL N+1 & DataLoader, worker_threads, Pino & webhooks.'
   },
   {
+    id: 'mongodb-redis-nosql',
+    name: 'MongoDB, Redis & NoSQL',
+    shortName: 'Mongo / Redis',
+    category: 'Backend & Frameworks',
+    version: 'Mongo 8 / Redis 7.4',
+    level: 'Beginner → Senior',
+    accentColor: 'var(--chart-3)',
+    summary: 'CAP/PACELC & NoSQL families, MongoDB embed vs ref, ESR indexing & aggregations, WiredTiger, Redis types/RDB/AOF/eviction, Lua locks, Streams & 16,384 cluster slots.'
+  },
+  {
     id: 'java',
     name: 'Java 21 LTS',
     shortName: 'Java 21',

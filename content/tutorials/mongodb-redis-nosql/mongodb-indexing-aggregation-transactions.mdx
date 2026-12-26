@@ -1,0 +1,58 @@
+---
+title: "MongoDB Indexing (ESR Rule), Aggregation Pipeline & Transactions"
+shortTitle: "Mongo Indexes & Aggregation"
+summary: "Tune MongoDB queries using the ESR compound index rule, multikey/TTL/partial indexes, explain('executionStats'), optimized Aggregation Pipelines, and WiredTiger transactions."
+version: "MongoDB 8.0"
+level: "Mid → Senior"
+updated: "Dec 2026"
+order: 3
+tags: ["mongodb", "indexes", "esr", "aggregation", "transactions"]
+---
+
+## Compound Index Design: The **ESR Rule**
+
+In MongoDB, always order compound index keys as:
+1. **E — Equality:** Exact matches first (`{ status: 'paid' }`).
+2. **S — Sort:** Ordering fields next (`{ createdAt: -1 }`) — avoids expensive in-memory **`SORT`** stages (32 MB / 100 MB cap!).
+3. **R — Range:** Range filters last (`{ total: { $gt: 100 } }`).
+
+```js
+// Query: find({ tenantId: 7, status: 'paid', total: { $gt: 500 } }).sort({ createdAt: -1 })
+db.orders.createIndex({ tenantId: 1, status: 1, createdAt: -1, total: 1 });
+```
+
+### Specialized MongoDB Indexes
+- **Multikey Index:** Automatically indexes every element of an array field. *(Gotcha: you **cannot** create a compound index covering **two separate array fields** — Cartesian explosion!)*
+- **TTL Index:** Automatically deletes expired docs in background (every ~60s): `db.sessions.createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 })`.
+- **Partial Index:** Index only a subset (`partialFilterExpression: { active: true }`) to save RAM/disk.
+
+## Reading `explain("executionStats")`
+
+Look immediately at 3 numbers:
+- **`COLLSCAN` vs `IXSCAN`:** `COLLSCAN` means full collection scan — missing index!
+- **`totalDocsExamined` vs `nReturned`:** Ideal ratio is **~1:1**. Scanning 50,000 docs to return 10 means your index selectivity/ESR order is weak.
+- **Covered Query (`totalDocsExamined: 0`):** Projection includes **only indexed fields** (plus `{ _id: 0 }`) — answered purely from RAM index!
+
+## Aggregation Pipeline Optimization
+
+1. Put **`$match` and `$project` as early as possible** so fewer documents hit `$group`, `$unwind`, or `$lookup` (indexes can ONLY be used in the leading `$match`/`$sort`!).
+2. Avoid abusing `$lookup` as a substitute for SQL joins across giant unindexed collections.
+3. Pass `{ allowDiskUse: true }` only as a safety valve for rare batch jobs; prefer fixing indexes/filtering first.
+
+## WiredTiger & Multi-Document ACID Transactions
+
+- Single-document writes (`updateOne`, `$inc`, `$push`) are **always atomic** in MongoDB — no multi-doc transaction needed if you model aggregates together!
+- **WiredTiger storage engine** uses document-level concurrency control + snappy/zstd compression + write-ahead journal.
+- Multi-document ACID transactions (`session.withTransaction(...)`) work across **replica sets and sharded clusters** (snapshot isolation, ~60s timeout), but add latency/lock overhead — use sparingly (e.g., bank transfers across two account documents) and always handle transient retry labels!
+
+<Checkpoint
+  question="Your MongoDB query runs `find({ status: 'open', price: { $gte: 100 } }).sort({ createdAt: -1 })`. Which compound index order strictly follows the ESR rule?"
+  options={[
+    "{ price: 1, createdAt: -1, status: 1 }",
+    "{ status: 1, createdAt: -1, price: 1 }",
+    "{ createdAt: -1, price: 1, status: 1 }",
+    "Three separate single-field indexes"
+  ]}
+  answer={1}
+  explanation="ESR = Equality (`status`), then Sort (`createdAt`), then Range (`price`). Putting Range before Sort forces an expensive in-memory blocking sort stage."
+/>

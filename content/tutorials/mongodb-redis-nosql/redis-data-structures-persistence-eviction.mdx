@@ -1,0 +1,55 @@
+---
+title: "Redis Internals: Data Structures, Persistence (RDB/AOF) & Eviction"
+shortTitle: "Redis Types & Persistence"
+summary: "Pick the exact right Redis data structure (Hashes, Sorted Sets, Streams, HyperLogLog), compare RDB vs AOF persistence, tune LRU/LFU eviction, and avoid blocking the single thread."
+version: "Redis 7.4 / Valkey"
+level: "Beginner → Mid"
+updated: "Dec 2026"
+order: 4
+tags: ["redis", "caching", "data-structures", "rdb", "aof"]
+---
+
+Redis achieves **sub-millisecond latency & 100K+ ops/sec** by keeping data in **RAM** and executing commands on a **single main event-loop thread** (zero lock contention!). *(Note: Redis 7+ / Valkey uses background I/O threads for socket read/write parsing and disk `fsync`.)*
+
+## Choosing the Right Redis Data Structure
+
+| Structure | Key Operations | Real-World Use Case |
+| --- | --- | --- |
+| **String** | `GET`, `SET EX`, `INCR` | Session cache, counters, feature flags, distributed locks |
+| **Hash** | `HGET`, `HSET`, `HINCRBY` | User profile objects (update 1 field without re-serializing JSON!) |
+| **List** | `LPUSH`, `BRPOP` | Simple FIFO task queues, capped recent activity feed (`LTRIM`) |
+| **Set** | `SADD`, `SINTER`, `SISMEMBER` | Unique tags, mutual friends, online presence |
+| **Sorted Set (`ZSET`)** | `ZADD`, `ZREVRANGE`, `ZSCORE` | **Real-time leaderboards**, sliding-window rate limiters, delayed jobs |
+| **HyperLogLog** | `PFADD`, `PFCOUNT` | **Unique visitors** (~12 KB RAM per key, ~0.81% error!) |
+| **Bitmap** | `SETBIT`, `BITCOUNT` | Daily active user retention flags (`1 bit` per user!) |
+| **Stream** | `XADD`, `XREADGROUP`, `XACK` | Durable Kafka-lite event log with consumer groups |
+
+## Persistence: RDB vs AOF
+
+| Feature | RDB (Snapshot) | AOF (Append-Only File) |
+| --- | --- | --- |
+| Format | Compact point-in-time binary dump (`dump.rdb`) | Every write command appended sequentially |
+| Restart speed | **Fast** | Slower (replays log, compacted via `BGREWRITEAOF`) |
+| Data-loss risk | Minutes of writes lost between snapshots | **≤ 1 sec** (`appendfsync everysec`, best prod default!) |
+| Production winner | Combine **AOF + RDB hybrid** (fast load + minimal loss) | Use `always` only if strict zero-loss justifies disk cost |
+
+## Eviction Policies (`maxmemory-policy`)
+- **`allkeys-lru` / `allkeys-lfu`:** Pure cache — evict least recently / least frequently used keys (`LFU` beats `LRU` when hot items coexist with one-off scan bursts!).
+- **`volatile-lru` / `volatile-ttl`:** Mixed workload — evict **only keys that have a TTL** (protects persistent session/lock keys!).
+- **`noeviction`:** Default — returns **OOM write errors** when full (use for queues/locks where silent data loss is unacceptable!).
+
+<Callout type="warning" title="NEVER Run KEYS * in Production!">
+Because Redis executes commands on one main thread, `KEYS *` scans millions of keys in `O(N)` and **freezes your entire production app for seconds**! Always use incremental cursor-based **`SCAN`** (and `UNLINK` instead of `DEL` for huge hashes/sets so freeing happens asynchronously in a background thread!).
+</Callout>
+
+<Checkpoint
+  question="You need to count approximate daily unique visitors across 50 million users using minimal RAM (~12 KB per day). Which Redis data structure is designed specifically for this?"
+  options={[
+    "Plain Set storing 50M user ID strings",
+    "HyperLogLog (PFADD / PFCOUNT)",
+    "List (LPUSH)",
+    "Sorted Set (ZADD)"
+  ]}
+  answer={1}
+  explanation="HyperLogLog estimates cardinality with ~0.81% standard error using a fixed max of just 12 KB per key, regardless of whether there are 10k or 100M unique IDs."
+/>
