@@ -1,0 +1,62 @@
+---
+title: "Hoisting, TDZ, Coercion & Cloning in JavaScript"
+shortTitle: "Hoisting, TDZ & Types"
+summary: "Master var vs let vs const, Temporal Dead Zone, == vs === coercion traps, typeof null, null vs undefined, and structuredClone()."
+version: "ES2025"
+level: "Beginner → Mid"
+updated: "Dec 2026"
+order: 1
+tags: ["javascript", "hoisting", "tdz", "coercion", "types"]
+---
+
+## `var` vs `let` vs `const`
+
+| Keyword | Scope | Redeclare? | Reassign? | Before Declaration |
+| --- | --- | --- | --- | --- |
+| `var` | Function | Yes | Yes | `undefined` (hoisted) |
+| `let` | Block `{}` | No | Yes | **TDZ (`ReferenceError`)** |
+| `const` | Block `{}` | No | No *(binding only!)* | **TDZ (`ReferenceError`)** |
+
+## The Temporal Dead Zone (TDZ)
+
+`let` and `const` **are** hoisted inside their block scope—they simply remain uninitialized until execution reaches the declaration line. Accessing them earlier throws a `ReferenceError`.
+
+```javascript
+console.log(a); // undefined (var hoisted & initialized)
+var a = 1;
+
+console.log(b); // ReferenceError: Cannot access 'b' before initialization (TDZ!)
+let b = 2;
+```
+
+## Equality & Classic Output Traps
+
+```javascript
+console.log(typeof null);        // "object" (famous 1995 JS bug!)
+console.log(NaN === NaN);        // false (use Number.isNaN(x))
+console.log(null == undefined);  // true  (loose equality)
+console.log(null === undefined); // false (strict equality — always prefer ===!)
+console.log(0.1 + 0.2 === 0.3);  // false (IEEE-754 floating point: 0.30000000000000004)
+```
+
+## Shallow Copy vs Deep Clone (`structuredClone`)
+
+<LegacyVsModern
+  title="Stop Deep-Cloning Objects with JSON.parse(JSON.stringify(...))"
+  legacy="Using JSON round-tripping, which silently drops Date types, Map, Set, undefined, and crashes on circular references."
+  modern="Use built-in structuredClone(obj) for true deep cloning of nested objects, arrays, Dates, RegExps, Maps, Sets, and circular references."
+/>
+
+## Quick Checkpoint
+
+<Checkpoint
+  question="What happens if you read a `let` variable on the line before its declaration inside the same block?"
+  options={[
+    "Evaluates to undefined",
+    "Throws ReferenceError because the variable is in the Temporal Dead Zone (TDZ)",
+    "Reads null",
+    "Automatically converts it to var"
+  ]}
+  answer={1}
+  explanation="let and const bindings are hoisted but remain uninitialized in the TDZ until the declaration executes."
+/>

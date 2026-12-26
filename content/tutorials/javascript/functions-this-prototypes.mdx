@@ -1,0 +1,56 @@
+---
+title: "`this` Binding, call/apply/bind & Prototypes"
+shortTitle: "this & Prototypes"
+summary: "Never guess `this` again: master implicit/explicit/new/arrow binding rules, call vs apply vs bind, prototype lookup chains, and class syntax."
+version: "ES2025"
+level: "Mid-Level"
+updated: "Dec 2026"
+order: 2
+tags: ["javascript", "this", "prototypes", "bind"]
+---
+
+## The Four `this` Binding Rules (Priority Order)
+
+1. **`new` binding:** `new User()` binds `this` to the freshly created object.
+2. **Explicit binding:** `fn.call(obj, a, b)`, `fn.apply(obj, [a, b])`, or `fn.bind(obj)`.
+3. **Implicit binding:** `obj.method()` binds `this` to `obj` (the receiver left of the dot).
+4. **Default binding:** Standalone call → `undefined` in strict mode / ES modules (`globalThis` otherwise).
+
+**Arrow functions are the exception:** they have **no `this` of their own**—they inherit lexical `this` from the enclosing scope forever (even `.bind()` cannot rebind an arrow function!).
+
+## `call` vs `apply` vs `bind`
+
+| Method | Invokes Immediately? | Arguments Format | Returns |
+| --- | --- | --- | --- |
+| `call(ctx, a, b)` | Yes | Comma-separated | Return value of `fn` |
+| `apply(ctx, [a, b])` | Yes | Array | Return value of `fn` |
+| `bind(ctx, a)` | **No** | Comma-separated (supports partial app) | New bound function |
+
+## Prototypes & What `new` Does Under the Hood
+
+ES6 `class` syntax is clean syntactic sugar over JavaScript's **prototype chain**. When `obj.toString()` runs, the engine checks `obj`'s own properties, then `Object.getPrototypeOf(obj)`, walking upward until it reaches `Object.prototype` → `null`.
+
+```javascript
+function greet(prefix) {
+  return `${prefix}, ${this.name}`;
+}
+const user = { name: "Maya" };
+console.log(greet.call(user, "Hi"));        // "Hi, Maya"
+console.log(greet.apply(user, ["Hello"]));  // "Hello, Maya"
+const bound = greet.bind(user, "Welcome");
+console.log(bound());                       // "Welcome, Maya"
+```
+
+## Quick Checkpoint
+
+<Checkpoint
+  question="What happens when you call `arrowFn.call({ name: 'A' })` on an arrow function?"
+  options={[
+    "this becomes { name: 'A' }",
+    "It throws a TypeError",
+    "this stays bound to the enclosing lexical scope where the arrow function was defined",
+    "this becomes null"
+  ]}
+  answer={2}
+  explanation="Arrow functions capture `this` lexically at definition time; call/apply/bind cannot override it."
+/>

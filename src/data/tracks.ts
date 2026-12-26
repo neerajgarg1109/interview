@@ -90,13 +90,13 @@ export const TRACKS: Track[] = [
   },
   {
     id: 'javascript',
-    name: 'JavaScript ES2025',
-    shortName: 'JavaScript',
+    name: 'JavaScript ES2025 & TypeScript',
+    shortName: 'JS / TS',
     category: 'Languages',
-    version: 'ES2025',
+    version: 'ES2025 / TS 5.8',
     level: 'Beginner → Senior',
     accentColor: 'var(--chart-3)',
-    summary: 'Event Loop, microtasks vs macrotasks, lexical closures, immutability helpers, and async patterns.'
+    summary: 'Scope/TDZ, this & prototypes, Event Loop, async/await & ES2025, TypeScript 5.8 type system, polyfills, DOM, and browser security.'
   },
   {
     id: 'python',

@@ -161,5 +161,34 @@ export const ROADMAPS: Roadmap[] = [
         ]
       }
     ]
+  },
+  {
+    id: 'js-ts-mastery',
+    title: 'JavaScript ES2025 & TypeScript Mastery Plan (2 Weeks)',
+    subtitle: 'Covers scope/TDZ, this/prototypes, Event Loop, async/ES2025, TypeScript 5.8 type system, polyfills, DOM, and browser security.',
+    weeks: [
+      {
+        week: 'Week 1',
+        focus: 'Core JS Internals, Closures & Event Loop',
+        tasks: [
+          { id: 'js-1', label: 'Types, Hoisting, Scope & Temporal Dead Zone', href: '/tutorials/javascript/types-hoisting-scope-tdz', kind: 'Lesson' },
+          { id: 'js-2', label: 'Functions, this Binding Rules & Prototypes', href: '/tutorials/javascript/functions-this-prototypes', kind: 'Lesson' },
+          { id: 'js-3', label: 'Event Loop & Closures Visualizer', href: '/tutorials/javascript/event-loop-closures', kind: 'Lesson' },
+          { id: 'js-4', label: 'Run the Event Loop Preset in Playground', href: '/playground?preset=js-event-loop', kind: 'Playground' },
+          { id: 'js-5', label: 'Experiment with Closures in Playground', href: '/playground?preset=js-closures', kind: 'Playground' }
+        ]
+      },
+      {
+        week: 'Week 2',
+        focus: 'ES2025 Async, TypeScript 5.8 & Coding',
+        tasks: [
+          { id: 'js-6', label: 'Promises, async/await & ES2025 Immutability', href: '/tutorials/javascript/promises-async-await-es2025', kind: 'Lesson' },
+          { id: 'js-7', label: 'TypeScript 5.8 Type System & Patterns', href: '/tutorials/javascript/typescript-type-system', kind: 'Lesson' },
+          { id: 'js-8', label: 'Polyfills, DOM Events, Security & Memory Leaks', href: '/tutorials/javascript/coding-polyfills-dom-memory', kind: 'Lesson' },
+          { id: 'js-9', label: 'Drill 28 JS/TS Interview Flashcards', href: '/interview/javascript', kind: 'Interview' },
+          { id: 'js-10', label: 'Pass the 20-Question JS/TS MCQ Sprint', href: '/quiz', kind: 'Quiz' }
+        ]
+      }
+    ]
   }
 ];

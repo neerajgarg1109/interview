@@ -1,0 +1,64 @@
+---
+title: "Promises, async/await & Modern ES2025 Features"
+shortTitle: "Promises & ES2025"
+summary: "Master Promise.all vs allSettled vs race vs any, parallel async/await, immutable array helpers (toSorted), Object.groupBy, and WeakMap."
+version: "ES2025"
+level: "Mid → Senior"
+updated: "Dec 2026"
+order: 4
+tags: ["javascript", "promises", "async-await", "es2025"]
+---
+
+## Promise Combinators Compared
+
+| Combinator | Resolves When | Rejects When | Best Use |
+| --- | --- | --- | --- |
+| `Promise.all(list)` | **All** fulfill | **First** rejects (fail-fast) | Parallel independent required fetches |
+| `Promise.allSettled(list)` | All settle (fulfilled or rejected) | Never | Partial success dashboards / batch emails |
+| `Promise.race(list)` | First settles (win or fail!) | First settles as rejected | Request timeout wrapper |
+| `Promise.any(list)` | **First** fulfills | All reject (`AggregateError`) | Fastest healthy mirror/CDN |
+
+## Avoid the Sequential `await` Waterfall Trap
+
+```javascript
+// SLOW: runs sequentially (total = t1 + t2)
+const user = await fetchUser(id);
+const orders = await fetchOrders(id);
+
+// FAST: runs concurrently (total = max(t1, t2))
+const [userFast, ordersFast] = await Promise.all([
+  fetchUser(id),
+  fetchOrders(id)
+]);
+```
+
+## Modern ES2023–ES2025 Helpers You Should Know
+
+```javascript
+const scores = [30, 10, 50, 20];
+const sorted = scores.toSorted((a, b) => a - b); // Does NOT mutate scores!
+console.log(scores); // [30, 10, 50, 20]
+console.log(sorted); // [10, 20, 30, 50]
+
+// Group records natively without lodash
+const byTrack = Object.groupBy(
+  [{ name: "A", track: "JS" }, { name: "B", track: "TS" }],
+  (u) => u.track
+);
+```
+
+- **`WeakMap` / `WeakSet`:** Hold object keys **weakly**, allowing garbage collection automatically once no other references exist (ideal for private per-DOM-node caches).
+
+## Quick Checkpoint
+
+<Checkpoint
+  question="You want to send 50 notification emails in parallel and inspect which succeeded vs failed without aborting on the first failure. Which combinator should you use?"
+  options={[
+    "Promise.all()",
+    "Promise.allSettled()",
+    "Promise.race()",
+    "Promise.any()"
+  ]}
+  answer={1}
+  explanation="Promise.allSettled() waits for every promise to finish and returns { status: 'fulfilled' | 'rejected', ... } for each item."
+/>

@@ -1,0 +1,67 @@
+---
+title: "TypeScript 5.8 Type System for Interviews"
+shortTitle: "TypeScript 5.8"
+summary: "Master any vs unknown vs never, type vs interface, structural typing, generics, discriminated unions, and Pick/Omit/Partial/Record."
+version: "TS 5.8"
+level: "Mid → Senior"
+updated: "Dec 2026"
+order: 5
+tags: ["typescript", "generics", "utility-types", "type-safety"]
+---
+
+## `any` vs `unknown` vs `never`
+
+| Type | Meaning | Safe? | Example |
+| --- | --- | --- | --- |
+| `any` | Disables type checking completely | **No** (bug magnet) | Avoid in app code |
+| `unknown` | Type-safe top type—must **narrow** before use | **Yes** | Caught errors, parsed JSON |
+| `never` | Impossible value / function never returns | **Yes** | Throwing helpers, exhaustive switch checks |
+
+## `interface` vs `type`
+
+- Use **`interface`** for public object contracts and class `implements` (supports declaration merging).
+- Use **`type`** for unions (`'idle' | 'loading' | 'error'`), tuples, intersections, mapped types, and conditional types.
+- **Structural typing ("duck typing"):** If two types have the same compatible shape, TypeScript considers them assignable regardless of their names!
+
+## Discriminated Unions + Exhaustive `never` Check
+
+```typescript
+type AsyncState<T> =
+  | { status: 'loading' }
+  | { status: 'success'; data: T }
+  | { status: 'error'; message: string };
+
+function renderState<T>(state: AsyncState<T>): string {
+  switch (state.status) {
+    case 'loading': return 'Loading...';
+    case 'success': return `Loaded ${String(state.data)}`;
+    case 'error':   return `Error: ${state.message}`;
+    default: {
+      const _exhaustive: never = state; // Compile error if a new status is added!
+      return _exhaustive;
+    }
+  }
+}
+```
+
+## Must-Know Built-In Utility Types
+
+- `Partial<User>` — makes all fields optional (great for `PATCH` updates)
+- `Required<User>` — makes all fields mandatory
+- `Pick<User, 'id' | 'email'>` — keeps only listed keys
+- `Omit<User, 'passwordHash'>` — strips sensitive keys for API responses
+- `Record<string, number>` — clean typed dictionary map
+
+## Quick Checkpoint
+
+<Checkpoint
+  question="Why should you prefer `unknown` over `any` for untrusted API JSON responses?"
+  options={[
+    "unknown runs faster at runtime in V8",
+    "unknown forces callers to narrow/validate the shape before accessing properties",
+    "any throws a compile error on every line",
+    "unknown converts JSON into XML automatically"
+  ]}
+  answer={1}
+  explanation="unknown enforces runtime narrowing (typeof/in/Zod) before using values, catching invalid assumptions at compile time."
+/>

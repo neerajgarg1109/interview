@@ -1,0 +1,64 @@
+---
+title: "DOM Events, Browser Storage, CORS & JS Polyfills"
+shortTitle: "Events, CORS & Polyfills"
+summary: "Master event bubbling/delegation, debounce vs throttle implementations, CORS preflight, and HttpOnly cookies vs localStorage."
+version: "ES2025"
+level: "Mid → Senior"
+updated: "Dec 2026"
+order: 6
+tags: ["javascript", "dom", "debounce", "cors", "polyfills"]
+---
+
+## Event Bubbling, Capturing & Delegation
+
+DOM events travel in three phases: **Capturing** (`window → target`) → **Target** → **Bubbling** (`target → window`). Instead of attaching 500 click listeners to 500 table rows, **Event Delegation** attaches **one** listener on the parent `<table>` and inspects `event.target.closest('tr')`—saving RAM and working automatically for dynamically added rows!
+
+## Classic Coding Implementations: `debounce` & `throttle`
+
+```javascript
+// Debounce: wait until user STOPS firing for `delay` ms (search box!)
+function debounce(fn, delay) {
+  let timer;
+  return function (...args) {
+    clearTimeout(timer);
+    timer = setTimeout(() => fn.apply(this, args), delay);
+  };
+}
+
+// Throttle: run AT MOST once every `limit` ms (scroll / resize handler!)
+function throttle(fn, limit) {
+  let waiting = false;
+  return function (...args) {
+    if (waiting) return;
+    waiting = true;
+    fn.apply(this, args);
+    setTimeout(() => { waiting = false; }, limit);
+  };
+}
+```
+
+## Browser Auth Storage Security
+
+| Storage | Max Size | Sent Automatically? | JS Readable? (XSS Risk) |
+| --- | --- | --- | --- |
+| `localStorage` | ~5 MB | No | Yes (**high XSS risk for JWTs!**) |
+| `sessionStorage` | ~5 MB | No (per tab) | Yes |
+| `HttpOnly; Secure; SameSite` Cookie | ~4 KB | Yes | **No** (safest for auth tokens!) |
+
+## CORS & Preflight Requests
+
+**CORS** is enforced by the **browser**, not the server. Non-simple requests (e.g., `PUT`, `DELETE`, `Content-Type: application/json`, custom `Authorization` header) trigger an automatic **`OPTIONS` preflight** check asking the API for `Access-Control-Allow-Origin` and `Access-Control-Allow-Methods`.
+
+## Quick Checkpoint
+
+<Checkpoint
+  question="Which technique should you use on a live autocomplete search input to avoid firing an API call on every keystroke?"
+  options={[
+    "Event Capturing",
+    "Debounce (fires only after typing pauses for e.g. 300ms)",
+    "Throttle with 0ms delay",
+    "JSON.stringify"
+  ]}
+  answer={1}
+  explanation="Debouncing resets the timer on every keystroke and executes once the user stops typing."
+/>

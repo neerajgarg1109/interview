@@ -6,10 +6,10 @@ Modern CS, B.Tech/MCA, Spring Boot, and programming tutorials built with **Next.
 
 ## Highlights
 
-- **9 Curriculum Tracks (38 static MDX lessons):**
+- **9 Curriculum Tracks (43 static MDX lessons):**
   - **B.Tech & MCA Core:** DBMS & SQL (7-lesson mastery track), Operating Systems, Computer Networks, Compiler Design, DAA
   - **Backend & Frameworks:** Spring Boot 3.4 (6-lesson mastery track: IoC, Auto-Config, REST/JPA, `@Transactional`/AOP, Security, Microservices)
-  - **Languages:** Java 21 LTS (7-lesson mastery track), Python 3.13 (6-lesson mastery track), JavaScript ES2025
+  - **Languages:** Java 21 LTS (7-lesson mastery track), Python 3.13 (6-lesson mastery track), JavaScript ES2025 & TypeScript 5.8 (6-lesson mastery track)
 - **Interactive Visualizers inside MDX:** HashMap Buckets, JS Event Loop, SQL Joins Venn Explorer, OS CPU Scheduler (FCFS / SJF / Round Robin Gantt), and Binary Search Stepper
 - **Active Recall & Practice Labs:**
   - `/interview` & `/interview/[track]` — Dedicated SEO interview hubs with `FAQPage` JSON-LD schema, topic-tag filtering, hints, follow-up traps, pitfalls, and recall grading
