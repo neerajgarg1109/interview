@@ -1,0 +1,66 @@
+---
+title: "C Essentials: Storage Classes, Struct Padding, Macros & Function Pointers"
+shortTitle: "C Storage, Padding & Traps"
+summary: "Ace campus placements and GATE C questions: auto/static/extern/register, struct vs union alignment padding, volatile, C strings, and preprocessor macro bugs."
+version: "C17 / C23"
+level: "Beginner → Mid"
+updated: "Dec 2026"
+order: 4
+tags: ["c", "storage-classes", "structs", "macros", "gate"]
+---
+
+Pure **C fundamentals** remain heavily tested in Indian placement tests (TCS, Infosys, Qualcomm, Embedded/Systems roles) and **GATE CS** output-prediction questions.
+
+## The 4 Storage Classes in C
+
+| Class | Lifetime | Default Value | Visibility / Scope |
+| --- | --- | --- | --- |
+| **`auto`** | Block (stack) | **Garbage** | Local block |
+| **`static` (local)** | **Entire program** | **`0`** | Local block (retains value across calls!) |
+| **`static` (global/fn)** | Entire program | `0` | **File-local** (internal linkage) |
+| **`extern`** | Entire program | `0` | **Global across `.c` files** (declaration only) |
+| **`register`** | Block | Garbage | Hint for CPU register (cannot take `&x`!) |
+
+## `struct` vs `union` & Memory Padding
+
+- **`struct`:** Every member gets its **own** memory (aligned to member size; compiler inserts **padding bytes** for fast aligned CPU reads).
+- **`union`:** All members **share the exact same memory** (size = largest member, padded to max alignment)—great for tagged variants or hardware registers.
+
+```c
+struct Bad  { char a; int b; char c; }; // 1 + [3 pad] + 4 + 1 + [3 pad] = 12 bytes!
+struct Good { int b; char a; char c; }; // 4 + 1 + 1 + [2 pad] = 8 bytes!
+```
+
+*Tip: Order struct fields from **largest alignment to smallest** to shrink memory footprint automatically!*
+
+## `volatile`, `void*` & C String Traps
+
+- **`volatile`:** Tells the compiler *"this value can change outside normal code flow (hardware register, ISR, MMIO) — do NOT cache it in a register or optimize reads away."* (Does **NOT** make code thread-safe or atomic!)
+- **`void*`:** Generic pointer holding any object address; cannot be dereferenced or incremented without casting to a concrete type first.
+- **`strlen` vs `sizeof`:** `sizeof("hello")` is **`6`** (includes `'\0'` null terminator); `strlen("hello")` is **`5`**.
+- **Buffer overflow trap:** Never use `gets()` or unchecked `strcpy()` — use `fgets()` and `snprintf()`.
+
+## Preprocessor Macro Traps
+
+Macros perform blind **text substitution** before compilation—always parenthesize **every parameter AND the whole expression**:
+
+```c
+#define BAD_SQ(x)  x * x
+#define GOOD_SQ(x) ((x) * (x))
+
+int a = BAD_SQ(2 + 3);  // Expands to 2 + 3 * 2 + 3 = 11 (BUG!)
+int b = GOOD_SQ(2 + 3); // Expands to ((2 + 3) * (2 + 3)) = 25
+// Still unsafe for GOOD_SQ(i++) — prefer `inline` functions in C99+/C++!
+```
+
+<Checkpoint
+  question="On a typical 64-bit platform where `sizeof(char) = 1` and `sizeof(int) = 4` (4-byte aligned), what is `sizeof(struct S)` for `struct S { char a; int b; char c; };`?"
+  options={[
+    "6 bytes",
+    "8 bytes",
+    "12 bytes",
+    "16 bytes"
+  ]}
+  answer={2}
+  explanation="a(1) + 3 padding bytes + b(4) + c(1) + 3 trailing padding bytes = 12 bytes so arrays of struct S keep b 4-byte aligned."
+/>

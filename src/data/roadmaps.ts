@@ -378,5 +378,31 @@ export const ROADMAPS: Roadmap[] = [
         ]
       }
     ]
+  },
+  {
+    id: 'cpp-mastery',
+    title: 'C & C++23 Mastery Plan (2 Weeks)',
+    subtitle: 'Campus placement, GATE & systems interview prep: memory layout, pointers, struct padding, vtable/RAII, Rule of Five, smart pointers, STL, move semantics, and threads.',
+    weeks: [
+      {
+        week: 'Week 1',
+        focus: 'Memory Layout, C Essentials & C++ OOP Internals',
+        tasks: [
+          { id: 'cpp-1', label: 'C/C++ Memory Layout, Pointers, References & UB', href: '/tutorials/cpp/pointers-memory-layout-ub', kind: 'Lesson' },
+          { id: 'cpp-2', label: 'C Essentials: Storage Classes, Struct Padding & Macros', href: '/tutorials/cpp/c-language-storage-strings-structs', kind: 'Lesson' },
+          { id: 'cpp-3', label: 'C++ OOP, vtable Internals, Virtual Destructors & Rule of 5', href: '/tutorials/cpp/cpp-oop-vtable-rule-of-five', kind: 'Lesson' },
+          { id: 'cpp-4', label: 'Drill 28 C & C++23 Interview Flashcards', href: '/interview/cpp', kind: 'Interview' }
+        ]
+      },
+      {
+        week: 'Week 2',
+        focus: 'Smart Pointers, STL, Modern C++23 & Verification',
+        tasks: [
+          { id: 'cpp-5', label: 'Smart Pointers, Templates & STL Container Internals', href: '/tutorials/cpp/smart-pointers-templates-stl', kind: 'Lesson' },
+          { id: 'cpp-6', label: 'Modern C++20/23: Move Semantics, Views & Concurrency', href: '/tutorials/cpp/modern-cpp20-23-concurrency', kind: 'Lesson' },
+          { id: 'cpp-7', label: 'Pass the 20-Question C/C++ MCQ Sprint', href: '/quiz/cpp', kind: 'Quiz' }
+        ]
+      }
+    ]
   }
 ];

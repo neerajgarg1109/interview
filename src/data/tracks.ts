@@ -137,6 +137,16 @@ export const TRACKS: Track[] = [
     level: 'Beginner → Mid',
     accentColor: 'var(--chart-4)',
     summary: 'Modern union type hints, structural pattern matching, lazy generators, and clean data pipelines.'
+  },
+  {
+    id: 'cpp',
+    name: 'C & C++23',
+    shortName: 'C / C++23',
+    category: 'Languages',
+    version: 'C17 / C++23',
+    level: 'Beginner → Senior',
+    accentColor: 'var(--chart-6)',
+    summary: 'Memory layout & pointers, struct padding & macros, vtable/vptr, RAII & Rule of Five, smart pointers, STL internals, move semantics, and concurrency.'
   }
 ];
 

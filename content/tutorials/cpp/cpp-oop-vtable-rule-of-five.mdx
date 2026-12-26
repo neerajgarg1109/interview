@@ -1,0 +1,71 @@
+---
+title: "C++ OOP, vtable Internals, Virtual Destructors & Rule of Five"
+shortTitle: "vtable, RAII & Rule of 5"
+summary: "Explain runtime polymorphism via vptr/vtable, why base destructors must be virtual, the Diamond Problem, RAII resource safety, and Copy vs Move semantics."
+version: "C++23"
+level: "Mid → Senior"
+updated: "Dec 2026"
+order: 2
+tags: ["cpp", "oop", "vtable", "raii", "rule-of-five"]
+---
+
+If an interviewer asks *"How does dynamic polymorphism actually work in C++?"*, saying *"method overriding"* is only half the answer—they want **`vptr`, `vtable`, virtual destructors, and RAII**.
+
+## How `vtable` & `vptr` Work
+
+- For every class with at least one `virtual` function, the compiler creates **one static `vtable`** (array of function pointers) per class.
+- Each object of that class stores a hidden **`vptr`** (8 bytes on 64-bit) pointing to its dynamic class's `vtable`.
+- Calling `basePtr->draw()` dereferences `vptr → vtable[drawIndex]()` at runtime—adding one pointer indirection and preventing inlining unless devirtualized.
+- **Note:** Constructors **cannot** be `virtual` (the `vptr` isn't initialized yet!).
+
+## Why Polymorphic Base Classes MUST Have a `virtual` Destructor
+
+```cpp
+class Base {
+public:
+  virtual ~Base() = default; // critical!
+};
+
+class Derived : public Base {
+  int* buf = new int[100];
+public:
+  ~Derived() override { delete[] buf; }
+};
+
+Base* p = new Derived();
+delete p; // Without virtual ~Base(), ~Derived() NEVER runs → memory leak / UB!
+```
+
+## Multiple Inheritance & the Diamond Problem
+
+If `D` inherits from `B` and `C`, and both inherit from `A`, `D` contains **two separate copies** of `A` (ambiguous `d.x`!). Fix with **virtual inheritance**:
+
+```cpp
+class B : virtual public A {};
+class C : virtual public A {};
+class D : public B, public C {}; // Single shared A subobject!
+```
+
+## RAII & the Rule of 0 / 3 / 5
+
+**RAII (Resource Acquisition Is Initialization):** Tie every resource (heap memory, file handle, mutex lock, socket) to a stack object's lifetime—acquire in constructor, release deterministically in destructor. Even if an **exception** throws mid-function, stack unwinding guarantees cleanup!
+
+- **Rule of Zero (Best!):** Compose standard types (`std::string`, `std::vector`, `std::unique_ptr`) and write **none** of the special member functions.
+- **Rule of Three:** If you manually manage a raw resource and declare a custom destructor, copy constructor, or copy assignment → declare all **three** (avoid double-free shallow copies!).
+- **Rule of Five (C++11+):** Add **move constructor** (`T(T&&) noexcept`) and **move assignment** (`T& operator=(T&&) noexcept`) to transfer ownership cheaply without copying buffers.
+
+<Callout type="tip" title="Mark Move Constructors `noexcept`">
+`std::vector` refuses to use your move constructor during reallocation unless it is marked **`noexcept`**—falling back to expensive deep copies to preserve strong exception safety!
+</Callout>
+
+<Checkpoint
+  question="A class `Base` has virtual methods and is deleted via a `Base*` pointer holding a `Derived` object. What happens if `Base`'s destructor is NOT virtual?"
+  options={[
+    "Only Derived's destructor runs",
+    "Undefined behavior — typically only Base's destructor runs, leaking Derived's resources",
+    "The compiler automatically promotes ~Base() to virtual",
+    "Both destructors run twice"
+  ]}
+  answer={1}
+  explanation="Without a virtual destructor, deletion dispatches statically using the pointer type (Base*), skipping ~Derived() and causing resource leaks or UB."
+/>

@@ -1,0 +1,66 @@
+---
+title: "Smart Pointers, Templates & STL Container Internals"
+shortTitle: "Smart Pointers & STL"
+summary: "Eliminate leaks with unique_ptr/shared_ptr/weak_ptr, break reference cycles, compare std::vector vs map vs unordered_map, and avoid iterator invalidation bugs."
+version: "C++23"
+level: "Mid → Senior"
+updated: "Dec 2026"
+order: 3
+tags: ["cpp", "smart-pointers", "stl", "vector", "hashmap"]
+---
+
+Modern C++ interviews expect you to reach for **smart pointers and STL containers** immediately—raw owning `new`/`delete` is considered a code smell in application code.
+
+## Smart Pointers Compared
+
+| Pointer | Ownership | Overhead | When to Use |
+| --- | --- | --- | --- |
+| **`std::unique_ptr<T>`** | **Exclusive** (move-only, non-copyable) | **Zero** (same size as raw pointer) | Default choice for owning heap objects |
+| **`std::shared_ptr<T>`** | Shared (atomic refcount in control block) | 2 pointers + atomic inc/dec | Multiple independent owners |
+| **`std::weak_ptr<T>`** | Non-owning observer of `shared_ptr` | Control block weak count | Breaking **reference cycles** & caches |
+
+Always construct via **`std::make_unique<T>(...)`** and **`std::make_shared<T>(...)`**:
+- `make_shared` merges the object and control block into **one single heap allocation** (better cache locality and fewer allocator hits).
+- **Cyclic leak fix:** If `Node A` holds `shared_ptr<Node>` to `B` and `B` holds `shared_ptr<Node>` to `A`, their refcounts never drop to `0`. Change one back-edge to `std::weak_ptr<Node>` (access safely via `.lock()`).
+
+## STL Containers Complexity Matrix
+
+| Container | Underlying Structure | Random Access | Insert/Delete End | Lookup |
+| --- | --- | :---: | :---: | :---: |
+| **`std::vector`** | Contiguous dynamic array (~1.5×–2× growth) | `O(1)` | `O(1)` amortized | `O(n)` unsorted |
+| **`std::deque`** | Chunked array blocks | `O(1)` | `O(1)` both ends | `O(n)` |
+| **`std::list`** | Doubly linked list | `O(n)` | `O(1)` | `O(n)` |
+| **`std::map` / `set`** | Balanced **Red-Black Tree** | — | — | **`O(log n)`** (sorted!) |
+| **`std::unordered_map`** | Hash table (separate chaining) | — | — | **`O(1)` avg / `O(n)` worst** |
+| **`std::priority_queue`** | Binary heap over `vector` | top `O(1)` | `O(log n)` | — |
+
+<Callout type="warning" title="Iterator Invalidation Trap in `std::vector`">
+Calling `v.push_back(x)` when `v.size() == v.capacity()` reallocates a brand-new buffer and **invalidates ALL existing pointers, references, and iterators** into `v`. Use `v.reserve(n)` when the approximate count is known!
+</Callout>
+
+## Erase-Remove Idiom (and C++20 `std::erase`)
+
+```cpp
+// Pre-C++20 (classic interview question):
+v.erase(std::remove_if(v.begin(), v.end(), [](int x) { return x < 0; }), v.end());
+
+// C++20+:
+std::erase_if(v, [](int x) { return x < 0; });
+```
+
+## Lambdas & Capture Traps
+
+- `[=]` captures locals **by value**; `[&]` captures **by reference**; `[x, &y]` mixes explicitly.
+- **Dangling ref trap:** Returning a lambda capturing a local variable by `[&]` causes Undefined Behavior once the outer function returns!
+
+<Checkpoint
+  question="Two objects `A` and `B` each hold a `std::shared_ptr` pointing to the other. When both external handles go out of scope, what happens?"
+  options={[
+    "Both objects are freed immediately",
+    "Memory leak: their strong reference counts remain at 1 forever — fix by changing one edge to std::weak_ptr",
+    "C++ runs a mark-and-sweep garbage collector to free them",
+    "A compile-time cycle error occurs"
+  ]}
+  answer={1}
+  explanation="Reference counting alone cannot reclaim cyclic ownership graphs; converting a non-owning back-pointer to std::weak_ptr breaks the cycle."
+/>

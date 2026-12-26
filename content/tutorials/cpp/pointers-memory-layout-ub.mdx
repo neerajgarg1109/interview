@@ -1,0 +1,69 @@
+---
+title: "C/C++ Memory Layout, Pointers, References & Undefined Behavior"
+shortTitle: "Pointers & Memory Model"
+summary: "Master stack vs heap segments, pointer vs reference invariants, malloc/free vs new/delete, dangling pointers, and classic C/C++ undefined behavior traps."
+version: "C17 / C++23"
+level: "Beginner → Mid"
+updated: "Dec 2026"
+order: 1
+tags: ["cpp", "c", "pointers", "memory", "stack-heap"]
+---
+
+In Indian campus placements, GATE CS, and product-company systems rounds, **memory layout and pointers** are the fastest filter between engineers who truly understand how hardware runs code and those who just memorize syntax.
+
+## Process Memory Layout
+
+```text
+High Address ┌────────────────────────────┐
+             │ Stack (grows downward)     │  local vars, params, return addr
+             │             ↓              │
+             │             ↑              │
+             │ Heap  (grows upward)       │  malloc / new allocations
+             ├────────────────────────────┤
+             │ BSS   (uninitialized = 0)  │  static int x;
+             ├────────────────────────────┤
+             │ Data  (initialized)        │  static int y = 42;
+Low Address  │ Text  (read-only code)     │  compiled instructions, string literals
+             └────────────────────────────┘
+```
+
+## Pointers vs References (C++)
+
+| Trait | Pointer (`T*`) | Reference (`T&`) |
+| --- | --- | --- |
+| Can be `nullptr`? | **Yes** | No (must bind to valid object) |
+| Can be reassigned to another object? | **Yes** | **No** (permanently aliases initial target) |
+| Requires explicit dereference (`*` / `->`)? | Yes | No (acts like original variable) |
+| Supports pointer arithmetic? | Yes (`p + 1` moves `sizeof(T)` bytes) | No |
+
+## `malloc` / `free` vs `new` / `delete`
+
+| Feature | `malloc` / `free` (C & C++) | `new` / `delete` (C++) |
+| --- | --- | --- |
+| Kind | Library functions | Language **operators** |
+| Constructors / Destructors? | **Never** calls them | **Calls ctor / dtor automatically** |
+| Failure behavior | Returns `NULL` | Throws `std::bad_alloc` |
+| Return type | `void*` (cast needed in C++) | Exact `T*` type-safe |
+| Mixing rule | Pair `malloc` ↔ `free` | Pair `new` ↔ `delete`, `new[]` ↔ `delete[]` |
+
+<Callout type="warning" title="Classic Dangling Pointer Trap">
+Returning the address of a local stack variable (`int* f() { int x = 5; return &x; }`) is **Undefined Behavior (UB)**: the stack frame is destroyed when `f()` returns, so the caller reads garbage or crashes. Return by value, smart pointer, or pass an output buffer.
+</Callout>
+
+## Reading `const` Declarations Right-to-Left
+
+- `const int* p` → pointer to a **const int** (can move `p`, cannot modify `*p`).
+- `int* const p` → **const pointer** to a mutable int (cannot move `p`, can modify `*p`).
+- `const int* const p` → **const pointer** to a **const int** (neither can change).
+
+<Checkpoint
+  question="You allocate an array of 10 strings using `auto* arr = new std::string[10];`. What happens if you free it with `delete arr;` instead of `delete[] arr;`?"
+  options={[
+    "Nothing — delete and delete[] are identical aliases",
+    "Undefined behavior: typically only the first element's destructor runs (or heap metadata corrupts)",
+    "C++ automatically detects array allocations and frees all 10",
+    "A guaranteed compile-time error"
+  ]}
+  answer={1}
+  explanation="Always match allocation and deallocation forms: new[] MUST be paired with delete[] so every destructor executes and array header metadata is freed safely."
+/>

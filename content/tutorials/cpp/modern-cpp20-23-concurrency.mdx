@@ -1,0 +1,65 @@
+---
+title: "Modern C++20/23: Move Semantics, Views, Ranges & Concurrency"
+shortTitle: "Modern C++23 & Threads"
+summary: "Master lvalue vs rvalue references, std::move vs std::forward, string_view/span, optional/variant, Concepts, std::mutex/lock_guard, and std::atomic."
+version: "C++23"
+level: "Mid → Senior"
+updated: "Dec 2026"
+order: 5
+tags: ["cpp", "cpp23", "move-semantics", "concurrency", "modern-cpp"]
+---
+
+Modern C++ (C++17 / 20 / 23) removes legacy pointer hazards while keeping **zero-overhead abstractions** and predictable hardware performance.
+
+## Move Semantics: `std::move` Does NOT Move Anything!
+
+- **lvalue:** Has a persistent name/address (`int x = 5;`).
+- **rvalue:** Temporary/expiring value (`x + 1`, `std::string("hi")`).
+- **`std::move(x)`** is simply a **`static_cast<T&&>(x)`** marking `x` eligible to be pilfered by a **move constructor/assignment** (stealing the internal heap pointer in `O(1)` instead of deep-copying megabytes!).
+- After moving from a standard library object, it stays in a **"valid but unspecified state"**—safe to reassign or destroy, never assume its old contents.
+- **`std::forward<T>(arg)`** preserves value category inside generic templates (**perfect forwarding**).
+
+## Zero-Copy Views & Safer Types
+
+| Modern Type | Replaces | Benefit |
+| --- | --- | --- |
+| **`std::string_view`** | `const std::string&` for read-only params | Zero heap allocation for string literals/slices (**don't outlive source!**) |
+| **`std::span<T>`** (C++20) | `(T* ptr, size_t len)` pair | Bounds-aware non-owning slice over array/`vector` |
+| **`std::optional<T>`** | Sentinel `-1` / null pointer | Explicit present-or-absent value |
+| **`std::variant<A, B>`** | Unsafe raw C `union` | Type-safe tagged union (`std::visit`) |
+| **`std::expected<T, E>`** (C++23) | Error codes / heavy exceptions | Value-or-error return without exception overhead |
+
+## C++20 Concepts & Ranges
+
+Replace unreadable SFINAE template errors with clean, self-documenting **Concepts**:
+
+```cpp
+template <typename T>
+concept Numeric = std::integral<T> || std::floating_point<T>;
+
+template <Numeric T>
+T add(T a, T b) { return a + b; }
+```
+
+## C++ Concurrency Essentials
+
+- **Always wrap locks with RAII:** Use `std::lock_guard<std::mutex>` (simple scope lock) or `std::unique_lock<std::mutex>` (needed with `std::condition_variable` or manual unlock).
+- **Avoid AB-BA Deadlocks:** Use **`std::scoped_lock lock(m1, m2);`** (C++17) which acquires multiple mutexes simultaneously using a deadlock-avoidance algorithm!
+- **`std::atomic<int>`:** Lock-free atomic read-modify-write for simple counters/flags without mutex OS sleep overhead (never confuse with `volatile`!).
+- **Thread Sanitizer (`-fsanitize=thread`):** Essential CI check to catch real C++ data races early.
+
+<Callout type="warning" title="Dangling `std::string_view` Trap">
+Never return a `std::string_view` pointing to a local `std::string` created inside the function—the underlying buffer frees on return, leaving a dangling view!
+</Callout>
+
+<Checkpoint
+  question="What does calling `std::move(vec)` actually execute at runtime?"
+  options={[
+    "Immediately copies all bytes of vec to a new heap location",
+    "Nothing by itself — it is just a compile-time cast to an rvalue reference (T&&), enabling a move constructor/assignment to steal internals",
+    "Deletes vec from memory immediately",
+    "Locks vec behind a mutex"
+  ]}
+  answer={1}
+  explanation="std::move performs no runtime movement; the actual pointer theft happens inside the receiving function's move constructor or move assignment operator."
+/>
