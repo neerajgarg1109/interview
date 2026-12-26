@@ -89,6 +89,16 @@ export const TRACKS: Track[] = [
     summary: 'Fiber reconciliation, hooks & race conditions, React 19 Actions & RSC, Next.js 16 caching & Server Action security, and Core Web Vitals.'
   },
   {
+    id: 'system-design',
+    name: 'System Design (HLD & LLD)',
+    shortName: 'System Design',
+    category: 'Backend & Frameworks',
+    version: '2026 Ed.',
+    level: 'Mid → Senior',
+    accentColor: 'var(--chart-5)',
+    summary: 'Capacity estimation, sharding & consistent hashing, CAP/PACELC, caching/Kafka/rate limits, top 5 HLD case studies, SOLID & Design Patterns.'
+  },
+  {
     id: 'java',
     name: 'Java 21 LTS',
     shortName: 'Java 21',

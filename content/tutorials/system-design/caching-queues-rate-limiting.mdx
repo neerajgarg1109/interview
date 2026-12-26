@@ -1,0 +1,66 @@
+---
+title: "Caching, Message Queues, Outbox Pattern & Rate Limiting"
+shortTitle: "Caching, Queues & Limits"
+summary: "Prevent cache stampedes, pick Kafka vs RabbitMQ, solve dual-write bugs with the Transactional Outbox, and implement Token Bucket & Sliding Window rate limiters."
+version: "2026 Ed."
+level: "Mid → Senior"
+updated: "Dec 2026"
+order: 3
+tags: ["system-design", "caching", "redis", "kafka", "rate-limiting"]
+---
+
+These three building blocks—**caching, async queues, and rate limiters**—turn fragile monoliths into resilient distributed systems.
+
+## Caching Strategies & Failure Modes
+
+| Pattern | How It Works | Trade-off |
+| --- | --- | --- |
+| **Cache-Aside (Lazy)** | App checks cache; on miss reads DB, writes cache with TTL | Resilient & simple; cold misses hit DB |
+| **Write-Through** | App writes cache → cache synchronously writes DB | Always warm & consistent; higher write latency |
+| **Write-Back (Behind)** | App writes cache, async batch flushes to DB | Blazing writes; **data loss risk** if cache crashes |
+
+### The 3 Classic Cache Failure Modes
+1. **Cache Stampede (Thundering Herd):** A super-hot key expires and 5,000 requests slam the DB simultaneously. **Fix:** distributed lock/singleflight coalescing, jittered TTLs, or early background refresh.
+2. **Cache Penetration:** Requests query non-existent IDs (`id = -1`), bypassing cache every time. **Fix:** cache null/empty tombstones with short TTL or check a **Bloom Filter** first.
+3. **Cache Avalanche:** Thousands of keys share the exact same TTL and expire together. **Fix:** add random jitter (`ttl + random(0, 120s)`).
+
+## Message Queues: RabbitMQ vs Apache Kafka
+
+| Trait | RabbitMQ (Traditional Broker) | Apache Kafka (Distributed Log) |
+| --- | --- | --- |
+| Retention | Deletes message after consumer ACKs | Persists ordered log for days/weeks (replayable!) |
+| Routing | Rich exchanges (topic/fanout/headers) | Partitioned topics + consumer groups |
+| Throughput | Tens of thousands msg/s | Millions msg/s (sequential disk I/O + zero-copy) |
+| Best For | Task queues, delayed retries, complex routing | Event streaming, CDC, audit logs, analytics pipelines |
+
+### Solving Dual-Writes: Transactional Outbox Pattern
+
+Writing to PostgreSQL *and* publishing to Kafka directly fails if the process crashes between the two calls. Instead:
+1. Inside **one local DB transaction**, save your business row AND insert an event row into an `outbox` table.
+2. A relay worker (or Debezium CDC) reads unpublished `outbox` rows, publishes to Kafka, and marks them sent.
+3. Consumers MUST be **idempotent** (deduplicate by `event_id`!) because networks guarantee **at-least-once** delivery, not exactly-once.
+
+## Rate Limiting Algorithms
+
+| Algorithm | How It Works | Pros / Cons |
+| --- | --- | --- |
+| **Token Bucket** | Tokens refill at rate `r` up to burst `b`; each request spends 1 | Allows controlled bursts; memory-efficient (**industry favorite**) |
+| **Leaky Bucket** | Requests drain at constant fixed rate | Smooths downstream load; bursts wait or drop |
+| **Fixed Window Counter** | Increment `key:{user}:{minute}` | Simple; **2× spike bug** right across minute boundary |
+| **Sliding Window Counter** | Weighted sum of previous + current window counters | Smooths boundary bursts with O(1) Redis memory |
+
+<Callout type="tip" title="Distributed Rate Limiting in Redis">
+Execute the check-and-decrement inside a **Redis Lua script** so `GET → compare → DECR/EXPIRE` runs atomically on a single thread with zero race conditions across multiple API servers.
+</Callout>
+
+<Checkpoint
+  question="Attackers flood your API with requests for random non-existent product IDs, bypassing Redis and overloading PostgreSQL. Which failure mode is this, and what prevents it?"
+  options={[
+    "Cache Stampede — disable TTLs completely",
+    "Cache Penetration — add a Bloom Filter or cache short-TTL negative (null) responses",
+    "Cache Avalanche — switch from Redis to Memcached",
+    "Replication Lag — add more read replicas"
+  ]}
+  answer={1}
+  explanation="Non-existent keys always miss the cache. A Bloom Filter rejects definitely-absent IDs in O(1) RAM before hitting the DB, or caching short-TTL empty markers stops repeated DB lookups."
+/>

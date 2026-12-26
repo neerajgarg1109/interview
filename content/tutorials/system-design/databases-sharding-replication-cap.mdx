@@ -1,0 +1,66 @@
+---
+title: "Databases at Scale: Replication, Sharding, Consistent Hashing & CAP"
+shortTitle: "Sharding, Hashing & CAP"
+summary: "Choose SQL vs NoSQL honestly, handle replica lag, design shard keys without hotspots, trace consistent hashing rings, and apply CAP/PACELC accurately."
+version: "2026 Ed."
+level: "Mid → Senior"
+updated: "Dec 2026"
+order: 2
+tags: ["system-design", "databases", "sharding", "consistent-hashing", "cap"]
+---
+
+Database scaling is where most systems actually break—app servers are easy to clone; **stateful storage is hard**.
+
+## SQL vs NoSQL Decision Matrix
+
+| Workload Signal | Choose | Examples |
+| --- | --- | --- |
+| Strict ACID transactions, joins, financial ledgers | **Relational (SQL)** | PostgreSQL, MySQL |
+| Huge write throughput, simple partition-key lookups | **Wide-Column / Key-Value** | Cassandra, DynamoDB |
+| Flexible nested documents, independent aggregates | **Document DB** | MongoDB |
+| Full-text search, aggregations, autocomplete | **Search Engine** | OpenSearch / Elasticsearch |
+| Sub-ms ephemeral cache, counters, rate limits | **In-Memory Store** | Redis / Valkey |
+
+## Replication (Read Scaling & High Availability)
+
+- **Leader-Follower (Primary-Replica):** All writes go to Primary; read replicas absorb reads.
+  - **Synchronous replication:** Zero data loss on failover, but every write waits on follower RTT (slower, hurts availability).
+  - **Asynchronous replication:** Fast writes, but brief **replication lag**—a user might save their profile and immediately reload stale data!
+  - **Fix "Read-Your-Own-Writes":** Route a user's reads to the Primary for a few seconds after a write, or track write LSN/version tokens.
+
+## Sharding (Horizontal Write Scaling)
+
+When one Primary can no longer hold all writes or disk capacity, split rows across multiple shards using a **shard key**:
+- **Poor shard key:** `created_at` (all today's writes slam one shard → hotspot!) or `country` (skewed distribution).
+- **Good shard key:** High-cardinality key matching your primary query pattern (e.g., `user_id` or `tenant_id` hash).
+- **Trade-offs of Sharding:** Cross-shard JOINs, distributed transactions (2PC is slow—prefer Saga/outbox), and costly resharding.
+
+## Consistent Hashing (Why `hash(k) % N` Fails)
+
+With naive modulo `hash(k) % N`, adding or removing **1** cache/DB node remaps nearly **100% of keys**—causing a massive cache miss storm!
+
+**Consistent Hashing** places both servers and keys on a circular hash ring (`0` to `2³² - 1`). Each key maps clockwise to the next server:
+- Adding/removing a node only remaps **`~1/N`** of keys.
+- **Virtual Nodes (vnodes):** Assign each physical server 100–200 positions around the ring to smooth load distribution and prevent hotspots when one node dies.
+
+## CAP & PACELC Theorems (No Fluff!)
+
+During a **Network Partition (`P`)**, which is inevitable in distributed systems across racks/regions, you must choose between:
+- **`CP` (Consistency over Availability):** Reject/error requests on the minority side so nobody reads stale data (banking balances, inventory reservations, etcd/ZooKeeper).
+- **`AP` (Availability over Consistency):** Keep serving possibly stale reads/writes and reconcile later (social media likes, shopping carts, DNS, Cassandra).
+
+<Callout type="info" title="PACELC Completes CAP">
+Even when there is **no** network partition (`E` = Else), you still trade off **Latency (`L`) vs Consistency (`C`)**: synchronous multi-region replication gives strong consistency at higher latency, while local async reads give low latency with eventual consistency.
+</Callout>
+
+<Checkpoint
+  question="A 10-node cache cluster distributes keys using `hash(key) % 10`. One node crashes, leaving 9 nodes. What happens with naive modulo vs consistent hashing?"
+  options={[
+    "Naive modulo remaps ~10% of keys; consistent hashing remaps ~90%",
+    "Naive modulo remaps almost all (~90%) keys causing a thundering herd; consistent hashing remaps only ~1/10 of keys",
+    "Both remap 0% of keys",
+    "Both require downtime to rebuild the hash function"
+  ]}
+  answer={1}
+  explanation="Changing the divisor from 10 to 9 changes the modulo outcome for almost every key, whereas consistent hashing shifts only the keys assigned to the removed node's ring segments."
+/>

@@ -1,0 +1,82 @@
+---
+title: "Low-Level Design (LLD): SOLID, Design Patterns & Machine Coding"
+shortTitle: "LLD, SOLID & Patterns"
+summary: "Structure extensible, clean OOP designs using SOLID principles, the 7 highest-frequency Design Patterns, and a repeatable Parking Lot / Splitwise LLD checklist."
+version: "2026 Ed."
+level: "Mid → Senior"
+updated: "Dec 2026"
+order: 5
+tags: ["system-design", "lld", "solid", "design-patterns", "oop"]
+---
+
+LLD (and machine-coding) rounds test whether your code stays **clean and extensible when requirements change**—without over-engineering tiny scripts with 14 empty interfaces.
+
+## SOLID Principles in One Table
+
+| Principle | Core Idea | Concrete Fix When Violated |
+| --- | --- | --- |
+| **S — Single Responsibility** | One class = one reason to change | Split `InvoiceService` from `PdfPrinter` & `EmailSender` |
+| **O — Open / Closed** | Extend via new code, don't edit huge `if/else` | Replace discount `switch` with `DiscountStrategy` interface |
+| **L — Liskov Substitution** | Subtypes must honor parent contracts | Don't make `ReadOnlyFile` inherit `WritableFile.save()` throwing errors |
+| **I — Interface Segregation** | Small focused interfaces over "fat" ones | Split `Printer`/`Scanner` instead of forcing dumb printers to implement `scan()` |
+| **D — Dependency Inversion** | Depend on abstractions, not concrete DBs | Inject `PaymentGateway` interface instead of `new StripeClient()` |
+
+## Top 7 Design Patterns Actually Asked in Interviews
+
+| Category | Pattern | Interview Use Case |
+| --- | --- | --- |
+| **Creational** | **Singleton** | Shared config/pool (double-checked locking or enum/module) |
+| **Creational** | **Factory Method** | Create `Notification` (Email/SMS/Push) from type without `new` sprawl |
+| **Creational** | **Builder** | Construct immutable objects with many optional params cleanly |
+| **Behavioral** | **Strategy** | Swap pricing, sorting, or **Parking Fee** calculation rules at runtime |
+| **Behavioral** | **Observer** | Event listeners, order-status alerts (email + SMS + inventory) |
+| **Structural** | **Decorator** | Stack Coffee toppings, logging/retry wrappers dynamically |
+| **Behavioral** | **Chain of Responsibility** | Middleware pipeline (Auth → RateLimit → Logger → Controller) |
+
+## The Strategy Pattern Example (Zero `if/else` Growth)
+
+```ts
+interface PricingStrategy {
+  calculate(hours: number): number;
+}
+
+class HourlyPricing implements PricingStrategy {
+  calculate(hours: number) { return Math.ceil(hours) * 40; }
+}
+
+class FlatDailyPricing implements PricingStrategy {
+  calculate(hours: number) { return Math.ceil(hours / 24) * 300; }
+}
+
+class ParkingFeeCalculator {
+  constructor(private strategy: PricingStrategy) {}
+  setStrategy(s: PricingStrategy) { this.strategy = s; }
+  getFee(hours: number) { return this.strategy.calculate(hours); }
+}
+```
+
+## Repeatable 6-Step Machine-Coding / LLD Blueprint
+
+Apply this to **Parking Lot**, **Splitwise**, **Elevator**, or **Vending Machine**:
+1. **Entities & Enums:** Identify nouns & states (`Vehicle`, `ParkingSpot`, `Ticket`, `SpotType`, `TicketStatus`).
+2. **Core Interfaces:** Isolate rules likely to change (`SpotAssignmentStrategy`, `FeeCalculationStrategy`, `PaymentProcessor`).
+3. **Orchestrator Service:** Keep thin controllers (`ParkingLotService.park()` / `.unpark()`).
+4. **Concurrency Safety:** Protect shared spot allocation with a per-floor/per-spot lock or atomic CAS so two cars never claim the same slot.
+5. **Edge Cases:** Full lot, invalid ticket, already-exited ticket, floating-point money (**use integer cents/paise!**).
+6. **Composition Over Inheritance:** Prefer injecting `FeeStrategy` rather than building `ElectricWeekendDiscountCompactCarSpot` subclasses.
+
+<Callout type="warning" title="Don't Over-Engineer in LLD">
+Avoid inventing AbstractFactoryFactoryProvider classes just to impress the interviewer. Introduce an interface or pattern **only where a concrete axis of variation exists** (e.g., multiple payment providers, swappable pricing, or pluggable eviction policies).
+</Callout>
+
+<Checkpoint
+  question="You are designing a Parking Lot where hourly, weekend-surge, and EV-discount pricing rules frequently change. Which Design Pattern keeps the checkout class untouched when adding new rules?"
+  options={[
+    "Singleton",
+    "Strategy Pattern (Open/Closed Principle)",
+    "Prototype Pattern",
+    "Flyweight Pattern"
+  ]}
+  answer={1}
+  explanation="Encapsulating each fee rule behind a shared PricingStrategy interface lets you add new rules as new classes without modifying checkout logic."
+/>

@@ -246,5 +246,31 @@ export const ROADMAPS: Roadmap[] = [
         ]
       }
     ]
+  },
+  {
+    id: 'system-design-mastery',
+    title: 'System Design (HLD & LLD) Mastery Plan (2 Weeks)',
+    subtitle: 'SDE-2 & senior interview prep: estimation, sharding, consistent hashing, CAP/PACELC, Kafka/outbox, rate limiting, top 5 HLD case studies, SOLID, and Design Patterns.',
+    weeks: [
+      {
+        week: 'Week 1',
+        focus: 'HLD Core Building Blocks & Distributed Data',
+        tasks: [
+          { id: 'sd-1', label: 'HLD Framework, Capacity Estimation & Scaling', href: '/tutorials/system-design/hld-framework-estimation-scaling', kind: 'Lesson' },
+          { id: 'sd-2', label: 'Databases: Replication, Sharding, Consistent Hashing & CAP', href: '/tutorials/system-design/databases-sharding-replication-cap', kind: 'Lesson' },
+          { id: 'sd-3', label: 'Caching, Queues, Outbox Pattern & Rate Limiting', href: '/tutorials/system-design/caching-queues-rate-limiting', kind: 'Lesson' },
+          { id: 'sd-4', label: 'Drill 28 System Design Interview Flashcards', href: '/interview/system-design', kind: 'Interview' }
+        ]
+      },
+      {
+        week: 'Week 2',
+        focus: 'Case Studies, LLD/SOLID & Timed Verification',
+        tasks: [
+          { id: 'sd-5', label: 'Top 5 Classic HLD Case Studies (URL, Feed, Chat, Tickets)', href: '/tutorials/system-design/classic-hld-case-studies', kind: 'Lesson' },
+          { id: 'sd-6', label: 'Low-Level Design: SOLID, Patterns & Machine Coding', href: '/tutorials/system-design/lld-solid-design-patterns', kind: 'Lesson' },
+          { id: 'sd-7', label: 'Pass the 20-Question System Design MCQ Sprint', href: '/quiz/system-design', kind: 'Quiz' }
+        ]
+      }
+    ]
   }
 ];

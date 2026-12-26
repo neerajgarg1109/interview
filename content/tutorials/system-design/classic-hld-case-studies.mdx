@@ -1,0 +1,62 @@
+---
+title: "Top 5 Classic HLD Case Studies (URL Shortener, Chat, Feed & More)"
+shortTitle: "Top 5 HLD Case Studies"
+summary: "Ready-to-present architectural blueprints for the five most frequently asked High-Level Design interviews—with bottlenecks and key trade-offs highlighted."
+version: "2026 Ed."
+level: "Senior / SDE-2+"
+updated: "Dec 2026"
+order: 4
+tags: ["system-design", "url-shortener", "chat-system", "news-feed", "ticket-booking"]
+---
+
+Use these concise blueprints as mental templates so you spend your interview time on **deep-dive bottlenecks** instead of blank-page hesitation.
+
+## 1. URL Shortener (TinyURL / bit.ly)
+
+- **Scale:** Read-heavy (`100:1` read-to-write). 7-char **Base62** (`[a-zA-Z0-9]`) yields `62^7 ≈ 3.5 trillion` unique URLs.
+- **ID Generation:** Pre-generate unique integer ranges (Snowflake ID or DB ticket allocator / Redis `INCR` chunks) → Base62 encode (zero collisions, no retry loops!).
+- **Redirect Status Code:** **`302 Found`** (temporary) if you need per-click analytics (browser hits origin every time); **`301 Moved Permanently`** if minimizing origin load is top priority.
+- **Storage & Cache:** KV store/Postgres `(short_code PK, long_url, expires_at)` + Redis Cache-Aside for hot links + async Kafka pipeline for click analytics.
+
+## 2. Distributed Rate Limiter
+
+- **Placement:** API Gateway / edge middleware (stop bad traffic before hitting business services).
+- **Algorithm:** Token Bucket or Sliding Window Counter keyed by `user_id`, API key, or IP.
+- **Atomicity:** Run Redis Lua script across a sharded Redis cluster; return HTTP **`429 Too Many Requests`** + `Retry-After` header.
+- **Failure Mode:** **Fail-open** vs **fail-closed** trade-off if Redis is down (most consumer APIs fail-open with local in-memory fallback limiter).
+
+## 3. Social Media News Feed (Hybrid Fan-out)
+
+- **Normal Users (`< 100K` followers) — Fan-out on Write (Push):** Post creation pushes `post_id` into every follower's precomputed Redis timeline list. Reads are instant `O(1)`.
+- **Celebrities (`10M+` followers) — Fan-out on Read (Pull):** Pushing to 10M lists causes massive write spikes ("celebrity problem"). Instead, keep celebrity posts in their own feed and merge them at read time!
+- **Key Insight:** Real platforms (X/Instagram) use a **Hybrid** approach combining both.
+
+## 4. Real-Time Chat System (WhatsApp / Slack)
+
+- **Protocol:** Persistent **WebSockets** (full-duplex) via stateful Connection Gateway servers; track `user_id -> gateway_server_id` in Redis so Server A forwards messages to Server B (via internal gRPC or Kafka/Redis Pub/Sub).
+- **Storage:** Wide-column store (Cassandra/ScyllaDB) partitioned by `(channel_id, message_id)` using time-sortable **Snowflake/ULID** IDs for efficient pagination.
+- **Delivery Receipts:** Separate `Sent` (server ACK) → `Delivered` (recipient device ACK) → `Read` (client opened); retry offline messages from inbox queue + push notifications (APNs/FCM).
+
+## 5. Ticket Booking / Flash Sale (Zero Overselling!)
+
+- **Core Invariant:** Never sell the same seat twice—even when 50,000 users click "Book Seat A1" simultaneously!
+- **Two-Phase Seat Hold:**
+  1. **Temporary Lock (10 min):** Redis distributed lock (`SET seat:A1 token NX EX 600`) or DB row with `status = 'HELD', locked_until`.
+  2. **Payment & Confirm:** Wrap final commit in a DB transaction using **Optimistic Locking** (`UPDATE seats SET status='BOOKED', version=version+1 WHERE id=? AND version=? AND status='HELD'`) or pessimistic `SELECT ... FOR UPDATE`.
+  3. **Idempotency Key:** Client sends a UUID `Idempotency-Key` header on payment retry so network timeouts never double-charge the card!
+
+<Callout type="warning" title="Don't Forget Queueing for Flash Sales">
+When 1M users hit a concert drop at 10:00 AM, place a **Virtual Waiting Room** queue at the edge so your DB only admits steady manageable concurrency instead of collapsing under connection exhaustion.
+</Callout>
+
+<Checkpoint
+  question="In a social media News Feed, why do large platforms avoid pure 'Fan-out on Write' (Push) for celebrity accounts with 50 million followers?"
+  options={[
+    "Redis cannot store more than 100 strings",
+    "Writing a single celebrity post triggers 50M timeline updates (massive write amplification and lag)",
+    "Celebrities cannot upload images via push",
+    "Push prevents using CDNs"
+  ]}
+  answer={1}
+  explanation="Pure push creates severe write storms for mega-accounts. A hybrid design pushes normal accounts on write and pulls/merges celebrity posts on read."
+/>

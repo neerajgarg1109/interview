@@ -1,0 +1,68 @@
+---
+title: "HLD Framework, Capacity Estimation & Scaling Fundamentals"
+shortTitle: "HLD Framework & Scaling"
+summary: "Run a structured 45-minute High-Level Design interview: requirements scoping, QPS/storage math, latency benchmarks, L4 vs L7 load balancers, and CDNs."
+version: "2026 Ed."
+level: "Mid → Senior"
+updated: "Dec 2026"
+order: 1
+tags: ["system-design", "hld", "scaling", "load-balancer", "estimation"]
+---
+
+Strong System Design candidates rarely draw the fanciest diagram—they **clarify requirements, estimate bottlenecks with simple math, and articulate trade-offs clearly**.
+
+## The 45-Minute HLD Interview Framework
+
+| Step | Time | What Interviewers Listen For |
+| --- | --- | --- |
+| **1. Clarify Requirements** | 5 min | Functional (core 3–4 APIs) + Non-functional (QPS, latency p99, consistency vs availability, durability) |
+| **2. Back-of-the-Envelope Math** | 5 min | Read/write QPS, peak (3–5× avg), 5-year storage, hot-set cache RAM |
+| **3. High-Level Architecture** | 12 min | Client → CDN/LB → API Services → Cache/DB/Queue, core data schema & API contracts |
+| **4. Deep Dives & Bottlenecks** | 18 min | Single points of failure, sharding, hot keys, retries/idempotency, observability |
+| **5. Trade-offs & Wrap-up** | 5 min | What you intentionally skipped and how you'd evolve from 10K to 10M users |
+
+## Quick Estimation Numbers to Memorize
+
+- **Seconds per day:** `86,400 ≈ 10^5` (makes mental division instant!)
+- **100M DAU × 10 reads/day** = `1B reads/day ÷ 10^5 ≈ 10,000 QPS avg` (plan for **30K–50K peak QPS**).
+- **80/20 Cache Rule:** Caching the hottest 20% of daily reads often eliminates ~80% of database load.
+
+| Operation | Typical Latency | Intuition |
+| --- | --- | --- |
+| L1 / RAM read | `~100 ns` | Instant |
+| Redis / local DC cache hit | `~0.5–1 ms` | Fast enough for hot loops |
+| SSD random read | `~0.1 ms` | 100× faster than spinning HDD |
+| Same-region network round-trip | `~0.5–2 ms` | Microservice call budget |
+| Cross-region network RTT | `~50–150 ms` | Put CDNs/read replicas near users |
+
+## Vertical vs Horizontal Scaling & Load Balancers
+
+- **Vertical Scaling (Scale Up):** Bigger CPU/RAM machine. Simple, zero distributed bugs, but hits hardware ceiling and remains a **single point of failure (SPOF)**.
+- **Horizontal Scaling (Scale Out):** Add stateless app servers behind a Load Balancer. Enables elasticity and fault tolerance—requires externalized session state (Redis/JWT).
+
+| Feature | L4 Load Balancer (Transport) | L7 Load Balancer (Application) |
+| --- | --- | --- |
+| Inspects | IP & TCP/UDP ports | HTTP URL path, headers, cookies, TLS |
+| Speed | Ultra-fast (packet forwarding) | Slightly higher CPU (terminates HTTP) |
+| Best For | Raw TCP/DB/gRPC pass-through | Microservice path routing (`/api/orders`), canary splits, WAF |
+
+### Common Load Balancing Algorithms
+- **Round Robin / Weighted Round Robin:** Equal or capacity-weighted distribution for stateless servers.
+- **Least Connections:** Best when request durations vary widely (e.g., streaming vs quick GET).
+- **Consistent Hashing:** Pins a key/user ID to the same cache/stateful node with minimal rebalancing on scale events.
+
+<Callout type="tip" title="CDNs Cut Both Latency and Origin Bill">
+Serve static assets, images, video segments, and public read-heavy pages from an edge CDN (`Cache-Control: public, s-maxage=...`). For private/user-specific responses, **never** set `public` caching headers!
+</Callout>
+
+<Checkpoint
+  question="Your service serves 500M requests per day evenly on average. Roughly what average QPS is that, and what peak QPS should you size for?"
+  options={[
+    "~50 QPS avg, ~100 QPS peak",
+    "~5,000 QPS avg, ~15,000–25,000 QPS peak",
+    "~500,000 QPS avg, ~1M QPS peak",
+    "~500 QPS avg, ~600 QPS peak"
+  ]}
+  answer={1}
+  explanation="Using 1 day ≈ 10^5 seconds: 500M / 100,000 = 5,000 QPS average. Always apply a 3×–5× peak multiplier for traffic spikes."
+/>
