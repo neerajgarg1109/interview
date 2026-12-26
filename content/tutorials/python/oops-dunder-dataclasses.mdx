@@ -1,0 +1,58 @@
+---
+title: "OOP, Dunder Methods, MRO & Dataclasses"
+shortTitle: "OOP & Dataclasses"
+summary: "Learn __new__ vs __init__, __str__ vs __repr__, @classmethod vs @staticmethod, diamond MRO (C3 linearization), and modern @dataclass(slots=True)."
+version: "Python 3.13"
+level: "Intermediate"
+updated: "Dec 2026"
+order: 4
+tags: ["python", "oop", "dataclasses", "mro"]
+---
+
+## `__new__` vs `__init__` and `__str__` vs `__repr__`
+
+- **`__new__(cls, ...)`** allocates and **returns** the new instance (used for immutable subclasses or singletons).
+- **`__init__(self, ...)`** initializes the already-created instance and returns `None`.
+- **`__str__`** produces a friendly message for end users (`print(obj)`).
+- **`__repr__`** produces an unambiguous developer representation (ideally valid Python to recreate the object).
+
+## `@classmethod` vs `@staticmethod`
+
+| Decorator | First Arg | Best Use |
+| --- | --- | --- |
+| Instance method | `self` | Reads/mutates instance state |
+| `@classmethod` | `cls` | Alternative constructors (`User.from_json(raw)`), subclass-friendly factories |
+| `@staticmethod` | *(none)* | Pure utility grouped logically inside the class namespace |
+
+## Multiple Inheritance & MRO (C3 Linearization)
+
+Python resolves diamond inheritance deterministically using **C3 Linearization**, inspectable via `ClassName.mro()`. Always call `super()` cooperatively so every base class runs exactly once.
+
+## Modern Data Models with `@dataclass`
+
+```python
+from dataclasses import dataclass
+
+@dataclass(frozen=True, slots=True)
+class Course:
+    id: int
+    title: str
+    rating: float = 4.9
+
+# Auto-generates __init__, __repr__, __eq__, __hash__ (frozen=True),
+# prevents accidental mutation, and drops per-instance __dict__ (slots=True)!
+```
+
+## Quick Checkpoint
+
+<Checkpoint
+  question="What memory optimization does @dataclass(slots=True) enable?"
+  options={[
+    "Stores instances on disk instead of RAM",
+    "Replaces each instance’s dynamic __dict__ hash map with fixed compact slots",
+    "Compresses strings using gzip",
+    "Disables garbage collection"
+  ]}
+  answer={1}
+  explanation="slots=True removes per-instance __dict__ dictionaries, significantly cutting RAM and speeding up attribute lookup when creating many objects."
+/>

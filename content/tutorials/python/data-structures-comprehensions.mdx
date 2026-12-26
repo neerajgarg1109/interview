@@ -1,0 +1,65 @@
+---
+title: "Data Structures, Comprehensions & collections Module"
+shortTitle: "Data Structures & Dicts"
+summary: "Master list vs tuple, dict hash-table internals, insertion ordering, slicing traps, comprehensions, Counter, defaultdict, and deque."
+version: "Python 3.13"
+level: "Beginner → Mid"
+updated: "Dec 2026"
+order: 2
+tags: ["python", "list", "dict", "tuple", "collections"]
+---
+
+## Core Built-In Complexity Cheat Sheet
+
+| Structure | Ordered? | Mutable? | Lookup (`in`) | Notes |
+| --- | --- | --- | --- | --- |
+| `list` | Yes | Yes | `O(n)` | Dynamic array; `append()` amortized `O(1)`, `pop(0)` is `O(n)` |
+| `tuple` | Yes | No | `O(n)` | Smaller memory footprint; hashable if elements are hashable |
+| `dict` | **Yes (3.7+)** | Yes | `O(1)` avg | Compact hash table preserving insertion order |
+| `set` | No | Yes | `O(1)` avg | Unique hashable items; fast membership & set math |
+| `collections.deque` | Yes | Yes | `O(n)` | Double-ended queue: `O(1)` `appendleft()` & `popleft()`! |
+
+## Classic Output Traps
+
+```python
+# 1. Single-element tuple REQUIRES a trailing comma
+print(type((1)))    # <class 'int'>
+print(type((1,)))   # <class 'tuple'>
+
+# 2. List slicing creates a shallow copy and reverses cleanly
+nums = [10, 20, 30, 40]
+print(nums[::-1])   # [40, 30, 20, 10]
+
+# 3. True and 1 share hash & equality!
+d = {1: "int", True: "bool"}
+print(d)            # {1: 'bool'}
+```
+
+## Interview Favorites from `collections`
+
+```python
+from collections import Counter, defaultdict, deque
+
+# Frequency count in 1 line
+counts = Counter("interview")
+print(counts.most_common(2))   # [('i', 2), ('e', 2)]
+
+# Group anagrams cleanly with defaultdict
+groups = defaultdict(list)
+for word in ["eat", "tea", "tan", "ate", "nat"]:
+    groups["".join(sorted(word))].append(word)
+```
+
+## Quick Checkpoint
+
+<Checkpoint
+  question="Why should you use collections.deque instead of list when building a BFS queue?"
+  options={[
+    "deque automatically sorts elements",
+    "deque.popleft() is O(1) while list.pop(0) shifts every element in O(n)",
+    "list cannot store integers",
+    "deque uses zero RAM"
+  ]}
+  answer={1}
+  explanation="Removing index 0 from a contiguous array list shifts all remaining references left (O(n)); deque uses a block doubly-linked structure for O(1) ends."
+/>

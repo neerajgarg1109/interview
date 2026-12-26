@@ -1,0 +1,75 @@
+---
+title: "GIL, Python 3.13 Free-Threading, asyncio & Coding Patterns"
+shortTitle: "GIL, Async & Coding"
+summary: "Master threading vs multiprocessing vs asyncio, Python 3.13 free-threaded builds, context managers, and top Indian coding interview solutions."
+version: "Python 3.13"
+level: "Mid → Senior"
+updated: "Dec 2026"
+order: 6
+tags: ["python", "gil", "asyncio", "concurrency", "coding"]
+---
+
+## Choosing the Right Concurrency Model
+
+| Workload | Best Tool | Why |
+| --- | --- | --- |
+| **Many concurrent I/O waits** (APIs, DB, sockets) | `asyncio` | Single-threaded cooperative event loop; scales to thousands of coroutines with tiny RAM |
+| **Blocking I/O libs** (legacy SDKs) | `ThreadPoolExecutor` | Standard CPython releases the **GIL** during I/O syscalls |
+| **Heavy CPU work** (ML prep, image/math) | `ProcessPoolExecutor` | Separate OS processes bypass the GIL across CPU cores |
+
+<LegacyVsModern
+  title="Python 3.13 Free-Threaded Build (PEP 703)"
+  legacy="“Python threads can never run CPU-bound bytecode in parallel—period.”"
+  modern="Standard CPython 3.13 still ships with the GIL enabled by default, AND introduces an experimental free-threaded build (python3.13t, --disable-gil) enabling true multi-core CPU parallelism across threads."
+/>
+
+## Custom Context Manager (`with` Statement)
+
+```python
+from contextlib import contextmanager
+
+@contextmanager
+def open_session(name: str):
+    print(f"open {name}")
+    try:
+        yield {"name": name}
+    finally:
+        print(f"close {name}")  # Guaranteed even on exception!
+```
+
+## Top Python Coding Interview Snippets
+
+```python
+from collections import Counter
+
+# 1. First non-repeating character (dict preserves order in Python 3.7+)
+def first_unique(s: str) -> str | None:
+    freq = Counter(s)
+    return next((ch for ch in s if freq[ch] == 1), None)
+
+# 2. Check anagrams in O(n)
+def is_anagram(a: str, b: str) -> bool:
+    return Counter(a) == Counter(b)
+
+# 3. Flatten arbitrarily nested list
+def flatten(items):
+    for x in items:
+        if isinstance(x, list):
+            yield from flatten(x)
+        else:
+            yield x
+```
+
+## Quick Checkpoint
+
+<Checkpoint
+  question="In standard CPython 3.13 (GIL enabled), which approach runs CPU-bound prime-number calculations across 8 CPU cores simultaneously?"
+  options={[
+    "threading.Thread with 8 threads",
+    "asyncio.gather() with 8 coroutines",
+    "multiprocessing / ProcessPoolExecutor with 8 processes",
+    "A list comprehension"
+  ]}
+  answer={2}
+  explanation="Each process in multiprocessing gets its own interpreter and memory space with its own GIL, allowing parallel execution across CPU cores."
+/>

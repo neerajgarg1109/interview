@@ -1,0 +1,81 @@
+---
+title: "Functions, Mutable Default Trap, Closures & Decorators"
+shortTitle: "Functions & Decorators"
+summary: "Master *args/**kwargs, LEGB scope, late-binding lambda traps, and writing clean production decorators with @functools.wraps."
+version: "Python 3.13"
+level: "Intermediate"
+updated: "Dec 2026"
+order: 3
+tags: ["python", "decorators", "closures", "scope"]
+---
+
+## The #1 Python Interview Bug: Mutable Default Arguments
+
+Default argument expressions are evaluated **once at function definition time**, not on every call:
+
+```python
+# BUG: same list object shared across every call!
+def add_item(item, bucket=[]):
+    bucket.append(item)
+    return bucket
+
+print(add_item("a"))  # ['a']
+print(add_item("b"))  # ['a', 'b']  <-- surprise!
+
+# FIX: use None sentinel
+def add_item_safe(item, bucket=None):
+    if bucket is None:
+        bucket = []
+    bucket.append(item)
+    return bucket
+```
+
+## LEGB Scope Resolution Order
+
+Python resolves names strictly from inside out: **L**ocal → **E**nclosing (closure) → **G**lobal (module) → **B**uilt-in (`len`, `sum`). Use `nonlocal` to rebind an enclosing variable and `global` for module scope.
+
+## Late-Binding Closure Trap in Loops
+
+```python
+# BUG: all lambdas close over the same variable i (final value 2)
+funcs = [lambda: i for i in range(3)]
+print([f() for f in funcs])  # [2, 2, 2]
+
+# FIX: capture current value via default parameter
+funcs_fixed = [lambda i=i: i for i in range(3)]
+print([f() for f in funcs_fixed])  # [0, 1, 2]
+```
+
+## Writing Clean Decorators with `@functools.wraps`
+
+```python
+import time
+from functools import wraps
+
+def timer(fn):
+    @wraps(fn)  # Preserves __name__, __doc__, and introspection metadata!
+    def wrapper(*args, **kwargs):
+        start = time.perf_counter()
+        result = fn(*args, **kwargs)
+        print(f"{fn.__name__} took {(time.perf_counter() - start)*1000:.2f}ms")
+        return result
+    return wrapper
+
+@timer
+def crunch(n: int) -> int:
+    return sum(range(n))
+```
+
+## Quick Checkpoint
+
+<Checkpoint
+  question="Why should custom Python decorators always apply @functools.wraps(fn) to the inner wrapper?"
+  options={[
+    "Without it, decorators raise a SyntaxError in Python 3.13",
+    "It preserves the wrapped function’s __name__, __doc__, and metadata for debugging/docs",
+    "It enables parallel multi-core execution",
+    "It converts the function into a generator"
+  ]}
+  answer={1}
+  explanation="Without @wraps, fn.__name__ becomes 'wrapper', breaking logging, Swagger/FastAPI docs, and pickle/debug introspection."
+/>

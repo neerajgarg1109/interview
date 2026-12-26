@@ -101,5 +101,32 @@ export const ROADMAPS: Roadmap[] = [
         ]
       }
     ]
+  },
+  {
+    id: 'python-313-mastery',
+    title: 'Python 3.13 Mastery Plan (2 Weeks)',
+    subtitle: 'Covers memory internals, dicts/collections, decorators, OOP/dataclasses, GIL/free-threading, asyncio, and coding traps.',
+    weeks: [
+      {
+        week: 'Week 1',
+        focus: 'Internals, Data Structures & Decorators',
+        tasks: [
+          { id: 'py-1', label: 'Python Fundamentals, Memory Model & Copy Semantics', href: '/tutorials/python/python-fundamentals-memory', kind: 'Lesson' },
+          { id: 'py-2', label: 'Data Structures, Comprehensions & collections', href: '/tutorials/python/data-structures-comprehensions', kind: 'Lesson' },
+          { id: 'py-3', label: 'Functions, Mutable Defaults, Closures & Decorators', href: '/tutorials/python/functions-decorators-closures', kind: 'Lesson' },
+          { id: 'py-4', label: 'Practice Python Interview Flashcards (28 Qs)', href: '/interview/python', kind: 'Interview' }
+        ]
+      },
+      {
+        week: 'Week 2',
+        focus: 'OOP, Modern 3.13, Concurrency & Coding',
+        tasks: [
+          { id: 'py-5', label: 'OOP, Dunder Methods, MRO & Dataclasses', href: '/tutorials/python/oops-dunder-dataclasses', kind: 'Lesson' },
+          { id: 'py-6', label: 'Type Hints, Match-Case & Lazy Generators', href: '/tutorials/python/modern-python-313', kind: 'Lesson' },
+          { id: 'py-7', label: 'GIL, Python 3.13 Free-Threading, asyncio & Coding', href: '/tutorials/python/concurrency-gil-asyncio-coding', kind: 'Lesson' },
+          { id: 'py-8', label: 'Pass the 20-Question Python MCQ Sprint', href: '/quiz', kind: 'Quiz' }
+        ]
+      }
+    ]
   }
 ];
