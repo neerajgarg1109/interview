@@ -1,0 +1,57 @@
+---
+title: "Kubernetes Architecture, Workloads & Services Explained"
+shortTitle: "Kubernetes Architecture"
+summary: "Master Control Plane vs Worker Node components, Pods vs Deployments vs StatefulSets, DaemonSets, and Service networking (ClusterIP, NodePort, LoadBalancer, Ingress)."
+version: "Kubernetes 1.31+"
+level: "Mid → Senior"
+updated: "Dec 2026"
+order: 2
+tags: ["kubernetes", "k8s", "pods", "deployments", "services", "ingress"]
+---
+
+Kubernetes is a **declarative reconciliation loop**: you submit desired state in YAML, and controllers continuously steer actual cluster state to match it.
+
+## Control Plane vs Worker Nodes
+
+| Component | Lives On | Responsibility |
+| --- | --- | --- |
+| **`kube-apiserver`** | Control Plane | Front door for all REST/CLI requests; validates & writes to etcd |
+| **`etcd`** | Control Plane | Distributed Raft KV store holding **entire cluster state** (back it up!) |
+| **`kube-scheduler`** | Control Plane | Assigns unscheduled Pods to Nodes based on requests, taints, affinity |
+| **`kube-controller-manager`** | Control Plane | Runs reconciliation loops (ReplicaSet, Node, Deployment controllers) |
+| **`kubelet`** | Worker Node | Talks to API Server and ensures container runtime (`containerd`) runs assigned Pods |
+| **`kube-proxy`** | Worker Node | Maintains iptables/IPVS rules routing Service virtual IPs to healthy Pod IPs |
+
+## Picking the Right Workload Controller
+
+| Controller | Use When | Key Trait |
+| --- | --- | --- |
+| **Deployment** | Stateless APIs, web apps | Rolling updates, rollbacks, interchangeable Pod IDs |
+| **StatefulSet** | Databases, Kafka, ZooKeeper | **Stable network names** (`db-0`, `db-1`), ordered startup, sticky PVCs |
+| **DaemonSet** | Log shippers, node metrics, CNI | Guarantees **one Pod per Node** automatically |
+| **Job / CronJob** | Batch scripts, DB backups, reports | Runs to completion (or on cron schedule) instead of forever |
+
+<Callout type="info" title="Never Deploy Bare Pods in Production">
+A **Pod** is the smallest deployable unit (one or more tightly coupled containers sharing IP + volumes), and Pods are **ephemeral**. Always manage them via a Deployment/StatefulSet/Job so crashed or evicted Pods are automatically replaced.
+</Callout>
+
+## Services & Traffic Routing
+
+Because Pod IPs change every time a Pod restarts, **Services** provide a stable virtual IP + internal DNS name (`<svc>.<ns>.svc.cluster.local`):
+
+- **`ClusterIP` (default):** Internal-only cluster IP for microservice-to-microservice calls.
+- **`NodePort`:** Opens a static port (`30000–32767`) on every Worker Node IP (rarely used directly in prod).
+- **`LoadBalancer`:** Provisions a cloud provider L4 LB forwarding external traffic into the cluster.
+- **`Ingress` / Gateway API:** L7 HTTP(S) router matching **hostnames & URL paths** (`/api` → API Service, `/docs` → Docs Service) with TLS termination—saving you from paying for 20 separate cloud LoadBalancers!
+
+<Checkpoint
+  question="You need to run a Prometheus Node Exporter or Fluent Bit log collector on EVERY worker node in a Kubernetes cluster, including newly autoscaled nodes. Which controller fits best?"
+  options={[
+    "Deployment with replicas: 3",
+    "StatefulSet",
+    "DaemonSet",
+    "CronJob"
+  ]}
+  answer={2}
+  explanation="A DaemonSet automatically schedules one Pod on every matching node and cleans up or launches Pods as nodes join or leave the cluster."
+/>

@@ -99,6 +99,16 @@ export const TRACKS: Track[] = [
     summary: 'Capacity estimation, sharding & consistent hashing, CAP/PACELC, caching/Kafka/rate limits, top 5 HLD case studies, SOLID & Design Patterns.'
   },
   {
+    id: 'devops',
+    name: 'Docker, Kubernetes & DevOps',
+    shortName: 'DevOps / K8s',
+    category: 'Backend & Frameworks',
+    version: 'K8s 1.31 / 2026',
+    level: 'Mid → Senior',
+    accentColor: 'var(--chart-2)',
+    summary: 'Docker multi-stage builds & networking, K8s workloads/probes/debugging, CI/CD & GitOps, zero-downtime migrations, Terraform, Linux & SRE SLOs.'
+  },
+  {
     id: 'java',
     name: 'Java 21 LTS',
     shortName: 'Java 21',

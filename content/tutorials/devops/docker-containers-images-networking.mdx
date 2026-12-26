@@ -1,0 +1,76 @@
+---
+title: "Docker Deep Dive: Containers, Multi-Stage Builds & Networking"
+shortTitle: "Docker & Containers"
+summary: "Explain namespaces & cgroups, optimize image layers with multi-stage builds, avoid CMD vs ENTRYPOINT traps, and pick the right volume and network driver."
+version: "Docker 27+"
+level: "Beginner → Mid"
+updated: "Dec 2026"
+order: 1
+tags: ["docker", "containers", "dockerfile", "networking", "devops"]
+---
+
+A container is **not** a lightweight VM—it is a regular Linux process isolated by kernel **namespaces** (what it can *see*: PID, net, mount, user) and constrained by **cgroups** (what it can *use*: CPU, RAM, I/O).
+
+## Containers vs Virtual Machines
+
+| Trait | Container (Docker / containerd) | Virtual Machine (VM) |
+| --- | --- | --- |
+| Kernel | **Shared** host OS kernel | Separate guest OS kernel per VM |
+| Startup | Milliseconds to ~1 second | Tens of seconds to minutes |
+| Isolation | Kernel namespaces + cgroups + seccomp | Full hardware virtualization (hypervisor) |
+| Footprint | Tens of MB (app + libs) | Gigabytes (full OS image) |
+
+## Writing Production Multi-Stage Dockerfiles
+
+Copy dependency manifests **before** source code so Docker reuses the expensive install layer whenever only app code changes. Then copy only built artifacts into a minimal runtime image running as a **non-root user**:
+
+```dockerfile
+# Stage 1: Build
+FROM node:22-alpine AS builder
+WORKDIR /app
+COPY package*.json ./
+RUN npm ci
+COPY . .
+RUN npm run build
+
+# Stage 2: Minimal runtime
+FROM node:22-alpine AS runner
+WORKDIR /app
+ENV NODE_ENV=production
+RUN addgroup -S app && adduser -S app -G app
+COPY --from=builder /app/package*.json ./
+RUN npm ci --omit=dev
+COPY --from=builder --chown=app:app /app/dist ./dist
+USER app
+EXPOSE 3000
+CMD ["node", "dist/server.js"]
+```
+
+<Callout type="tip" title="Always Use Exec Form & .dockerignore">
+Write `CMD ["node", "server.js"]` (**exec form**), not `CMD node server.js` (**shell form**). Shell form runs `/bin/sh -c` as **PID 1**, which often swallows `SIGTERM` during shutdown—causing a 10-second hang followed by a harsh `SIGKILL`. Also add `node_modules`, `.git`, and `.env` to `.dockerignore`!
+</Callout>
+
+## `CMD` vs `ENTRYPOINT` & `COPY` vs `ADD`
+
+- **`ENTRYPOINT`:** Sets the fixed executable (e.g., `["nginx"]`); arguments passed to `docker run` append to it.
+- **`CMD`:** Provides default arguments to `ENTRYPOINT` (or the default command if no `ENTRYPOINT` exists); easily overridden at runtime.
+- **`COPY` vs `ADD`:** Prefer **`COPY`** always. `ADD` has hidden magic (auto-extracts local tarballs and fetches remote URLs).
+
+## Volumes vs Bind Mounts & Networking
+
+- **Named Volumes:** Managed by Docker (`/var/lib/docker/volumes`), best for **production DB data** & persistence across container replacement.
+- **Bind Mounts:** Map a specific host path (e.g., `./src:/app/src`)—ideal for local dev hot reload, risky in prod due to host coupling.
+- **`tmpfs`:** RAM-only storage for ephemeral secrets/cache that should never hit disk.
+- **Network Drivers:** `bridge` (default isolated single-host network; user-defined bridges enable **DNS by container name**), `host` (shares host stack directly—no port mapping), `overlay` (multi-host Swarm/cluster).
+
+<Checkpoint
+  question="Why does copying package.json and running `npm ci` BEFORE `COPY . .` dramatically speed up Docker builds?"
+  options={[
+    "It skips downloading npm dependencies completely",
+    "Docker caches the dependency layer and only re-runs `npm ci` when package*.json changes, not on every source-code edit",
+    "It reduces final container RAM usage by half",
+    "It enables parallel CPU compilation inside Alpine"
+  ]}
+  answer={1}
+  explanation="Docker invalidates build cache from the first modified instruction downward—putting rarely changing manifests before frequently edited source code maximizes cache hits."
+/>

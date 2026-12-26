@@ -1,0 +1,55 @@
+---
+title: "CI/CD Pipelines, GitOps & Zero-Downtime Deployments"
+shortTitle: "CI/CD, GitOps & Deploys"
+summary: "Design fast, secure CI/CD pipelines with OIDC, compare Rolling vs Blue-Green vs Canary releases, adopt GitOps with Argo CD, and ship safe DB migrations."
+version: "2026 Ed."
+level: "Mid → Senior"
+updated: "Dec 2026"
+order: 4
+tags: ["cicd", "gitops", "github-actions", "canary", "blue-green"]
+---
+
+DevOps interviews test whether you can ship code **frequently, safely, and reversibly**—without leaking cloud credentials or breaking live database schemas.
+
+## CI vs Continuous Delivery vs Continuous Deployment
+
+- **Continuous Integration (CI):** Every PR automatically lints, compiles, runs tests, scans dependencies/containers, and builds an immutable artifact.
+- **Continuous Delivery:** Every green `main` commit is packaged and ready for prod; release to production has a **manual approval gate**.
+- **Continuous Deployment:** Every green commit deploys automatically to production behind strong automated tests, canary metrics, and auto-rollback.
+
+<Callout type="tip" title="Build Once, Promote Everywhere">
+Build **one** immutable Docker image tagged by Git SHA (`app:a1b2c3d`, never `:latest` in prod!). Promote that exact digest from `dev → staging → prod` while injecting environment config externally.
+</Callout>
+
+## Deployment Strategies Compared
+
+| Strategy | Traffic Shift | Rollback Speed | Cost / Complexity |
+| --- | --- | --- | --- |
+| **Recreate** | Kill all old → start new | Slow (causes downtime) | Lowest (dev only) |
+| **Rolling Update** | Gradual Pod replacement (`maxSurge`/`maxUnavailable`) | Medium | Low (K8s default) |
+| **Blue-Green** | Full duplicate env → instant LB flip | **Instant** (flip back) | 2× compute temporarily |
+| **Canary** | 1% → 5% → 25% → 100% checking error rate/p99 | **Fast** (shift weight to 0%) | Medium (needs Ingress/mesh + metrics) |
+
+## Zero-Downtime DB Migrations (Expand & Contract)
+
+During a Rolling or Canary deploy, **v1 and v2 app Pods run simultaneously** against the same DB! Dropping or renaming a column breaks v1 immediately. Use **3 safe steps**:
+1. **Expand:** Add the new column as nullable (`full_name`), dual-write from app v2.
+2. **Backfill & Switch:** Copy historical rows in batches, switch reads to `full_name`.
+3. **Contract:** In a later release after v1 is completely gone, drop the old column.
+
+## GitOps & Keyless CI Security
+
+- **GitOps (Argo CD / Flux):** Git is the **single source of truth** for cluster manifests. An agent *inside* the cluster **pulls** desired state and reconciles drift—CI never needs direct cluster-admin credentials!
+- **OIDC Keyless Cloud Auth:** Replace long-lived AWS/GCP JSON keys stored in GitHub Secrets with short-lived **OIDC federated tokens** scoped to one repo/branch.
+
+<Checkpoint
+  question="Your team deploys a Rolling Update to Kubernetes and wants to rename column `user_name` to `username` in PostgreSQL with zero downtime. What is the safest approach?"
+  options={[
+    "Run `ALTER TABLE users RENAME COLUMN user_name TO username` inside the new Pod startup script",
+    "Expand & Contract: add `username`, dual-write & backfill, switch reads, then drop `user_name` in a later deploy",
+    "Delete all old Pods first and hope traffic stops",
+    "Disable all database constraints during deploy"
+  ]}
+  answer={1}
+  explanation="Old and new Pods overlap during rolling deploys; Expand & Contract keeps the schema backward-compatible for every running version."
+/>

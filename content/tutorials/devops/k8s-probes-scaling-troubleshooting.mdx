@@ -1,0 +1,59 @@
+---
+title: "K8s Probes, Autoscaling, Security & CrashLoopBackOff Debugging"
+shortTitle: "K8s Probes & Debugging"
+summary: "Set CPU/RAM requests & limits safely, configure Liveness vs Readiness vs Startup probes, scale with HPA, and debug Pending, ImagePullBackOff, and CrashLoopBackOff."
+version: "Kubernetes 1.31+"
+level: "Mid → Senior"
+updated: "Dec 2026"
+order: 3
+tags: ["kubernetes", "probes", "hpa", "debugging", "rbac"]
+---
+
+Production Kubernetes interviews almost always ask **how your cluster behaves under failure**—slow startup, memory leaks, bad configs, or sudden traffic spikes.
+
+## Health Probes: Liveness vs Readiness vs Startup
+
+| Probe | If It Fails, Kubernetes... | Best Check |
+| --- | --- | --- |
+| **Startup Probe** | Delays Liveness/Readiness until it passes; restarts on timeout | Slow legacy/JVM app warm-up |
+| **Readiness Probe** | **Removes Pod IP from Service endpoints** (no restart!) | App ready to serve traffic (can reach critical deps) |
+| **Liveness Probe** | **Kills & restarts** the container | Process deadlock / frozen event loop (**shallow check only!**) |
+
+<Callout type="warning" title="Classic Outage Trap: DB Check Inside Liveness Probe">
+Never check an external database inside a **Liveness** probe! If the DB blips for 10 seconds, every single Pod fails Liveness, enters a synchronized restart storm, and turns a minor slowdown into a full outage. Put dependency checks carefully on **Readiness**, keep **Liveness** lightweight (`/health/live`).
+</Callout>
+
+## Resource Requests vs Limits (CPU Throttling vs `OOMKilled`)
+
+- **`requests`:** Guaranteed minimum resources used by the **Scheduler** to pick a Node.
+- **`limits`:** Hard ceiling enforced by Linux cgroups:
+  - Exceeding **CPU limit** → **throttled** (requests get slow, Pod stays alive).
+  - Exceeding **Memory limit** → killed immediately with **`OOMKilled` (exit code `137`)**!
+
+## ConfigMaps, Secrets, RBAC & NetworkPolicies
+
+- **`ConfigMap`:** Non-sensitive key-value config/files decoupled from container images.
+- **`Secret`:** Only **base64-encoded** (NOT encrypted!) in etcd by default—enable **encryption at rest** and use External Secrets Operator / Vault / Cloud Secret Manager in production.
+- **RBAC:** `Role` / `RoleBinding` (namespace-scoped) vs `ClusterRole` / `ClusterRoleBinding` (cluster-wide). Follow least privilege for ServiceAccounts.
+- **`NetworkPolicy`:** Pod-level L3/L4 firewall rules (by default in K8s, **all Pods can talk to all Pods**!).
+
+## Systematic Pod Debugging Cheat Sheet
+
+| Status | Usual Root Cause | First Command to Run |
+| --- | --- | --- |
+| **`Pending`** | Insufficient CPU/RAM, unmatched nodeSelector/taint, unbound PVC | `kubectl describe pod <name>` (check Events!) |
+| **`ImagePullBackOff`** | Wrong image tag/typo, missing `imagePullSecrets` | `kubectl describe pod <name>` |
+| **`CrashLoopBackOff`** | App exception, missing env var, failed Liveness probe, `OOMKilled` | `kubectl logs <pod> --previous` |
+| **Service returns 503** | Label selector mismatch or Readiness probe failing | `kubectl get endpoints <svc>` |
+
+<Checkpoint
+  question="A Kubernetes Pod exits with code 137 shortly after receiving a large file upload batch. What happened?"
+  options={[
+    "ImagePullBackOff because the registry timed out",
+    "The container exceeded its memory limit and was killed by the Linux OOM killer (OOMKilled)",
+    "The Service selector mismatched the Pod label",
+    "A Readiness probe paused the container"
+  ]}
+  answer={1}
+  explanation="Exit code 137 equals 128 + 9 (SIGKILL), which in Kubernetes almost always indicates cgroup OOMKilled when memory exceeds `resources.limits.memory`."
+/>

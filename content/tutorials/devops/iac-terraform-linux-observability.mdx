@@ -1,0 +1,56 @@
+---
+title: "Terraform IaC, Linux Ops Essentials & SRE Observability"
+shortTitle: "Terraform, Linux & SRE"
+summary: "Manage remote Terraform state with locking, diagnose Linux servers via ss/top/signals, and define actionable SLIs, SLOs, SLAs, and error budgets."
+version: "2026 Ed."
+level: "Mid → Senior"
+updated: "Dec 2026"
+order: 5
+tags: ["terraform", "iac", "linux", "sre", "prometheus", "slo"]
+---
+
+Modern backend and DevOps roles expect engineers to treat infrastructure as versioned code, debug Linux nodes confidently, and measure reliability mathematically.
+
+## Terraform Core Workflow & State Traps
+
+- **`terraform init`:** Downloads providers & configures backend.
+- **`terraform plan`:** Diffs `.tf` desired state vs **state file** vs real cloud APIs (dry run).
+- **`terraform apply`:** Executes changes atomically per resource dependency graph.
+- **Remote State + Locking:** Never commit `terraform.tfstate` to Git (it contains **plaintext secrets** and conflicts in teams!). Store state remotely (S3/GCS) with **state locking** (DynamoDB / native GCS lock / S3 lockfile) so two engineers never corrupt infra concurrently.
+- **Drift Detection:** Run scheduled `plan` checks to catch manual console changes ("ClickOps").
+
+<Callout type="warning" title="Terraform State Security">
+Even variables marked `sensitive = true` in Terraform are stored in **plaintext** inside `terraform.tfstate`. Encrypt your state bucket at rest, lock IAM permissions tightly, and prefer dynamic secret managers.
+</Callout>
+
+## Linux Essentials Every DevOps Interview Tests
+
+| Task | Command | What It Reveals |
+| --- | --- | --- |
+| Which process owns port `8080`? | `ss -tulpn \| grep 8080` | Listening TCP/UDP sockets + PID |
+| Disk space vs **inodes** exhausted? | `df -h` and `df -i` | Millions of tiny files can hit 100% inodes while GBs remain free! |
+| Who is eating CPU / RAM right now? | `top` / `htop` / `ps aux --sort=-%mem` | Memory hogs, zombie processes (`Z`) |
+| Follow live service logs | `journalctl -u api -f` | Systemd logs with timestamps |
+| Graceful stop vs immediate kill | `SIGTERM` (`15`) vs `SIGKILL` (`9`) | `15` allows cleanup/drain; `9` cannot be caught or ignored |
+
+## SRE Reliability: SLI vs SLO vs SLA & Error Budgets
+
+- **SLI (Indicator):** The **actual metric** measured (e.g., `% of HTTP requests completing < 300ms without 5xx`).
+- **SLO (Objective):** The **internal target** (e.g., `99.9%` over 30 days → `43.2 min` allowable downtime!).
+- **SLA (Agreement):** The **external contract** with penalties/credits (always *looser* than the SLO, e.g., `99.5%`, so internal alerts fire before breaching customer contracts).
+- **Error Budget:** `100% - SLO` (e.g., `0.1%` failure allowance). Spend it on risky launches while healthy; freeze feature releases and fix reliability when the budget burns out!
+
+### Alert on Symptoms, Not Causes
+Page on-call when **users feel pain** (elevated 5xx error rate / p99 latency / fast SLO burn rate), not just because CPU hit 85% for 2 minutes.
+
+<Checkpoint
+  question="A Linux server refuses to create new log files with 'No space left on device', yet `df -h` shows 40 GB free. What should you check next?"
+  options={[
+    "Reboot the DNS server",
+    "Run `df -i` to check if the filesystem ran out of inodes due to millions of tiny files",
+    "Change file permissions to 777",
+    "Increase swap space"
+  ]}
+  answer={1}
+  explanation="Each file consumes one inode. Exhausting the inode table causes ENOSPC even when plenty of raw disk blocks remain free."
+/>

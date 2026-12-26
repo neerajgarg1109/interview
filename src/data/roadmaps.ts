@@ -272,5 +272,31 @@ export const ROADMAPS: Roadmap[] = [
         ]
       }
     ]
+  },
+  {
+    id: 'devops-mastery',
+    title: 'Docker, Kubernetes & DevOps Mastery Plan (2 Weeks)',
+    subtitle: 'Cloud-native & SRE prep: Docker internals, Kubernetes architecture & debugging, CI/CD, GitOps, Expand & Contract migrations, Terraform, Linux, and SLOs.',
+    weeks: [
+      {
+        week: 'Week 1',
+        focus: 'Containers, Kubernetes Architecture & Debugging',
+        tasks: [
+          { id: 'do-1', label: 'Docker Deep Dive: Multi-Stage Builds & Networking', href: '/tutorials/devops/docker-containers-images-networking', kind: 'Lesson' },
+          { id: 'do-2', label: 'Kubernetes Architecture, Workloads & Services', href: '/tutorials/devops/kubernetes-architecture-workloads', kind: 'Lesson' },
+          { id: 'do-3', label: 'K8s Probes, Autoscaling & CrashLoopBackOff Debugging', href: '/tutorials/devops/k8s-probes-scaling-troubleshooting', kind: 'Lesson' },
+          { id: 'do-4', label: 'Drill 28 Docker, K8s & DevOps Flashcards', href: '/interview/devops', kind: 'Interview' }
+        ]
+      },
+      {
+        week: 'Week 2',
+        focus: 'CI/CD, GitOps, Terraform IaC & SRE',
+        tasks: [
+          { id: 'do-5', label: 'CI/CD Pipelines, GitOps & Zero-Downtime Deploys', href: '/tutorials/devops/cicd-gitops-deployment-strategies', kind: 'Lesson' },
+          { id: 'do-6', label: 'Terraform IaC, Linux Ops & SRE Observability', href: '/tutorials/devops/iac-terraform-linux-observability', kind: 'Lesson' },
+          { id: 'do-7', label: 'Pass the 20-Question DevOps & K8s MCQ Sprint', href: '/quiz/devops', kind: 'Quiz' }
+        ]
+      }
+    ]
   }
 ];
