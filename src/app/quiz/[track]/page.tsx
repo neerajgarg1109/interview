@@ -2,10 +2,11 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import type { Metadata } from 'next';
 import { getTrack, TRACKS } from '@/data/tracks';
+import { getRelatedTracks } from '@/data/relatedTracks';
 import { MCQS } from '@/data/mcqs';
 import { getLessonsByTrack } from '@/lib/content';
 import { QuizClient } from '@/components/QuizClient';
-import { getSiteUrl, safeJsonLd, SITE_NAME } from '@/lib/site';
+import { getSiteUrl, safeJsonLd, SITE_NAME, stripMarkdown } from '@/lib/site';
 
 interface Props {
   params: Promise<{ track: string }>;
@@ -46,8 +47,10 @@ export default async function TrackQuizPage({ params }: Props) {
   const track = getTrack(trackId);
   if (!track) notFound();
 
-  const count = MCQS.filter((q) => q.trackId === trackId).length;
+  const trackMcqs = MCQS.filter((q) => q.trackId === trackId);
+  const count = trackMcqs.length;
   const lessons = getLessonsByTrack(trackId);
+  const relatedTracks = getRelatedTracks(trackId, 3);
   const siteUrl = getSiteUrl();
 
   const schema = {
@@ -67,7 +70,17 @@ export default async function TrackQuizPage({ params }: Props) {
         description: `Timed multiple-choice practice test for ${track.name} (${track.version}) with instant explanations.`,
         educationalLevel: track.level,
         inLanguage: 'en',
-        about: { '@type': 'Thing', name: track.name }
+        numberOfQuestions: count,
+        about: { '@type': 'Thing', name: track.name },
+        hasPart: trackMcqs.slice(0, 5).map((m) => ({
+          '@type': 'Question',
+          eduQuestionType: 'Multiple choice',
+          text: stripMarkdown(m.q),
+          acceptedAnswer: {
+            '@type': 'Answer',
+            text: stripMarkdown(m.options[m.ans] || '')
+          }
+        }))
       }
     ]
   };
@@ -104,6 +117,23 @@ export default async function TrackQuizPage({ params }: Props) {
       </div>
 
       <QuizClient initialTrack={trackId} />
+
+      <section className="card" style={{ padding: '1rem 1.15rem', marginTop: '1.5rem' }} aria-label="Related quizzes">
+        <div style={{ fontSize: '0.75rem', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.04em', color: 'var(--muted-foreground)', marginBottom: '0.65rem' }}>
+          Related MCQ Quizzes
+        </div>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))', gap: '0.6rem' }}>
+          {relatedTracks.map((rt) => (
+            <Link key={rt.id} href={`/quiz/${rt.id}`} className="card card-interactive" style={{ padding: '0.75rem 0.9rem' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', marginBottom: '0.15rem' }}>
+                <span style={{ width: 8, height: 8, borderRadius: 999, background: rt.accentColor }} />
+                <strong style={{ fontSize: '0.88rem' }}>{rt.shortName} Quiz</strong>
+              </div>
+              <span style={{ fontSize: '0.76rem', color: 'var(--muted-foreground)' }}>20 MCQs • {rt.version}</span>
+            </Link>
+          ))}
+        </div>
+      </section>
     </div>
   );
 }

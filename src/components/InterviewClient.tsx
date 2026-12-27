@@ -4,7 +4,7 @@ import React, { useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { INTERVIEW_QS, type InterviewQuestion } from '@/data/interview';
-import { getTrack, TRACKS } from '@/data/tracks';
+import { getTrack, TRACK_CATEGORIES, TRACKS, type TrackCategory } from '@/data/tracks';
 import { useApp } from './AppProvider';
 import { CodeBlock } from './mdx/CodeBlock';
 
@@ -13,6 +13,7 @@ export function InterviewClient({ initialTrack }: { initialTrack?: string }) {
   const { state, hydrated, gradeInterview, toggleBookmark } = useApp();
 
   const [track, setTrack] = useState(initialTrack || params.get('track') || 'all');
+  const [activeCat, setActiveCat] = useState<'ALL' | TrackCategory>('ALL');
   const [diff, setDiff] = useState('all');
   const [status, setStatus] = useState('all');
   const [activeTag, setActiveTag] = useState('all');
@@ -94,15 +95,37 @@ export function InterviewClient({ initialTrack }: { initialTrack?: string }) {
   return (
     <div>
       {!initialTrack && (
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.45rem', marginBottom: '1rem' }}>
-          {TRACKS.map((t) => {
-            const cnt = INTERVIEW_QS.filter((q) => q.trackId === t.id).length;
-            return (
-              <Link key={t.id} href={`/interview/${t.id}`} className="badge" style={{ padding: '0.3rem 0.65rem' }}>
-                {t.shortName} ({cnt})
-              </Link>
-            );
-          })}
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.6rem', marginBottom: '1.1rem' }}>
+          <div className="filter-tabs" aria-label="Filter interview categories">
+            <button
+              className={`filter-chip ${activeCat === 'ALL' ? 'active' : ''}`}
+              onClick={() => setActiveCat('ALL')}
+            >
+              All ({TRACKS.length})
+            </button>
+            {TRACK_CATEGORIES.map((cat) => {
+              const count = TRACKS.filter((t) => t.category === cat).length;
+              return (
+                <button
+                  key={cat}
+                  className={`filter-chip ${activeCat === cat ? 'active' : ''}`}
+                  onClick={() => setActiveCat(cat)}
+                >
+                  {cat} ({count})
+                </button>
+              );
+            })}
+          </div>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.45rem' }}>
+            {TRACKS.filter((t) => activeCat === 'ALL' || t.category === activeCat).map((t) => {
+              const cnt = INTERVIEW_QS.filter((q) => q.trackId === t.id).length;
+              return (
+                <Link key={t.id} href={`/interview/${t.id}`} className="badge" style={{ padding: '0.3rem 0.65rem' }}>
+                  {t.shortName} ({cnt})
+                </Link>
+              );
+            })}
+          </div>
         </div>
       )}
 

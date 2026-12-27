@@ -2,9 +2,9 @@ import type { Metadata } from 'next';
 import { QuizClient } from '@/components/QuizClient';
 import { getSiteUrl, SITE_NAME } from '@/lib/site';
 
-const title = 'MCQ Quiz Lab — Timed CS, Java, Python, SQL, JS & DSA Quizzes';
+const title = 'MCQ Quiz Lab — 820 Timed CS, Cloud, AI, Placement & Language MCQs';
 const description =
-  'Timed MCQ quizzes with instant explanations and a persistent Mistakes List across Java 21, Python 3.13, SQL & DBMS, Spring Boot 3.4, JS/TS, DSA, OS, CN, and Compiler Design.';
+  'Timed MCQ quizzes with instant explanations and a persistent Mistakes List across 41 tracks: Java 21, Python 3.13, FastAPI/Django, Go, Rust, C#/.NET 9, SQL & DBMS, PostgreSQL 17, Spring Boot 3.4, React 19/Next 16, System Design, Kafka, Spark/Airflow, AWS/Azure/GCP, AI/LLM Evals, TCS NQT/Placements, DSA, OS, CN, and Compiler Design.';
 
 export const metadata: Metadata = {
   title,

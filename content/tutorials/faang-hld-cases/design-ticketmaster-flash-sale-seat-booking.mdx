@@ -34,6 +34,8 @@ Without a waiting room, 500,000 users refreshing simultaneously hammer Postgres 
 
 ## 3. Zero-Oversell Seat Hold Strategy (Two Approaches)
 
+<SeatHoldConcurrencyVisualizer />
+
 Every seat moves through a strict 3-state machine: **`AVAILABLE → HELD (expires_at = now + 10 min) → BOOKED`**.
 
 1. **Pessimistic Atomic Conditional Update (Recommended for Single Hot Event!):**

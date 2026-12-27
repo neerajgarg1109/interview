@@ -4,7 +4,7 @@ import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { Check, Share2 } from 'lucide-react';
 import { MCQS, type McqQuestion } from '@/data/mcqs';
-import { getTrack, TRACKS } from '@/data/tracks';
+import { getTrack, TRACK_CATEGORIES, TRACKS, type TrackCategory } from '@/data/tracks';
 import { useApp } from './AppProvider';
 
 interface QuizSession {
@@ -21,6 +21,7 @@ interface QuizSession {
 export function QuizClient({ initialTrack = 'all' }: { initialTrack?: string }) {
   const { state, hydrated, recordQuizAnswer, finishQuizRun } = useApp();
   const [track, setTrack] = useState(initialTrack);
+  const [activeCat, setActiveCat] = useState<'ALL' | TrackCategory>('ALL');
   const [length, setLength] = useState('10');
   const [session, setSession] = useState<QuizSession | null>(null);
   const [copied, setCopied] = useState(false);
@@ -137,11 +138,33 @@ export function QuizClient({ initialTrack = 'all' }: { initialTrack?: string }) 
         </div>
 
         <div className="card" style={{ padding: '1rem 1.15rem', marginTop: '1.1rem' }}>
-          <div style={{ fontSize: '0.76rem', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.04em', color: 'var(--muted-foreground)', marginBottom: '0.65rem' }}>
-            Practice by Subject
+          <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: '0.6rem', marginBottom: '0.7rem' }}>
+            <div style={{ fontSize: '0.76rem', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.04em', color: 'var(--muted-foreground)' }}>
+              Practice by Subject
+            </div>
+            <div className="filter-tabs" aria-label="Filter quiz categories">
+              <button
+                className={`filter-chip ${activeCat === 'ALL' ? 'active' : ''}`}
+                onClick={() => setActiveCat('ALL')}
+              >
+                All ({TRACKS.length})
+              </button>
+              {TRACK_CATEGORIES.map((cat) => {
+                const count = TRACKS.filter((t) => t.category === cat).length;
+                return (
+                  <button
+                    key={cat}
+                    className={`filter-chip ${activeCat === cat ? 'active' : ''}`}
+                    onClick={() => setActiveCat(cat)}
+                  >
+                    {cat} ({count})
+                  </button>
+                );
+              })}
+            </div>
           </div>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.45rem' }}>
-            {TRACKS.map((t) => {
+            {TRACKS.filter((t) => activeCat === 'ALL' || t.category === activeCat).map((t) => {
               const cnt = MCQS.filter((q) => q.trackId === t.id).length;
               return (
                 <Link

@@ -36,6 +36,8 @@ Client (Idempotency-Key) ──► API GW (Auth + Fraud/Velocity Limit)
 ### B. **Immutable Double-Entry Ledger** (NEVER Just `UPDATE balance`!)
 Every money movement writes **≥ 2 balanced immutable rows** inside one ACID transaction whose **sum is ALWAYS zero**:
 
+<DoubleEntryLedgerVisualizer />
+
 | txn_id | account_id | direction | amount (paise/cents!) |
 | --- | --- | --- | --- |
 | `tx_901` | `buyer_wallet` | **DEBIT** | `-10000` |

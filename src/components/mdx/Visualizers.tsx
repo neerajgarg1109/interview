@@ -1331,3 +1331,426 @@ export function CssLayoutVisualizer() {
     </div>
   );
 }
+
+/* ============================================================================
+   13. PAYMENT DOUBLE-ENTRY LEDGER FLOW VISUALIZER
+============================================================================ */
+interface LedgerEntry {
+  id: number;
+  txnId: string;
+  account: 'buyer_wallet' | 'merchant_pending' | 'platform_fee';
+  amountPaise: number;
+  note: string;
+}
+
+export function DoubleEntryLedgerVisualizer() {
+  const [entries, setEntries] = useState<LedgerEntry[]>([
+    { id: 1, txnId: 'tx_100', account: 'buyer_wallet', amountPaise: -10000, note: 'Order #901 capture' },
+    { id: 2, txnId: 'tx_100', account: 'merchant_pending', amountPaise: 9800, note: 'Net payout (98%)' },
+    { id: 3, txnId: 'tx_100', account: 'platform_fee', amountPaise: 200, note: 'Gateway fee (2%)' }
+  ]);
+  const [seenKeys, setSeenKeys] = useState<string[]>(['idem_order_901']);
+  const [status, setStatus] = useState<string>('CAPTURED — Immutable ledger balanced (Σ = 0 paise).');
+  const [paymentState, setPaymentState] = useState<'CAPTURED' | 'UNKNOWN' | 'REFUNDED'>('CAPTURED');
+  const [txSeq, setTxSeq] = useState(101);
+
+  const totalSum = entries.reduce((s, e) => s + e.amountPaise, 0);
+  const balanceOf = (acct: LedgerEntry['account']) =>
+    entries.filter((e) => e.account === acct).reduce((s, e) => s + e.amountPaise, 0);
+  const fmt = (p: number) => `${p < 0 ? '-' : p > 0 ? '+' : ''}₹${(Math.abs(p) / 100).toFixed(2)}`;
+
+  const captureOrder = () => {
+    const txnId = `tx_${txSeq}`;
+    const key = `idem_order_${800 + txSeq}`;
+    setEntries((prev) => [
+      ...prev,
+      { id: prev.length + 1, txnId, account: 'buyer_wallet', amountPaise: -10000, note: `Order #${800 + txSeq} capture` },
+      { id: prev.length + 2, txnId, account: 'merchant_pending', amountPaise: 9800, note: 'Net payout (98%)' },
+      { id: prev.length + 3, txnId, account: 'platform_fee', amountPaise: 200, note: 'Gateway fee (2%)' }
+    ]);
+    setSeenKeys((prev) => [...prev, key]);
+    setTxSeq((n) => n + 1);
+    setPaymentState('CAPTURED');
+    setStatus(`CAPTURED ${txnId} (${key}) — 3 balanced rows appended atomically in 1 ACID txn.`);
+  };
+
+  const retrySameKey = () => {
+    const key = seenKeys[seenKeys.length - 1];
+    setStatus(`IDEMPOTENT HIT (${key}) — Returned cached 200 OK! ZERO duplicate rows written.`);
+  };
+
+  const partialRefund = () => {
+    const txnId = `rf_${txSeq}`;
+    setEntries((prev) => [
+      ...prev,
+      { id: prev.length + 1, txnId, account: 'merchant_pending', amountPaise: -3920, note: 'Reversal (98%)' },
+      { id: prev.length + 2, txnId, account: 'platform_fee', amountPaise: -80, note: 'Fee reversal (2%)' },
+      { id: prev.length + 3, txnId, account: 'buyer_wallet', amountPaise: 4000, note: 'Partial refund ₹40' }
+    ]);
+    setTxSeq((n) => n + 1);
+    setPaymentState('REFUNDED');
+    setStatus(`REFUND ${txnId} — Posted compensating reversal rows (never DELETE/UPDATE history!).`);
+  };
+
+  const simulateTimeout = () => {
+    setPaymentState('UNKNOWN');
+    setStatus('BANK TIMEOUT → UNKNOWN_PENDING_RECONCILE! Do NOT retry debit — poll status API & await signed webhook.');
+  };
+
+  const reset = () => {
+    setEntries([
+      { id: 1, txnId: 'tx_100', account: 'buyer_wallet', amountPaise: -10000, note: 'Order #901 capture' },
+      { id: 2, txnId: 'tx_100', account: 'merchant_pending', amountPaise: 9800, note: 'Net payout (98%)' },
+      { id: 3, txnId: 'tx_100', account: 'platform_fee', amountPaise: 200, note: 'Gateway fee (2%)' }
+    ]);
+    setSeenKeys(['idem_order_901']);
+    setTxSeq(101);
+    setPaymentState('CAPTURED');
+    setStatus('Reset to initial captured order (tx_100).');
+  };
+
+  return (
+    <div className="viz-box">
+      <div className="viz-head">
+        <span className="viz-kicker">Double-Entry Payments Ledger Lab</span>
+        <span
+          className="badge code-font tnum"
+          style={{
+            background: totalSum === 0 ? 'color-mix(in srgb, #10b981 15%, transparent)' : 'color-mix(in srgb, #ef4444 15%, transparent)',
+            color: totalSum === 0 ? '#10b981' : '#ef4444'
+          }}
+        >
+          Σ = {totalSum} paise {totalSum === 0 ? '✓ BALANCED' : '✕ IMBALANCED'}
+        </span>
+      </div>
+
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.4rem', marginBottom: '0.85rem' }}>
+        <button className="btn btn-sm btn-primary" onClick={captureOrder}>+ Capture ₹100</button>
+        <button className="btn btn-sm btn-outline" onClick={partialRefund}>↩ Refund ₹40</button>
+        <button className="btn btn-sm btn-outline" onClick={retrySameKey}>↻ Retry Same Key</button>
+        <button className="btn btn-sm btn-danger-soft" onClick={simulateTimeout}>⏱ Bank Timeout</button>
+        <button className="btn btn-sm btn-outline" onClick={reset}>Reset</button>
+      </div>
+
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: '0.5rem', marginBottom: '0.8rem' }}>
+        {(
+          [
+            ['buyer_wallet', 'Buyer Wallet'],
+            ['merchant_pending', 'Merchant Pending'],
+            ['platform_fee', 'Platform Fee (2%)']
+          ] as const
+        ).map(([acct, label]) => {
+          const val = balanceOf(acct);
+          return (
+            <div key={acct} style={{ padding: '0.55rem 0.7rem', borderRadius: 6, border: '1px solid var(--border)', background: 'var(--content)' }}>
+              <div style={{ fontSize: '0.7rem', color: 'var(--muted-foreground)' }}>{label}</div>
+              <div className="code-font tnum" style={{ fontSize: '0.96rem', fontWeight: 800, color: val < 0 ? '#ef4444' : val > 0 ? '#10b981' : 'var(--foreground)' }}>
+                {fmt(val)}
+              </div>
+            </div>
+          );
+        })}
+      </div>
+
+      <div style={{ overflowX: 'auto', marginBottom: '0.65rem' }}>
+        <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.74rem' }}>
+          <thead>
+            <tr style={{ borderBottom: '1px solid var(--border)', textAlign: 'left', color: 'var(--muted-foreground)' }}>
+              <th style={{ padding: '0.35rem 0.45rem' }}>txn_id</th>
+              <th style={{ padding: '0.35rem 0.45rem' }}>account</th>
+              <th style={{ padding: '0.35rem 0.45rem' }}>type</th>
+              <th style={{ padding: '0.35rem 0.45rem', textAlign: 'right' }}>paise (int)</th>
+              <th style={{ padding: '0.35rem 0.45rem' }}>note</th>
+            </tr>
+          </thead>
+          <tbody>
+            {entries.slice(-9).map((e) => (
+              <tr key={e.id} style={{ borderBottom: '1px solid var(--border)' }}>
+                <td className="code-font" style={{ padding: '0.3rem 0.45rem' }}>{e.txnId}</td>
+                <td className="code-font" style={{ padding: '0.3rem 0.45rem' }}>{e.account}</td>
+                <td style={{ padding: '0.3rem 0.45rem', fontWeight: 700, color: e.amountPaise < 0 ? '#ef4444' : '#10b981' }}>
+                  {e.amountPaise < 0 ? 'DEBIT' : 'CREDIT'}
+                </td>
+                <td className="code-font tnum" style={{ padding: '0.3rem 0.45rem', textAlign: 'right', fontWeight: 700 }}>
+                  {e.amountPaise > 0 ? `+${e.amountPaise}` : e.amountPaise}
+                </td>
+                <td style={{ padding: '0.3rem 0.45rem', color: 'var(--muted-foreground)' }}>{e.note}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+
+      <div style={{ fontSize: '0.78rem', color: 'var(--muted-foreground)', display: 'flex', flexWrap: 'wrap', gap: '0.5rem', justifyContent: 'space-between' }}>
+        <span><strong style={{ color: paymentState === 'UNKNOWN' ? '#d97706' : 'var(--foreground)' }}>State:</strong> {status}</span>
+        <span className="code-font tnum">{entries.length} immutable rows</span>
+      </div>
+    </div>
+  );
+}
+
+/* ============================================================================
+   14. RAG TRIAD & CI EVAL GATE INSPECTOR
+============================================================================ */
+export function RagEvalGateVisualizer() {
+  const [contextRel, setContextRel] = useState(0.84);
+  const [faithfulness, setFaithfulness] = useState(0.92);
+  const [answerRel, setAnswerRel] = useState(0.88);
+  const [stepAcc, setStepAcc] = useState(85);
+  const [kRuns, setKRuns] = useState(5);
+
+  const threshold = 0.75;
+  const passGate = contextRel >= threshold && faithfulness >= threshold && answerRel >= threshold;
+  const passAtK = 1 - Math.pow(1 - stepAcc / 100, kRuns);
+  const passPowerK = Math.pow(stepAcc / 100, kRuns);
+
+  const diagnosis = (() => {
+    const worst = Math.min(contextRel, faithfulness, answerRel);
+    if (passGate) return 'All 3 RAG Triad scores clear the 0.75 CI gate — safe to canary to 5% traffic!';
+    if (contextRel === worst && contextRel < threshold) {
+      return 'RETRIEVAL FAILURE: Low Context Relevance means wrong chunks were fetched. Fix chunking, hybrid BM25+dense+RRF, metadata filters, or cross-encoder reranking (bigger LLM won’t fix missing docs!).';
+    }
+    if (faithfulness === worst && faithfulness < threshold) {
+      return 'HALLUCINATION / GENERATION BUG: Right docs were retrieved, yet the model invented unsupported facts. Use quote-first JSON Schema, lower temperature, and an NLI entailment verifier!';
+    }
+    return 'OFF-TOPIC RESPONSE: Answer is grounded in docs yet dodges the user’s real question. Improve query rewriting, intent routing, and task rubric instructions!';
+  })();
+
+  const presets = [
+    { label: 'Healthy Prod', c: 0.88, f: 0.94, a: 0.9 },
+    { label: 'Retrieval Bug', c: 0.32, f: 0.93, a: 0.65 },
+    { label: 'Hallucination', c: 0.86, f: 0.41, a: 0.82 },
+    { label: 'Off-Topic', c: 0.81, f: 0.88, a: 0.44 }
+  ];
+
+  return (
+    <div className="viz-box">
+      <div className="viz-head">
+        <span className="viz-kicker">RAG Triad &amp; CI Eval Gate Inspector</span>
+        <span
+          className="badge code-font"
+          style={{
+            background: passGate ? 'color-mix(in srgb, #10b981 15%, transparent)' : 'color-mix(in srgb, #ef4444 15%, transparent)',
+            color: passGate ? '#10b981' : '#ef4444'
+          }}
+        >
+          CI Gate: {passGate ? 'PASS ✓' : 'BLOCK PR ✕'}
+        </span>
+      </div>
+
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.35rem', marginBottom: '0.85rem' }}>
+        {presets.map((p) => (
+          <button
+            key={p.label}
+            className="btn btn-sm btn-outline"
+            onClick={() => { setContextRel(p.c); setFaithfulness(p.f); setAnswerRel(p.a); }}
+          >
+            {p.label}
+          </button>
+        ))}
+      </div>
+
+      <div style={{ display: 'flex', flexDirection: 'column', gap: '0.55rem', marginBottom: '0.85rem', fontSize: '0.78rem' }}>
+        {(
+          [
+            ['Context Relevance (Retrieval)', contextRel, setContextRel],
+            ['Faithfulness / Groundedness', faithfulness, setFaithfulness],
+            ['Answer Relevance (End-to-End)', answerRel, setAnswerRel]
+          ] as const
+        ).map(([label, val, setter]) => {
+          const ok = val >= threshold;
+          return (
+            <div key={label} style={{ display: 'grid', gridTemplateColumns: '195px 1fr 46px', gap: '0.6rem', alignItems: 'center' }}>
+              <span style={{ color: 'var(--foreground)', fontWeight: 600 }}>{label}</span>
+              <input
+                type="range"
+                min={0}
+                max={1}
+                step={0.02}
+                value={val}
+                onChange={(e) => setter(Number(e.target.value))}
+                style={{ accentColor: ok ? '#10b981' : '#ef4444' }}
+              />
+              <strong className="code-font tnum" style={{ textAlign: 'right', color: ok ? '#10b981' : '#ef4444' }}>
+                {val.toFixed(2)}
+              </strong>
+            </div>
+          );
+        })}
+      </div>
+
+      <div style={{ padding: '0.65rem 0.75rem', borderRadius: 6, background: 'var(--content)', border: '1px solid var(--border)', fontSize: '0.79rem', color: 'var(--muted-foreground)', marginBottom: '0.85rem' }}>
+        <strong style={{ color: 'var(--foreground)' }}>Root-Cause Diagnosis:</strong> {diagnosis}
+      </div>
+
+      <div style={{ paddingTop: '0.7rem', borderTop: '1px solid var(--border)', display: 'flex', flexWrap: 'wrap', gap: '0.85rem', alignItems: 'center', fontSize: '0.77rem' }}>
+        <label style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', color: 'var(--muted-foreground)' }}>
+          <span>Step acc:</span>
+          <input type="range" min={50} max={99} value={stepAcc} onChange={(e) => setStepAcc(Number(e.target.value))} style={{ width: 80, accentColor: 'var(--primary)' }} />
+          <strong className="tnum" style={{ color: 'var(--foreground)' }}>{stepAcc}%</strong>
+        </label>
+        <label style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', color: 'var(--muted-foreground)' }}>
+          <span>k =</span>
+          <input type="range" min={1} max={10} value={kRuns} onChange={(e) => setKRuns(Number(e.target.value))} style={{ width: 70, accentColor: 'var(--primary)' }} />
+          <strong className="tnum" style={{ color: 'var(--foreground)' }}>{kRuns}</strong>
+        </label>
+        <div style={{ marginLeft: 'auto', display: 'flex', gap: '0.45rem', flexWrap: 'wrap' }}>
+          <span className="badge code-font tnum">pass@{kRuns}: {(passAtK * 100).toFixed(1)}%</span>
+          <span className="badge code-font tnum" style={{ color: passPowerK < 0.6 ? '#ef4444' : '#10b981' }}>
+            pass^{kRuns}: {(passPowerK * 100).toFixed(1)}%
+          </span>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ============================================================================
+   15. TICKETMASTER SEAT HOLD CONCURRENCY LAB
+============================================================================ */
+interface SeatState {
+  id: string;
+  status: 'AVAILABLE' | 'HELD' | 'BOOKED';
+  holder?: string;
+  ttlMin: number;
+}
+
+export function SeatHoldConcurrencyVisualizer() {
+  const initialSeats = (): SeatState[] => [
+    { id: 'A1', status: 'BOOKED', holder: 'Priya', ttlMin: 0 },
+    { id: 'A2', status: 'AVAILABLE', ttlMin: 0 },
+    { id: 'A3', status: 'AVAILABLE', ttlMin: 0 },
+    { id: 'A4', status: 'HELD', holder: 'Rohan', ttlMin: 2 },
+    { id: 'A5', status: 'AVAILABLE', ttlMin: 0 },
+    { id: 'A6', status: 'AVAILABLE', ttlMin: 0 }
+  ];
+  const [seats, setSeats] = useState<SeatState[]>(initialSeats);
+  const [oversells] = useState(0);
+  const [refunds, setRefunds] = useState(0);
+  const [log, setLog] = useState<string>('Postgres ACID enforces conditional seat holds — click any scenario or seat below.');
+
+  const runRace = () => {
+    setSeats((prev) =>
+      prev.map((s) => (s.id === 'A2' && s.status === 'AVAILABLE' ? { ...s, status: 'HELD', holder: 'Alice', ttlMin: 10 } : s))
+    );
+    const target = seats.find((s) => s.id === 'A2');
+    if (target?.status === 'AVAILABLE') {
+      setLog('RACE (Alice & Bob hit A2 simultaneously): Postgres row lock grants A2 → Alice (affected_rows=1). Bob gets 0 rows → 409 Conflict! Oversells: 0.');
+    } else {
+      setLog(`A2 is already ${target?.status} by ${target?.holder}. Conditional UPDATE returns 0 rows → safely rejected (0 oversells)!`);
+    }
+  };
+
+  const runDeadlockFix = () => {
+    setLog('DEADLOCK FIX: User A requests [A5, A3], User B requests [A3, A5] → Server sorts ascending [A3, A5] for BOTH txns before UPDATE, mathematically eliminating circular wait!');
+  };
+
+  const advanceClock = () => {
+    let expired: string[] = [];
+    setSeats((prev) =>
+      prev.map((s) => {
+        if (s.status !== 'HELD') return s;
+        const nextTtl = Math.max(0, s.ttlMin - 5);
+        if (nextTtl === 0) {
+          expired.push(s.id);
+          return { id: s.id, status: 'AVAILABLE', ttlMin: 0 };
+        }
+        return { ...s, ttlMin: nextTtl };
+      })
+    );
+    setLog(
+      expired.length
+        ? `Clock +5 min → Expired hold(s) [${expired.join(', ')}] auto-released back to AVAILABLE by sweeper!`
+        : 'Clock +5 min → Active holds decremented.'
+    );
+  };
+
+  const latePayment = () => {
+    setRefunds((r) => r + 1);
+    setLog('LATE PAYMENT (webhook arrived 1s AFTER TTL expired & seat resold!): Conditional confirm affected 0 rows → triggered idempotent AUTO-REFUND! Oversells remain 0.');
+  };
+
+  const toggleSeat = (id: string) => {
+    setSeats((prev) =>
+      prev.map((s) => {
+        if (s.id !== id) return s;
+        if (s.status === 'AVAILABLE') {
+          setLog(`HOLD ${id}: conditional UPDATE set status='HELD', hold_expires_at = NOW() + '10 min'.`);
+          return { ...s, status: 'HELD', holder: 'You', ttlMin: 10 };
+        }
+        if (s.status === 'HELD') {
+          setLog(`BOOK ${id}: payment verified while hold active → status='BOOKED' committed!`);
+          return { ...s, status: 'BOOKED', ttlMin: 0 };
+        }
+        return s;
+      })
+    );
+  };
+
+  const reset = () => {
+    setSeats(initialSeats());
+    setRefunds(0);
+    setLog('Reset stadium row A1–A6.');
+  };
+
+  return (
+    <div className="viz-box">
+      <div className="viz-head">
+        <span className="viz-kicker">Ticketmaster Seat Hold Concurrency Lab</span>
+        <div style={{ display: 'flex', gap: '0.4rem', flexWrap: 'wrap' }}>
+          <span className="badge code-font tnum" style={{ color: '#10b981' }}>Oversells: {oversells}</span>
+          <span className="badge code-font tnum">Auto-Refunds: {refunds}</span>
+        </div>
+      </div>
+
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.35rem', marginBottom: '0.85rem' }}>
+        <button className="btn btn-sm btn-primary" onClick={runRace}>Simulate Race on A2</button>
+        <button className="btn btn-sm btn-outline" onClick={runDeadlockFix}>Sorted Lock Order</button>
+        <button className="btn btn-sm btn-outline" onClick={advanceClock}>Clock +5 min</button>
+        <button className="btn btn-sm btn-danger-soft" onClick={latePayment}>Late Payment → Refund</button>
+        <button className="btn btn-sm btn-outline" onClick={reset}>Reset</button>
+      </div>
+
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(92px, 1fr))', gap: '0.5rem', marginBottom: '0.75rem' }}>
+        {seats.map((s) => {
+          const palette =
+            s.status === 'AVAILABLE'
+              ? { bg: 'color-mix(in srgb, #10b981 12%, var(--card))', bd: '#10b981', tx: '#10b981' }
+              : s.status === 'HELD'
+              ? { bg: 'color-mix(in srgb, #f59e0b 14%, var(--card))', bd: '#d97706', tx: '#d97706' }
+              : { bg: 'var(--muted)', bd: 'var(--border)', tx: 'var(--muted-foreground)' };
+          return (
+            <button
+              key={s.id}
+              onClick={() => toggleSeat(s.id)}
+              disabled={s.status === 'BOOKED'}
+              style={{
+                padding: '0.6rem 0.4rem',
+                borderRadius: 6,
+                border: `1.5px solid ${palette.bd}`,
+                background: palette.bg,
+                cursor: s.status === 'BOOKED' ? 'not-allowed' : 'pointer',
+                textAlign: 'center',
+                color: 'var(--foreground)'
+              }}
+            >
+              <div className="code-font" style={{ fontWeight: 800, fontSize: '0.88rem' }}>{s.id}</div>
+              <div style={{ fontSize: '0.66rem', fontWeight: 700, color: palette.tx }}>{s.status}</div>
+              <div style={{ fontSize: '0.64rem', color: 'var(--muted-foreground)' }}>
+                {s.status === 'HELD' ? `${s.holder} · ${s.ttlMin}m` : s.status === 'BOOKED' ? s.holder : 'click to hold'}
+              </div>
+            </button>
+          );
+        })}
+      </div>
+
+      <pre className="code-font" style={{ margin: '0 0 0.5rem', padding: '0.55rem 0.7rem', borderRadius: 6, background: 'var(--muted)', border: '1px solid var(--border)', fontSize: '0.7rem', overflowX: 'auto' }}>
+{`UPDATE seats SET status='HELD', held_by=$u, hold_expires_at=NOW()+'10 min'
+WHERE seat_id = ANY(SORTED($ids)) AND (status='AVAILABLE' OR hold_expires_at < NOW());`}
+      </pre>
+      <div style={{ fontSize: '0.78rem', color: 'var(--muted-foreground)' }}>
+        <strong style={{ color: 'var(--foreground)' }}>DB Log:</strong> {log}
+      </div>
+    </div>
+  );
+}

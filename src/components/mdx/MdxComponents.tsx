@@ -6,11 +6,14 @@ import {
   ConsistentHashingVisualizer,
   CpuSchedulerVisualizer,
   CssLayoutVisualizer,
+  DoubleEntryLedgerVisualizer,
   EventLoopVisualizer,
   GitBranchingVisualizer,
   HashMapVisualizer,
   KafkaPartitionVisualizer,
+  RagEvalGateVisualizer,
   RagPipelineVisualizer,
+  SeatHoldConcurrencyVisualizer,
   SparkSkewVisualizer,
   SqlJoinsVisualizer,
   TcpHandshakeVisualizer
@@ -76,6 +79,9 @@ export const mdxComponents = {
   SparkSkewVisualizer,
   KafkaPartitionVisualizer,
   CssLayoutVisualizer,
+  DoubleEntryLedgerVisualizer,
+  RagEvalGateVisualizer,
+  SeatHoldConcurrencyVisualizer,
   pre: (props: { children?: React.ReactElement<CodeElementProps> }) => {
     const child = props.children;
     if (!child || typeof child !== 'object') return <pre>{props.children}</pre>;

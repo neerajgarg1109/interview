@@ -6,12 +6,14 @@ import remarkGfm from 'remark-gfm';
 import rehypeSlug from 'rehype-slug';
 import { getAdjacentLessons, getAllLessons, getLesson } from '@/lib/content';
 import { getTrack } from '@/data/tracks';
+import { getRelatedTracks } from '@/data/relatedTracks';
+import { INTERVIEW_QS } from '@/data/interview';
 import { mdxComponents } from '@/components/mdx/MdxComponents';
 import { SidebarNav } from '@/components/SidebarNav';
 import { LessonActions } from '@/components/LessonActions';
 import { ProseWrapper } from '@/components/ProseWrapper';
 import { ReadingProgress } from '@/components/ReadingProgress';
-import { getSiteUrl, safeJsonLd, SITE_NAME } from '@/lib/site';
+import { getSiteUrl, safeJsonLd, SITE_NAME, stripMarkdown } from '@/lib/site';
 
 interface PageProps {
   params: Promise<{ track: string; slug: string }>;
@@ -56,36 +58,70 @@ export default async function LessonPage({ params }: PageProps) {
   const track = getTrack(trackId);
   const allLessons = getAllLessons();
   const { prev, next } = getAdjacentLessons(trackId, slug);
+  const relatedTracks = getRelatedTracks(trackId, 3);
+  const trackFaqs = INTERVIEW_QS.filter((q) => q.trackId === trackId).slice(0, 4);
+  const h2Steps = lesson.toc.filter((h) => h.depth === 2);
   const lessonKey = `${trackId}/${slug}`;
   const siteUrl = getSiteUrl();
   const lessonUrl = `${siteUrl}${lesson.href}`;
 
+  const schemaGraph: Record<string, unknown>[] = [
+    {
+      '@type': 'BreadcrumbList',
+      itemListElement: [
+        { '@type': 'ListItem', position: 1, name: 'Home', item: siteUrl },
+        { '@type': 'ListItem', position: 2, name: 'Tutorials', item: `${siteUrl}/tutorials` },
+        { '@type': 'ListItem', position: 3, name: track?.name || trackId, item: `${siteUrl}/interview/${trackId}` },
+        { '@type': 'ListItem', position: 4, name: lesson.shortTitle || lesson.title, item: lessonUrl }
+      ]
+    },
+    {
+      '@type': 'TechArticle',
+      headline: lesson.title,
+      description: lesson.summary,
+      url: lessonUrl,
+      inLanguage: 'en',
+      proficiencyLevel: lesson.level,
+      keywords: (lesson.tags || []).join(', '),
+      timeRequired: `PT${lesson.readMin}M`,
+      author: { '@type': 'Organization', name: SITE_NAME, url: siteUrl },
+      publisher: { '@type': 'Organization', name: SITE_NAME, url: siteUrl },
+      mainEntityOfPage: { '@type': 'WebPage', '@id': lessonUrl }
+    }
+  ];
+
+  if (h2Steps.length >= 2) {
+    schemaGraph.push({
+      '@type': 'HowTo',
+      name: lesson.title,
+      description: lesson.summary,
+      totalTime: `PT${lesson.readMin}M`,
+      step: h2Steps.map((h, i) => ({
+        '@type': 'HowToStep',
+        position: i + 1,
+        name: h.text,
+        url: `${lessonUrl}#${h.id}`
+      }))
+    });
+  }
+
+  if (trackFaqs.length > 0) {
+    schemaGraph.push({
+      '@type': 'FAQPage',
+      mainEntity: trackFaqs.map((q) => ({
+        '@type': 'Question',
+        name: stripMarkdown(q.q),
+        acceptedAnswer: {
+          '@type': 'Answer',
+          text: stripMarkdown(q.a)
+        }
+      }))
+    });
+  }
+
   const schema = {
     '@context': 'https://schema.org',
-    '@graph': [
-      {
-        '@type': 'BreadcrumbList',
-        itemListElement: [
-          { '@type': 'ListItem', position: 1, name: 'Home', item: siteUrl },
-          { '@type': 'ListItem', position: 2, name: 'Tutorials', item: `${siteUrl}/tutorials` },
-          { '@type': 'ListItem', position: 3, name: track?.name || trackId, item: `${siteUrl}/interview/${trackId}` },
-          { '@type': 'ListItem', position: 4, name: lesson.shortTitle || lesson.title, item: lessonUrl }
-        ]
-      },
-      {
-        '@type': 'TechArticle',
-        headline: lesson.title,
-        description: lesson.summary,
-        url: lessonUrl,
-        inLanguage: 'en',
-        proficiencyLevel: lesson.level,
-        keywords: (lesson.tags || []).join(', '),
-        timeRequired: `PT${lesson.readMin}M`,
-        author: { '@type': 'Organization', name: SITE_NAME, url: siteUrl },
-        publisher: { '@type': 'Organization', name: SITE_NAME, url: siteUrl },
-        mainEntityOfPage: { '@type': 'WebPage', '@id': lessonUrl }
-      }
-    ]
+    '@graph': schemaGraph
   };
 
   return (
@@ -157,6 +193,36 @@ export default async function LessonPage({ params }: PageProps) {
               </Link>
             ) : <div />}
           </div>
+
+          {/* Contextual Cross-Track Internal Links */}
+          <section style={{ marginTop: '0.5rem', paddingTop: '1.15rem', borderTop: '1px solid var(--border)' }} aria-label="Related tracks and next lessons">
+            <div style={{ fontSize: '0.74rem', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.04em', color: 'var(--muted-foreground)', marginBottom: '0.65rem' }}>
+              Related Tracks &amp; Next Lessons
+            </div>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))', gap: '0.65rem' }}>
+              {relatedTracks.map((rt) => {
+                const firstLesson = allLessons.find((l) => l.trackId === rt.id);
+                return (
+                  <div key={rt.id} className="card" style={{ padding: '0.8rem 0.95rem', display: 'flex', flexDirection: 'column', gap: '0.35rem' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
+                      <span style={{ width: 8, height: 8, borderRadius: 999, background: rt.accentColor }} />
+                      <strong style={{ fontSize: '0.88rem' }}>{rt.name}</strong>
+                    </div>
+                    {firstLesson && (
+                      <Link href={firstLesson.href} style={{ fontSize: '0.78rem', color: 'var(--link)', fontWeight: 600 }}>
+                        Start: {firstLesson.shortTitle} →
+                      </Link>
+                    )}
+                    <div style={{ display: 'flex', gap: '0.7rem', fontSize: '0.74rem', color: 'var(--muted-foreground)' }}>
+                      <Link href={`/interview/${rt.id}`}>28 Q&amp;As</Link>
+                      <span>•</span>
+                      <Link href={`/quiz/${rt.id}`}>20 MCQs</Link>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </section>
         </div>
       </article>
 

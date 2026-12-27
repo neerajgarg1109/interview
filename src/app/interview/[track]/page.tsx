@@ -3,10 +3,11 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import type { Metadata } from 'next';
 import { getTrack, TRACKS } from '@/data/tracks';
+import { getRelatedTracks } from '@/data/relatedTracks';
 import { INTERVIEW_QS } from '@/data/interview';
 import { getLessonsByTrack } from '@/lib/content';
 import { InterviewClient } from '@/components/InterviewClient';
-import { getSiteUrl, safeJsonLd, SITE_NAME } from '@/lib/site';
+import { getSiteUrl, safeJsonLd, SITE_NAME, stripMarkdown } from '@/lib/site';
 
 interface Props {
   params: Promise<{ track: string }>;
@@ -49,6 +50,7 @@ export default async function TrackInterviewPage({ params }: Props) {
 
   const questions = INTERVIEW_QS.filter((q) => q.trackId === trackId);
   const lessons = getLessonsByTrack(trackId);
+  const relatedTracks = getRelatedTracks(trackId, 3);
   const siteUrl = getSiteUrl();
 
   const schema = {
@@ -66,10 +68,10 @@ export default async function TrackInterviewPage({ params }: Props) {
         '@type': 'FAQPage',
         mainEntity: questions.map((q) => ({
           '@type': 'Question',
-          name: q.q,
+          name: stripMarkdown(q.q),
           acceptedAnswer: {
             '@type': 'Answer',
-            text: q.a
+            text: stripMarkdown(q.a)
           }
         }))
       }
@@ -125,6 +127,24 @@ export default async function TrackInterviewPage({ params }: Props) {
       <Suspense fallback={<div>Loading flashcards...</div>}>
         <InterviewClient initialTrack={trackId} />
       </Suspense>
+
+      {/* Cross-Track Internal Links */}
+      <section className="card" style={{ padding: '1.1rem 1.2rem', marginTop: '1.75rem' }} aria-label="Related interview hubs">
+        <div style={{ fontSize: '0.76rem', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.04em', color: 'var(--muted-foreground)', marginBottom: '0.7rem' }}>
+          Related Interview Hubs
+        </div>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '0.65rem' }}>
+          {relatedTracks.map((rt) => (
+            <Link key={rt.id} href={`/interview/${rt.id}`} className="card card-interactive" style={{ padding: '0.8rem 0.95rem' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', marginBottom: '0.2rem' }}>
+                <span style={{ width: 8, height: 8, borderRadius: 999, background: rt.accentColor }} />
+                <strong style={{ fontSize: '0.9rem' }}>{rt.shortName} Q&amp;As</strong>
+              </div>
+              <span style={{ fontSize: '0.78rem', color: 'var(--muted-foreground)' }}>{rt.version} • {rt.level}</span>
+            </Link>
+          ))}
+        </div>
+      </section>
     </div>
   );
 }

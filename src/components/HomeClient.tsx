@@ -10,6 +10,9 @@ import type { LessonSummary } from '@/lib/content';
 import { useApp } from './AppProvider';
 
 const VISUALIZER_LINKS = [
+  { label: 'Double-Entry Ledger', track: 'HLD Case Studies', href: '/tutorials/faang-hld-cases/design-upi-stripe-payments-double-entry-ledger' },
+  { label: 'RAG Eval Gate', track: 'LLM Evals / Agents', href: '/tutorials/prompt-eval-labs/hallucination-defense-grounding-rag-evals' },
+  { label: 'Seat Hold Concurrency', track: 'HLD Case Studies', href: '/tutorials/faang-hld-cases/design-ticketmaster-flash-sale-seat-booking' },
   { label: 'Spark Shuffle & Skew', track: 'Spark / Airflow', href: '/tutorials/spark-airflow/spark-transformations-shuffles-joins-tuning' },
   { label: 'Kafka Consumer Groups', track: 'Kafka / Microsvc', href: '/tutorials/microservices-kafka/kafka-consumers-groups-delivery-semantics-dlq' },
   { label: 'CSS Flexbox & Grid', track: 'HTML5 / CSS3', href: '/tutorials/html-css/flexbox-css-grid-container-queries-responsive' },
