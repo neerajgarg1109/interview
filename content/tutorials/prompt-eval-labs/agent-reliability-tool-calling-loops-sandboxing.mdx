@@ -1,0 +1,39 @@
+---
+title: "Agent Reliability: Tool Calling, Loops, HITL & Multi-Agent Traps"
+shortTitle: "Agent Reliability & Tools"
+summary: "Architect reliable AI agents: workflow vs agent decision rules, strict tool schemas & retries, max-step loop guards, HITL gates, idempotency, sandboxing, and multi-agent limits."
+version: "2026 AI Engineering Ed."
+level: "Mid → Senior"
+updated: "Dec 2026"
+order: 4
+tags: ["ai-agents", "tool-calling", "react", "hitl", "sandboxing", "reliability"]
+---
+
+The #1 senior AI engineering principle in 2026: **use the *simplest* deterministic workflow that solves the problem — reach for an autonomous agent *only* when the exact step count cannot be known upfront!**
+
+## 1. Workflow vs Autonomous Agent
+
+| Pattern | When to Use | Reliability & Cost |
+| --- | --- | --- |
+| **Deterministic Chain / DAG** | Known fixed steps (e.g., Extract → Classify → Draft → Send) | **Highest**, cheapest, predictable latency |
+| **Router + Specialized Flows** | Clear discrete intents (Billing vs Tech Support vs Refunds) | Very high, easy to eval per branch |
+| **ReAct / Tool-Using Agent** | Open-ended tasks (debugging code, deep research, multi-hop search) | Flexible — **higher latency, cost & compounding error risk!** |
+
+**Compounding Error Math:** a 10-step agent with **90% accuracy per step** finishes end-to-end successfully only **`0.9^10 ≈ 35%`** of the time!
+
+## 2. Production Tool-Calling Checklist
+
+1. **Crisp, unambiguous tool specs:** clear verb name, typed JSON Schema, explicit `enum` values, concise description stating **when to use — AND when NOT to use** the tool!
+2. **Validate before executing:** re-validate args with **Pydantic / Zod**; return **structured actionable error strings** (not giant stack traces!) so the model can self-correct once.
+3. **Never pass sensitive user identity as a tool parameter!** Inject `authenticated_user_id` / `tenant_id` **server-side from the session**, never let the LLM choose `user_id` (prevents prompt-injected IDOR!).
+4. **Idempotency for side-effect tools:** if a retry triggers `create_refund(order_id)`, require an `idempotency_key` so retries never double-refund!
+
+## 3. Guardrails Against Runaway Loops & Unsafe Actions
+
+- **Hard step & token/dollar budgets:** enforce `max_steps=8`, wall-clock timeout, and per-run cost cap — plus **duplicate tool-call loop detection** (if the agent calls the exact same tool+args 3 times, stop and escalate!).
+- **Human-in-the-Loop (HITL) Gates:** classify tools by **blast radius**:
+  - *Read-only* (`search_docs`, `get_order_status`): auto-execute.
+  - *Reversible low-risk* (`create_draft_email`, `open_jira_ticket`): auto-execute + audit log.
+  - *Irreversible high-risk* (`refund_payment`, `drop_table`, `send_external_email`, `merge_prod`): **pause & require explicit human approval!**
+- **Untrusted Code Execution:** run agent-generated Python/Bash strictly inside **ephemeral isolated sandboxes** (Firecracker microVM / gVisor / locked container with **no host secrets & restricted egress**), never via bare `exec()` on your API server!
+- **Multi-Agent Trap:** adding 5 chatting agents multiplies **token cost, latency, and "telephone game" context loss**. Start with **1 strong agent + clean tools**; split into sub-agents only when **isolated context windows or distinct permissions** clearly help!

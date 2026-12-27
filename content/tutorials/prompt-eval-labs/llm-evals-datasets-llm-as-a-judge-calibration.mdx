@@ -1,0 +1,41 @@
+---
+title: "LLM Evals: Golden Datasets, LLM-as-a-Judge & CI Regression Gates"
+shortTitle: "LLM Evals & Judge Bias"
+summary: "Replace vibes-based prompt testing with golden datasets, deterministic vs rubric graders, LLM-as-a-Judge calibration (position/verbosity bias), and pass@k vs pass^k gates."
+version: "2026 AI Engineering Ed."
+level: "Mid → Senior"
+updated: "Dec 2026"
+order: 2
+tags: ["llm-evals", "llm-as-a-judge", "testing", "ai-engineering", "calibration"]
+---
+
+The #1 difference between an AI demo and a production AI product is **automated evals**. Without an eval suite, every *"small prompt tweak"* fixes 1 cherry-picked example and silently breaks 12 others!
+
+## 1. Building a High-Signal Golden Evaluation Dataset
+
+- Start small (**50–150 real curated examples**, not 10,000 noisy synthetic rows!) — split across:
+  - **Happy path** (~50%): core everyday production intents.
+  - **Hard edge cases** (~30%): ambiguous phrasing, empty docs, multi-part queries, typos, long inputs.
+  - **Adversarial & out-of-scope** (~20%): prompt injections, PII requests, *"should abstain"* traps!
+- **Error-driven flywheel:** every production bug or thumbs-down trace gets **promoted directly into the golden dataset** with a regression test!
+
+## 2. Grader Hierarchy (Cheapest & Most Reliable First!)
+
+1. **Deterministic / Code Graders (Always First!):** JSON Schema validity, regex/exact ID match, SQL syntax & execution equivalence, unit tests passing, tool-call name/args match, latency & token-cost budgets.
+2. **Human Expert Labels:** gold standard for calibrating subjective tasks — small slice (e.g., 100 labeled items) to measure judge agreement!
+3. **LLM-as-a-Judge (Model-Graded):** scales subjective rubrics (tone, groundedness, completeness) — **ONLY trustworthy once calibrated!**
+
+## 3. Top 3 **LLM-as-a-Judge Biases** (And Exact Fixes!)
+
+| Judge Bias | What Goes Wrong | Exact Mitigation |
+| --- | --- | --- |
+| **Position Bias** | Pairwise judge systematically favors **Response A** (first option) over B! | Run **both `(A, B)` and `(B, A)`** and count a win only when both orders agree! |
+| **Verbosity Bias** | Longer, fluffier markdown answers score higher than crisp exact answers! | Explicit rubric penalizing filler + **binary pass/fail criteria** (beats vague `1–10` scales!) |
+| **Self-Enhancement Bias** | GPT favors GPT outputs; Claude favors Claude outputs! | Use a **different model family** as judge or anchor rubric with concrete reference examples! |
+
+- **Calibration check:** measure judge-vs-human agreement using **Cohen’s kappa (`κ`)** (adjusts for chance agreement — aim for **`κ ≥ 0.7–0.8`** before gating CI!).
+
+## 4. `pass@k` vs `pass^k` (Crucial Agent Metric!)
+
+- **`pass@k`:** probability **at least 1** of `k` tries succeeds (useful for coding tools where users can retry/pick from candidates).
+- **`pass^k`:** probability **ALL `k`** consecutive tries succeed! If a customer-facing support agent succeeds 80% per run (`0.8`), **`pass^5 = 0.8^5 = 32.8%`** — **unreliable in production!** Always track `pass^k` for autonomous workflows!

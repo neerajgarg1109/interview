@@ -1,0 +1,46 @@
+---
+title: "Hallucination Defense: RAG Triad, Grounding, Citations & Abstention"
+shortTitle: "Hallucination Defense & RAG Evals"
+summary: "Diagnose retrieval vs generation failures using the RAG Triad, Precision/Recall@K & MRR, strict citation verification, NLI entailment, and calibrated abstention."
+version: "2026 AI Engineering Ed."
+level: "Mid → Senior"
+updated: "Dec 2026"
+order: 3
+tags: ["hallucinations", "rag-evals", "grounding", "citations", "nli", "abstention"]
+---
+
+*"My RAG chatbot is hallucinating!"* — almost every interview immediately asks: **"Is that a *retrieval* failure or a *generation* failure, and how do you prove which one?"**
+
+## 1. Diagnose First with the **RAG Triad**
+
+```text
+User Query ──(1) Context Relevance──► Retrieved Chunks
+                                           │
+                                           ▼ (2) Faithfulness / Groundedness
+User Query ◄──(3) Answer Relevance─── Generated Answer
+```
+
+| Triad Metric | Low Score Means… | Fix |
+| --- | --- | --- |
+| **1. Context Relevance** *(Retrieval)* | Wrong/noisy chunks fetched! | Better chunking, **hybrid BM25 + dense + RRF**, metadata filters, **cross-encoder reranker** |
+| **2. Faithfulness / Groundedness** *(Generation)* | Model invented facts **not in the chunks!** | Stricter system prompt, quote-first schema, lower `temperature`, **claim-level NLI verifier** |
+| **3. Answer Relevance** *(End-to-End)* | Model answered faithfully from docs — **but dodged the actual question!** | Query rewriting, clearer task instructions, intent classification |
+
+## 2. Retrieval IR Metrics (Know All 3!)
+
+- **`Recall@K`:** *"Of all relevant docs, what % appeared in the top K?"* (Most critical RAG retrieval metric — if the right paragraph isn’t in `top K`, the best LLM on earth cannot save it!)
+- **`Precision@K`:** *"Of the top K retrieved chunks, what % are actually relevant?"* (Low precision fills context with distractors causing **"Lost in the Middle"** mistakes!)
+- **`MRR` (Mean Reciprocal Rank) & `NDCG@K`:** rewards putting the **best answer at rank #1**, not buried at rank #9!
+
+## 3. Claim-Level Citation Verification & Abstention
+
+- **Fake citation trap:** models happily append `[Doc 3]` to a completely fabricated number!
+- **Defense:**
+  1. Require the model to output **structured `(claim, doc_id, exact_quote)`** objects.
+  2. **Deterministically verify** `exact_quote` exists inside `doc_id` (normalized substring check — **0 ms, free!**).
+  3. Run a lightweight **NLI / entailment verifier** checking whether the cited quote *logically entails* the claim (catches subtle sign flips like *"increased by 10%"* vs *"decreased by 10%"*!).
+  4. **Calibrated Abstention:** explicitly test `"missing from corpus"` queries in your eval set and measure **false-refusal rate** vs **hallucination rate** (never tune refusal so high that the bot replies *"I don't know"* to valid questions!).
+
+<Callout type="warning" title="Stale & Conflicting Docs Cause 'True-Sounding' Lies">
+If your vector index contains **both** the 2024 refund policy (30 days) and the 2026 policy (14 days), the LLM has no way to know which wins! Always attach **`effective_date` / `version` / `is_active`** metadata filters and **prune superseded chunks** on re-index!
+</Callout>

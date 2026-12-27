@@ -233,6 +233,16 @@ export const TRACKS: Track[] = [
     summary: 'BPE tokens & attention, KV cache, structured outputs, production RAG (HNSW/BM25/RRF/reranking), agents & MCP, evals, LoRA, security & cost tuning.'
   },
   {
+    id: 'prompt-eval-labs',
+    name: 'Prompt Engineering, Agents & Eval Labs',
+    shortName: 'LLM Evals / Agents',
+    category: 'Backend & Frameworks',
+    version: '2026 AI Ops Ed.',
+    level: 'Mid → Senior',
+    accentColor: 'var(--chart-6)',
+    summary: '5-part prompt contracts & caching, strict JSON Schema decoding, golden eval sets, LLM-as-a-Judge biases & kappa, pass@k vs pass^k, RAG Triad, citations/NLI, tool-calling HITL/sandboxing, indirect injection & TTFT/TPOT FinOps.'
+  },
+  {
     id: 'aws',
     name: 'AWS Cloud Fundamentals',
     shortName: 'AWS Cloud',

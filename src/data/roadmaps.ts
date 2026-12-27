@@ -1106,5 +1106,31 @@ export const ROADMAPS: Roadmap[] = [
         ]
       }
     ]
+  },
+  {
+    id: 'prompt-eval-labs-mastery',
+    title: 'Prompt Engineering, Agents & LLM Eval Labs (2 Weeks)',
+    subtitle: 'Production AI reliability & eval mastery: structured JSON Schema decoding, prompt caching, golden datasets, LLM-as-a-Judge bias calibration, RAG Triad, tool-calling HITL gates, indirect injection defense & TTFT/TPOT FinOps.',
+    weeks: [
+      {
+        week: 'Week 1',
+        focus: 'Prompt Contracts, Evals & Hallucination Defense',
+        tasks: [
+          { id: 'pe-1', label: 'Production Prompting, Structured Outputs & Prompt Caching', href: '/tutorials/prompt-eval-labs/production-prompt-engineering-structured-outputs', kind: 'Lesson' },
+          { id: 'pe-2', label: 'LLM Evals, Golden Sets, Judge Biases & pass^k Gates', href: '/tutorials/prompt-eval-labs/llm-evals-datasets-llm-as-a-judge-calibration', kind: 'Lesson' },
+          { id: 'pe-3', label: 'Hallucination Defense: RAG Triad, Citations & Abstention', href: '/tutorials/prompt-eval-labs/hallucination-defense-grounding-rag-evals', kind: 'Lesson' },
+          { id: 'pe-4', label: 'Drill 28 Prompt, Agent & Eval Interview Flashcards', href: '/interview/prompt-eval-labs', kind: 'Interview' }
+        ]
+      },
+      {
+        week: 'Week 2',
+        focus: 'Agent Reliability, Prompt Injection Defense & FinOps',
+        tasks: [
+          { id: 'pe-5', label: 'Agent Reliability: Tool Calling, Loops, HITL & Sandboxing', href: '/tutorials/prompt-eval-labs/agent-reliability-tool-calling-loops-sandboxing', kind: 'Lesson' },
+          { id: 'pe-6', label: 'Indirect Prompt Injection, Guardrails, TTFT/TPOT & Routing', href: '/tutorials/prompt-eval-labs/prompt-injection-guardrails-latency-cost-ops', kind: 'Lesson' },
+          { id: 'pe-7', label: 'Pass the 20-Question Prompt & LLM Eval MCQ Sprint', href: '/quiz/prompt-eval-labs', kind: 'Quiz' }
+        ]
+      }
+    ]
   }
 ];

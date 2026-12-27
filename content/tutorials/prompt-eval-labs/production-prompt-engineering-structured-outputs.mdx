@@ -1,0 +1,43 @@
+---
+title: "Production Prompt Engineering, Structured Outputs & Prompt Caching"
+shortTitle: "Prompting & Structured Outputs"
+summary: "Build reliable production prompts using delimiter isolation, few-shot selection, constrained JSON Schema outputs, sampling controls, versioning, and prefix prompt caching."
+version: "2026 AI Engineering Ed."
+level: "Beginner → Senior"
+updated: "Dec 2026"
+order: 1
+tags: ["prompt-engineering", "structured-outputs", "llm", "json-schema", "prompt-caching"]
+---
+
+Production prompt engineering is **not** *"write 'You are a 10x expert' and hope for the best."* It is **deterministic contract design** — version-controlled in Git, schema-enforced at decode time, and ordered for cache hits!
+
+## 1. The 5-Part Production Prompt Anatomy
+
+```text
+[1] SYSTEM CONTRACT  → Role, strict boundaries, abstention rule ("say unknown if missing")
+[2] TASK & RUBRIC    → Concrete numbered steps & decision rules (no vague adjectives!)
+[3] FEW-SHOT PAIRS   → 2–4 diverse examples (include 1 edge case & 1 refusal/empty case!)
+[4] OUTPUT SCHEMA    → Strict JSON Schema / Pydantic contract (enum, required, nullable)
+[5] UNTRUSTED INPUT  → Wrapped in explicit delimiters (<document>...</document>)
+```
+
+- **Prefix Ordering for Prompt Caching (50%–90% Cost Drop!):** place **static content FIRST** (System contract → Tool schemas → Few-shot examples) and **dynamic per-request content LAST** (timestamp, user query, retrieved RAG chunks)! Putting `Current time: 2026-12-27T06:55:12Z` at line 1 **destroys your entire prompt cache hit rate**!
+
+## 2. Structured Outputs: Constrained Decoding vs *"Please Return JSON"*
+
+| Approach | Guarantee | Failure Mode |
+| --- | --- | --- |
+| **"Reply in valid JSON only"** | Weak (~90–97%) | Markdown fences, trailing commentary, hallucinated keys, broken escapes |
+| **JSON Mode** | Valid JSON syntax | Still misses required keys or invents invalid enum values |
+| **Structured Outputs (`strict: true` / CFG)** | **~100% schema conformance** (token-masked at decode time!) | Can still produce **factually wrong values** inside valid JSON — validate business invariants! |
+
+<Callout type="tip" title="Add an Explicit 'Reasoning' or 'Quote' Field BEFORE the Label!">
+In classification/extraction schemas, put `evidence_quote` and `reasoning` **before** `final_label` in the JSON field order! Because LLMs generate left-to-right autoregressively, forcing the model to ground evidence *first* measurably boosts classification accuracy!
+</Callout>
+
+## 3. Sampling Controls (`temperature`, `top_p`)
+
+- **`temperature = 0`:** best for extraction, classification, SQL generation, tool calling, and eval reproducibility *(note: minor floating-point/MoE non-determinism can still occur across API batches!)*.
+- **`temperature = 0.6–0.9`:** brainstorming, creative writing, diverse synthetic eval generation.
+- **Rule:** adjust **either** `temperature` **or** `top_p`, rarely both simultaneously!
+- **Treat prompts like code:** store templates in Git, tag version IDs in every production trace log (`prompt_id: "refund-classifier@v4"`), and never ship prompt edits straight to 100% traffic without running an eval suite!
