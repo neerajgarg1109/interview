@@ -1,0 +1,50 @@
+---
+title: "Asynchronous Apex, Integrations, Security & Unit Testing"
+shortTitle: "Async Apex, APIs & Testing"
+summary: "Compare @future, Queueable (+ Finalizer), Batch (50M rows) & Schedulable Apex, handle Callout-after-DML traps, Named Credentials, Platform Events, WITH USER_MODE & @TestSetup."
+version: "Salesforce 2026"
+level: "Mid → Senior"
+updated: "Dec 2026"
+order: 4
+tags: ["salesforce", "async-apex", "integrations", "testing", "security"]
+---
+
+Enterprise Salesforce engineering hinges on **choosing the right Async Apex tool**, building **secure integrations**, enforcing **FLS/CRUD**, and writing **bulkified unit tests**.
+
+## 1. The 4 Asynchronous Apex Mechanisms (Classic Matrix!)
+
+| Mechanism | Max Scale / Scope | Key Strengths | Big Limitations |
+| --- | --- | --- | --- |
+| **`@future`** *(legacy)* | Single call | Quick fire-and-forget; supports `(callout=true)` | **Primitives/IDs ONLY** (no SObjects!); **no job ID**, **cannot chain!** |
+| **`Queueable`** *(preferred!)* | Complex job | Accepts **SObjects & custom types**, returns **`JobId`**, **chaining**, **`System.Finalizer`** error recovery! | Chain depth rules (max stack depth in Developer/Scratch; unlimited in prod with care) |
+| **`Batch Apex`** (`Database.Batchable`) | **Up to `50,000,000` rows!** | `start()` (`QueryLocator`) → `execute()` (chunks of 200, **fresh limits per chunk!**) → `finish()` | Max **5 concurrent** queued/active batches; `Database.Stateful` hurts heap if bloated |
+| **`Schedulable`** | Cron schedule | Runs daily/hourly/monthly via `System.schedule()` + cron expr | Best paired with calling a `Batch` or `Queueable` inside `execute()`! |
+
+> **Interview Tip:** Always say you prefer **`Queueable`** over `@future` for modern code because Queueable accepts SObjects, returns a `JobId` for monitoring, supports **`Database.AllowsCallouts`**, and lets you attach a **`Finalizer`** for guaranteed retry/error logging when an uncatchable LimitException hits!
+
+## 2. Integrations, Callouts & Platform Events
+
+- **`CalloutException: You have uncommitted work pending`:** You **cannot make an HTTP callout in the same transaction *after* DML!** Fixes:
+  1. Perform the **callout BEFORE any DML**, OR
+  2. Offload the callout to **`Queueable` / `@future(callout=true)`**, OR
+  3. Use a **Platform Event** (`Publish After Commit`).
+- **Named Credentials + External Credentials (Best Practice):** Store endpoint URLs, OAuth 2.0 tokens, mutual TLS certs, and API keys declaratively outside Apex code — zero hard-coded secrets, automatic token refresh!
+- **Platform Events vs Change Data Capture (CDC):**
+  - **Platform Events:** Custom pub/sub event bus (`EventBus.publish()`) — ideal for decoupled microservices & ERP syncs.
+  - **CDC:** Auto-streams record `CREATE/UPDATE/DELETE/UNDELETE` deltas with zero custom trigger code (CDC events run as *Automated Process*!).
+
+## 3. Apex Security: CRUD, FLS & SOQL Injection
+
+- **Modern SOQL enforcement:** Append **`WITH USER_MODE`** (enforces Object CRUD + FLS + Sharing in one clause, throwing `QueryException` if denied!) or use **`Security.stripInaccessible(AccessType.READABLE, records)`** to silently strip restricted fields!
+- **Prevent SOQL Injection:** Always use **Apex bind variables (`WHERE Name = :userInput`)**; if dynamic string SOQL is unavoidable, wrap inputs in **`String.escapeSingleQuotes(input)`** and allowlist dynamic field/object names via `Schema.getGlobalDescribe()`.
+
+## 4. Apex Unit Testing (Deployment Gate!)
+
+- **Mandatory production coverage:** **≥ `75%`** across Apex classes (**`>0%`** on every deployed Trigger) — aim for meaningful **assertions**, not fake coverage!
+- **`@TestSetup`:** Creates shared test records **once** and rolls back cleanly per `@IsTest` method (dramatically faster test suites!).
+- **`Test.startTest()` / `Test.stopTest()`:**
+  - Resets a **fresh set of Governor Limits** for the code under test!
+  - Forces **asynchronous jobs (`@future`, `Queueable`, `Batch`)** to execute **synchronously** upon `Test.stopTest()` so you can assert results!
+- **`Test.setMock(HttpCalloutMock.class, ...)`:** Real HTTP callouts are blocked in tests; mock responses deterministically.
+- **`System.runAs(testUser)`:** Tests record-sharing & profile permissions across different roles/users.
+- **Data isolation:** Never use **`@IsTest(SeeAllData=true)`** (makes tests brittle across sandboxes!).

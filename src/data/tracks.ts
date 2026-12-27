@@ -274,6 +274,16 @@ export const TRACKS: Track[] = [
     summary: 'AWS↔Azure↔GCP mapping, Workload Identity/Managed Identity, Azure VNet vs GCP Global VPC, Private Link/PSC, AKS vs GKE Autopilot, Cloud Run, Cosmos DB, Spanner TrueTime, BigQuery, Pub/Sub & FinOps.'
   },
   {
+    id: 'salesforce',
+    name: 'Salesforce (Admin, Apex & LWC)',
+    shortName: 'Salesforce',
+    category: 'Backend & Frameworks',
+    version: 'Salesforce 2026',
+    level: 'Fresher → Senior',
+    accentColor: 'var(--chart-1)',
+    summary: 'Lookup vs Master-Detail, 4-layer Security (Permission Sets, OWD, Role Hierarchy, Sharing Rules, with/inherited sharing), Before/After Flows & Save Order of Execution, Governor Limits, bulkified Triggers, Async Apex (Queueable/Finalizer/Batch/Schedulable), Platform Events, WITH USER_MODE & LWC (@api/@track/@wire/LMS/SFDX).'
+  },
+  {
     id: 'git-linux',
     name: 'Git & Linux Mastery',
     shortName: 'Git & Linux',

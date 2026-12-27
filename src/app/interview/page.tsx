@@ -3,8 +3,8 @@ import type { Metadata } from 'next';
 import { InterviewClient } from '@/components/InterviewClient';
 
 export const metadata: Metadata = {
-  title: 'Interview Prep Flashcards (45 Tracks, 1,260+ Q&As)',
-  description: 'Active-recall interview questions with hints, follow-up traps, and recall grading across 45 tracks including Discrete Math & Verbal Ability, Oracle PL/SQL/MySQL/Enterprise SQL, Deep Learning/PyTorch/NumPy/Pandas, Power BI/Tableau/Excel, TCS NQT/Infosys/Accenture, Amazon LPs, FAANG HLD Case Studies, LLM Evals, Java 21, Spring Boot 3.4, Python/FastAPI/Django, Go, Rust, C#/.NET 9, React 19/Next 16, SQL/DBMS, PostgreSQL, Spark/Airflow, AWS/Azure/GCP, and DSA.',
+  title: 'Interview Prep Flashcards (46 Tracks, 1,288+ Q&As)',
+  description: 'Active-recall interview questions with hints, follow-up traps, and recall grading across 46 tracks including Salesforce (Admin, Apex & LWC), Discrete Math & Verbal Ability, Oracle PL/SQL/MySQL/Enterprise SQL, Deep Learning/PyTorch/NumPy/Pandas, Power BI/Tableau/Excel, TCS NQT/Infosys/Accenture, Amazon LPs, FAANG HLD Case Studies, LLM Evals, Java 21, Spring Boot 3.4, Python/FastAPI/Django, Go, Rust, C#/.NET 9, React 19/Next 16, SQL/DBMS, PostgreSQL, Spark/Airflow, AWS/Azure/GCP, and DSA.',
   alternates: { canonical: '/interview' }
 };
 

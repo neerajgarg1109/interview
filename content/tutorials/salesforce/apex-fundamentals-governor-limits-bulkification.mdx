@@ -1,0 +1,84 @@
+---
+title: "Apex Fundamentals: Governor Limits, Bulkification, Triggers & SOQL/SOSL"
+shortTitle: "Apex & Governor Limits"
+summary: "Master multi-tenant Governor Limits, bulkified Trigger Handler patterns, recursion guards, Database.insert partial success, SOQL vs SOSL, Selective Queries & relationship queries."
+version: "Salesforce 2026"
+level: "Fresher → Senior"
+updated: "Dec 2026"
+order: 3
+tags: ["salesforce", "apex", "governor-limits", "soql", "triggers"]
+---
+
+Because Salesforce runs thousands of customers on shared multi-tenant servers, **Governor Limits** strictly cap every transaction so no single rogue loop can starve neighboring orgs.
+
+## 1. Must-Know Per-Transaction Governor Limits
+
+| Limit | **Synchronous** | **Asynchronous** |
+| --- | --- | --- |
+| **SOQL queries** | **`100`** | **`200`** |
+| **Total SOQL rows retrieved** | **`50,000`** | **`50,000`** |
+| **DML statements** | **`150`** | **`150`** |
+| **Total DML rows processed** | **`10,000`** | **`10,000`** |
+| **CPU time** | **`10,000 ms` (10s)** | **`60,000 ms` (60s)** |
+| **Heap size** | **`6 MB`** | **`12 MB`** |
+| **HTTP Callouts** | **`100`** (max 120s cumulative) | **`100`** (max 120s cumulative) |
+
+> **Subtle limit note:** A **Trigger executes in batches of `200` records**! So inserting 450 records via Data Loader fires the trigger **3 times** (`200 + 200 + 50`) — all **sharing the exact same 100 SOQL / 150 DML transaction limits!**
+
+## 2. Bulkification & Trigger Framework Best Practices
+
+**3 Golden Rules of Apex Triggers:**
+1. **One Trigger per Object:** Guarantees deterministic execution order across handlers (never scatter 4 triggers on `Account`!).
+2. **Logic-less Trigger + Handler Class:** Delegate to a testable handler class (`AccountTriggerHandler.cls`).
+3. **100% Bulkified:** Collect IDs in a `Set<Id>`, run **1 SOQL outside the loop**, index results in a `Map<Id, SObject>`, and perform **1 DML outside the loop**!
+
+```apex
+trigger OpportunityTrigger on Opportunity (after update) {
+    OpportunityTriggerHandler.handle(Trigger.new, Trigger.oldMap, Trigger.operationType);
+}
+
+public with sharing class OpportunityTriggerHandler {
+    private static Set<Id> processedIds = new Set<Id>(); // Recursion guard!
+
+    public static void handle(List<Opportunity> newList, Map<Id, Opportunity> oldMap,
+                              System.TriggerOperation op) {
+        if (op != System.TriggerOperation.AFTER_UPDATE) return;
+
+        Set<Id> acctIds = new Set<Id>();
+        for (Opportunity o : newList) {
+            if (o.StageName == 'Closed Won'
+                && oldMap.get(o.Id).StageName != 'Closed Won'
+                && processedIds.add(o.Id)) {
+                acctIds.add(o.AccountId);
+            }
+        }
+        if (acctIds.isEmpty()) return;
+
+        List<Account> accts = [SELECT Id, Last_Won_Date__c FROM Account WHERE Id IN :acctIds];
+        for (Account a : accts) a.Last_Won_Date__c = Date.today();
+        Database.update(accts, false); // Partial success!
+    }
+}
+```
+
+> **Recursion Guard Trap:** Don’t use a plain `static Boolean hasRun = false;`! If a transaction inserts **400 records** (two batches of `200`), a Boolean guard **silently skips batch #2 (rows 201–400)!** Use a **`Set<Id>` of processed record IDs** instead!
+
+## 3. `insert` vs `Database.insert(list, false)`
+
+- **DML keyword (`insert list`):** **All-or-nothing** — if 1 of 200 records fails validation, **all 200 roll back** and a `DmlException` fires!
+- **`Database.insert(list, false)` (`allOrNone = false`):** **Partial success!** Valid 199 records save; inspect `Database.SaveResult[]` to log errors on the 1 bad record!
+
+## 4. SOQL vs SOSL & Selective Query Tuning
+
+| Feature | **SOQL** (*Object Query*) | **SOSL** (*Search Language*) |
+| --- | --- | --- |
+| **Targets** | **1 object** (+ parent/child relationships) | **Multiple objects simultaneously** |
+| **Best for** | Exact structured filters (`WHERE`, `GROUP BY`, `LIMIT`) | Full-text **keyword search** across names/emails/notes |
+| **Governor limit** | `100` sync / `200` async | **`20` per transaction** (max `2,000` rows!) |
+| **Returns** | `List<SObject>` / `Map<Id, SObject>` | `List<List<SObject>>` |
+
+- **Relationship queries:**
+  - *Child → Parent (dot notation, up to 5 levels):* `SELECT Name, Account.Owner.Name FROM Contact`
+  - *Parent → Child (inner subquery):* `SELECT Name, (SELECT LastName FROM Contacts) FROM Account`
+- **Large Data Volumes (`>200k` rows) — Avoid `Non-Selective Query Exception`:** Filter on **indexed fields** (`Id`, `Name`, `OwnerId`, `CreatedDate`, `External ID`, `Unique`, `Lookup/M-D`). Avoid leading wildcards (`LIKE '%acme'`), `!=`, `NOT IN`, or unindexed formula fields!
+- **`FOR LOOP` SOQL (`for (Account a : [SELECT ...])`):** Streams rows in chunks of 200 internally, keeping **Heap Size tiny** (prevents `Apex heap size too large`!).

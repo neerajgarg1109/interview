@@ -1,0 +1,56 @@
+---
+title: "Lightning Web Components (LWC): Lifecycle, @wire, Events, LMS & SFDX"
+shortTitle: "LWC & SFDX Deployment"
+summary: "Master LWC lifecycle hooks, @api/@track/@wire reactivity, cacheable vs imperative Apex, Parent/Child & LMS communication, Shadow DOM, LDS & SFDX DevOps."
+version: "Salesforce 2026"
+level: "Beginner → Senior"
+updated: "Dec 2026"
+order: 5
+tags: ["salesforce", "lwc", "javascript", "frontend", "sfdx"]
+---
+
+**Lightning Web Components (LWC)** replaced legacy Aura using **native Web Standards** (ES modules, Custom Elements, Shadow DOM) — giving Salesforce developers near-native browser speed and clean reactivity.
+
+## 1. LWC Lifecycle Hooks (Exact Execution Order)
+
+1. **`constructor()`:** Runs when component is instantiated (**Parent → Child**). Do **NOT** access child DOM or `@api` attributes yet! Must call `super()` first.
+2. **`connectedCallback()`:** Runs when inserted into the DOM (**Parent → Child**). Ideal for fetching data, subscribing to LMS, or initializing state.
+3. **`render()`** *(rarely overridden)*: Chooses which HTML template to render.
+4. **`renderedCallback()`:** Runs after **every render** (**Child → Parent**!). Guard one-time DOM setup with a boolean flag — **mutating reactive state blindly here causes an infinite loop!**
+5. **`disconnectedCallback()`:** Runs when removed from DOM — **unsubscribe from LMS / `empApi` / clear timers!**
+6. **`errorCallback(error, stack)`:** Error boundary catching errors in **descendant** components.
+
+## 2. Decorators (`@api`, `@track`, `@wire`)
+
+- **All primitive fields are reactive by default!**
+- **`@api`:** Exposes a **public property or method** to parent components / Lightning App Builder (**read-only inside the child** — never mutate an `@api` prop directly!).
+- **`@track`:** Only needed today to observe **deep mutations inside objects/arrays** (e.g., `this.user.name = 'A'` or `this.items.push(x)`). *(Reassigning a new object/array `this.items = [...this.items, x]` is reactive even without `@track`!)*
+- **`@wire`:** Reactive data adapter bound to Lightning Data Service (LDS) or **`@AuraEnabled(cacheable=true)`** Apex!
+  - Use **`$propName`** (`{ accountId: '$recordId' }`) so LWC **re-fires automatically** when `recordId` changes!
+
+### Wired Apex (`@wire`) vs Imperative Apex
+
+| Trait | **`@wire` (`cacheable=true`)** | **Imperative Call (`myApex().then(...)`)** |
+| --- | --- | --- |
+| **Caching** | **Client-side LDS cache** (fast!) | **No automatic cache** (always hits server) |
+| **DML Allowed?** | **NO!** (`cacheable=true` forbids DML!) | **Yes!** (required for `insert`/`update`/`delete`) |
+| **When it runs** | Automatically on load & when `$param` changes | Explicitly inside event handlers (`onclick`) |
+| **Refresh cached wire** | Call **`refreshApex(wiredResult)`** (pass the *provisioned result*, NOT `.data`!) | Re-call the promise |
+
+## 3. Component Communication Patterns (3 Directions!)
+
+| Direction | Mechanism |
+| --- | --- |
+| **Parent → Child** | Pass **`@api` property** or invoke child’s **`@api` method** via `this.template.querySelector('c-child').reset()` |
+| **Child → Parent** | Dispatch **`CustomEvent`** (`this.dispatchEvent(new CustomEvent('selected', { detail: { id } }))`); listen with **`onselected={handle}`** |
+| **Unrelated / Siblings / Aura↔LWC** | **Lightning Message Service (LMS)** via a shared `.messageChannel-meta.xml` (`publish`, `subscribe`, `unsubscribe`)! |
+
+- **Shadow DOM encapsulation:** Parent CSS cannot leak into a child component’s Shadow DOM (and vice versa). Customize standard `lightning-*` base components using **SLDS Styling Hooks (`--slds-c-*`)**!
+- **Lightning Data Service (LDS):** Prefer `lightning-record-form` / `getRecord` / `updateRecord` over custom Apex for single-record CRUD — gets automatic **CRUD/FLS/Sharing enforcement + shared cross-component caching**!
+
+## 4. Modern Salesforce DevOps (SFDX & CI/CD)
+
+- **Source-driven development:** Store metadata in **Git** (`force-app/main/default/...`) using the **`sf` CLI** (`sf project deploy start`).
+- **Orgs pipeline:** **Scratch Orgs / Dev Sandboxes** → **QA/UAT Sandbox** → **Partial/Full Copy Sandbox** → **Production** (validate with `--test-level RunLocalTests` before quick-deploying!).
+- **Deployment options:** Legacy **Change Sets** (manual, slow) vs **CI/CD (`sfdx-git-delta` + GitHub Actions / GitLab)** vs **Unlocked Packages** (versioned, modular enterprise releases!).
+- **Custom Metadata Types (`__mdt`) vs Custom Settings:** Prefer **`__mdt`** for config flags/mappings because both **schema AND data rows deploy cleanly** through CI/CD & packages (and reading them costs **0 SOQL queries!**).

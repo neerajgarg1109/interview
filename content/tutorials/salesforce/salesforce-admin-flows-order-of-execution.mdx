@@ -1,0 +1,58 @@
+---
+title: "Salesforce Flows & Exact Order of Execution (20-Step Save Lifecycle)"
+shortTitle: "Flows & Order of Execution"
+summary: "Master Before-Save vs After-Save Record-Triggered Flows, Screen/Scheduled Flows, retiring Workflow/Process Builder, and the exact Salesforce Save Order of Execution."
+version: "Salesforce 2026"
+level: "Fresher → Senior"
+updated: "Dec 2026"
+order: 2
+tags: ["salesforce", "flows", "order-of-execution", "automation", "admin"]
+---
+
+With Workflow Rules and Process Builder retired, **Salesforce Flow** is the sole declarative automation tool — and the **Order of Execution** is the single most frequently asked architectural question in interviews.
+
+## 1. Before-Save vs After-Save Record-Triggered Flows
+
+| Feature | **Before-Save** (*Fast Field Updates*) | **After-Save** (*Actions & Related Records*) |
+| --- | --- | --- |
+| **Speed** | **~10× faster!** (modifies `$Record` in memory — **NO extra DML!**) | Slower (runs extra DML/callouts after ID exists) |
+| **Record `Id` populated?** | **No** (on `INSERT`) | **Yes!** |
+| **Update triggering record** | **Direct assignment to `$Record`** | Requires explicit `Update Records` DML (fires re-save!) |
+| **Create child records / Email / Callout** | **Not allowed** | **Yes** (async path for HTTP callouts!) |
+| **Equivalent in Apex** | `before insert / before update` trigger | `after insert / after update` trigger |
+
+### Other Flow Types to Know
+- **Screen Flow:** Interactive UI wizard (launched via Quick Action, Utility Bar, Experience Cloud, or Lightning page).
+- **Scheduled-Triggered Flow:** Runs on a schedule across matching records (automatically bulkified in batches of 200!).
+- **Platform Event-Triggered Flow:** Event-driven async handler reacting to custom Platform Events.
+- **Autolaunched Flow (No Trigger):** Reusable subflow invoked by Apex, REST API, or another Flow.
+
+> **Flow Best Practice:** Never put `Get Records` / `Create` / `Update` / `Delete` elements **inside a Loop** — collect into a **Record Collection Variable** and perform **1 single DML element after the Loop**!
+
+## 2. The Salesforce Save Order of Execution (Memorize This Sequence!)
+
+When a record is inserted or updated (save pipeline):
+
+1. **Load original record** & initialize field values.
+2. **System Validation Rules** (field lengths, data types, required layout fields — UI only).
+3. **`Before-Save` Record-Triggered Flows** (Fast Field Updates!).
+4. **`Before` Apex Triggers** (can mutate `Trigger.new` with no extra DML).
+5. **System Validation** runs *again* (skips page-layout requiredness!) + **Custom Validation Rules**!
+6. **Duplicate Rules** run (block or alert!).
+7. **Save record to database** (generates `Id` on insert, **NOT committed yet!**).
+8. **`After` Apex Triggers** (`Trigger.new` is read-only; `Id` is now available!).
+9. **Assignment Rules** (Lead/Case) → **Auto-Response Rules** → **Workflow Rules** (legacy — if field update occurs, re-runs Before/After triggers **once more!**).
+10. **Escalation Rules** (Case) & **Entitlement Rules**.
+11. **`After-Save` Record-Triggered Flows** (Actions & Related Records!).
+12. **Parent Roll-Up Summary Fields** recalculate (if child changed → triggers parent save!).
+13. **Criteria-Based Sharing Rules** evaluate.
+14. **Commit all DML to the database!**
+15. **Post-Commit Logic:** Send emails, execute **asynchronous Flow paths**, `@future`, Queueable Apex, and Platform Events with *Publish After Commit*.
+
+> **Why is `After-Save` Flow vs `Validation Rule` a classic interview trap?** Because **Custom Validation Rules run at Step 5** — **AFTER** `Before-Save` Flow (Step 3) and `Before` Trigger (Step 4), **BEFORE** `After` Trigger (Step 8) and `After-Save` Flow (Step 11)! So a `Before-Save` Flow can *populate* a required field so the Validation Rule passes!
+
+## 3. Declarative (Flow) vs Code (Apex) — How to Choose
+
+- **Choose Flow:** Simple field defaults, single-object branching, approval handoffs, admin-maintained wizards, low-volume related creates.
+- **Choose Apex:** Complex cross-object Map/Set processing, strict `try/catch`/logging, 50,000+ record batching, custom HTTP integrations with retry/parsing, high-frequency CPU-sensitive triggers, or unit-test-critical financial logic.
+- **Golden Rule:** Keep **one automation orchestration strategy per object** — avoid mixing overlapping Flows + Apex triggers mutating the same fields!

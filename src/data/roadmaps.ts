@@ -1236,5 +1236,31 @@ export const ROADMAPS: Roadmap[] = [
         ]
       }
     ]
+  },
+  {
+    id: 'salesforce-mastery',
+    title: 'Salesforce Admin, Apex & LWC Mastery (2 Weeks)',
+    subtitle: 'Enterprise CRM interview prep: Data Model/OWD/Sharing Rules, Before/After Flows & Order of Execution, Governor Limits & bulkified Triggers, Async Apex (Queueable/Batch/Platform Events), WITH USER_MODE, and LWC (@api/@track/@wire/LMS/SFDX).',
+    weeks: [
+      {
+        week: 'Week 1',
+        focus: 'Admin, Security Model, Flows & Order of Execution',
+        tasks: [
+          { id: 'sf-1', label: 'Data Model, Lookup vs Master-Detail & 4-Layer Security (OWD)', href: '/tutorials/salesforce/salesforce-data-model-security-sharing-owd', kind: 'Lesson' },
+          { id: 'sf-2', label: 'Record-Triggered Flows & Exact Save Order of Execution', href: '/tutorials/salesforce/salesforce-admin-flows-order-of-execution', kind: 'Lesson' },
+          { id: 'sf-3', label: 'Apex Governor Limits, Bulkification, Triggers & SOQL/SOSL', href: '/tutorials/salesforce/apex-fundamentals-governor-limits-bulkification', kind: 'Lesson' },
+          { id: 'sf-4', label: 'Drill 28 Salesforce Admin, Apex & LWC Flashcards', href: '/interview/salesforce', kind: 'Interview' }
+        ]
+      },
+      {
+        week: 'Week 2',
+        focus: 'Async Apex, Integrations, LWC & SFDX DevOps',
+        tasks: [
+          { id: 'sf-5', label: 'Async Apex (@future/Queueable/Batch), Callouts & Testing', href: '/tutorials/salesforce/apex-async-integrations-testing-security', kind: 'Lesson' },
+          { id: 'sf-6', label: 'LWC Lifecycle, @wire vs Imperative, LMS, Shadow DOM & SFDX', href: '/tutorials/salesforce/lwc-architecture-wire-events-deployment', kind: 'Lesson' },
+          { id: 'sf-7', label: 'Pass the 20-Question Salesforce MCQ Sprint', href: '/quiz/salesforce', kind: 'Quiz' }
+        ]
+      }
+    ]
   }
 ];

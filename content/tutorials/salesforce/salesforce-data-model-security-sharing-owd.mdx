@@ -1,0 +1,58 @@
+---
+title: "Salesforce Data Model, Relationships & 4-Layer Security (OWD, Roles, Sharing)"
+shortTitle: "Data Model & Security"
+summary: "Master Standard vs Custom objects, Lookup vs Master-Detail relationships, Roll-Up Summary limits, Profiles vs Permission Sets, OWD, Role Hierarchy, Sharing Rules & Apex sharing."
+version: "Salesforce 2026"
+level: "Fresher → Senior"
+updated: "Dec 2026"
+order: 1
+tags: ["salesforce", "admin", "security", "owd", "data-model"]
+---
+
+Every **Salesforce Admin, Developer, and Consultant** interview begins with two pillars: **Relationships (Lookup vs Master-Detail)** and **Record-Level Security (who can see what?)**.
+
+## 1. Lookup vs Master-Detail Relationships (Guaranteed Question!)
+
+| Feature | Lookup | Master-Detail (M-D) |
+| --- | --- | --- |
+| **Coupling** | Loosely coupled (child optional) | **Tightly coupled** (child **requires** parent!) |
+| **Cascade Delete** | No (clears lookup field by default) | **Yes!** Deleting parent deletes all children |
+| **Child `OwnerId` & Sharing** | Child has its **own** owner & OWD | **Inherited from Master** (no independent owner!) |
+| **Roll-Up Summary Fields** | **No** (use Flow/Apex instead) | **Yes!** (`COUNT`, `SUM`, `MIN`, `MAX` — up to 25/object!) |
+| **Max per object** | Up to **40** lookups | Max **2** Master-Detail fields per object |
+| **Existing rows conversion** | Anytime | Convert Lookup → M-D **only if ALL children have a parent populated!** |
+
+- **Many-to-Many (Junction Object):** Create a custom junction object with **2 Master-Detail fields** (first created = **Primary Master**, driving look-and-feel & ownership!).
+- **Self-Relationship:** Lookup from an object to itself (e.g., `Account.ParentId`).
+- **Hierarchical Relationship:** Only on the **`User`** object (e.g., `ManagerId`).
+
+## 2. The 4-Layer Salesforce Security Model
+
+Access flows from broadest gate (**Org**) down to individual row (**Record**):
+
+1. **Org Level:** IP Login Ranges, Trusted IPs, Login Hours, MFA / SSO (SAML/OIDC).
+2. **Object Level (CRUD):** **Profiles** (1 per user — baseline) + **Permission Sets & Permission Set Groups** (additive — **Salesforce’s modern best practice!** Use Muting Permission Sets inside Groups to remove a specific permission).
+3. **Field Level (FLS):** Field visibility (`Read` / `Edit`) controlled via Permission Sets / Profiles (strictly overrides Page Layouts!).
+4. **Record Level (Row access — "Who opens which record?"):** Starts with the **most restrictive** baseline (**OWD**) and **opens access UP** through the funnel:
+
+```text
+OWD (Most Restrictive Baseline: Private | Public Read Only | Public Read/Write)
+  ↓  + Role Hierarchy       ("Grant Access Using Hierarchies" — vertical roll-up)
+  ↓  + Sharing Rules        (Criteria-based OR Owner-based — horizontal sharing!)
+  ↓  + Manual / Team Sharing (Ad-hoc row sharing via Account/Case Teams)
+  ↓  + Apex Managed Sharing  (Custom `__Share` table rows — programmatic rules!)
+  ↓  + Restriction Rules     (Narrow down access further where enabled!)
+```
+
+> **#1 Security Interview Rule:** **Sharing Rules & Role Hierarchy can ONLY GRANT extra access — they can NEVER restrict OWD!** If Manager shouldn’t see peers’ records, set OWD to **`Private`** first!
+
+## 3. Sharing Keywords in Apex (`with sharing` vs `without sharing`)
+
+- **`with sharing`:** Enforces the running user’s **record-level sharing rules** (OWD/Roles/Sharing). *Default best practice!*
+- **`without sharing`:** Bypasses record-level sharing (**system mode** for record visibility — useful for dedup checks or rollup services).
+- **`inherited sharing`:** Inherits the caller’s sharing context — and **safely defaults to `with sharing`** when invoked as the top-level entry point (e.g., Aura/LWC/REST)!
+- **Critical trap:** `with sharing` enforces **Record Sharing ONLY** — it does **NOT** automatically enforce Object CRUD or Field-Level Security (FLS)! Use **`WITH USER_MODE`** in SOQL or **`Security.stripInaccessible()`**!
+
+## 4. Schema Gotchas Worth Knowing
+- **15-char vs 18-char Salesforce ID:** 15-char is **case-sensitive** (UI URLs); 18-char adds a 3-char checksum making it **case-insensitive** (safe for Excel `VLOOKUP` & external BI tools!).
+- **Record Types vs Page Layouts:** Record Types segment **business processes & picklist values**; Page Layouts (and **Dynamic Forms** on Lightning pages) control **field arrangement & requiredness**.
