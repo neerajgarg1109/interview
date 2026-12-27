@@ -1,10 +1,11 @@
 export const SITE_NAME = 'Tech Interview Ready';
 export const SITE_TAGLINE = 'Modern CS, B.Tech/MCA, Spring Boot & Interview Prep';
 export const SITE_DESCRIPTION =
-  'Crack technical, aptitude & HR interviews and B.Tech/MCA/GATE exams with 197 interactive MDX guides, 12 live visualizers, 1036+ active-recall Q&As, and 740 timed MCQs covering Java 21, Python 3.13, FastAPI & Django/DRF, Go 1.24, Rust 2024, C# 13 / .NET 9, PHP 8.4 & Laravel 12, Kotlin & Flutter, C & C++23, Node.js/Express & GraphQL, SQL/DBMS, PostgreSQL 17, MongoDB/Redis & NoSQL, Spring Boot 3.4, HTML5 & CSS3, React 19 & Next.js 16, Angular 19 & Vue 3.5, System Design, Microservices & Apache Kafka, DevOps/K8s, Testing/QA, Cybersecurity/OWASP/OAuth 2.1, AI/LLM & RAG, Data Science & ML, Apache Spark & Airflow (Data Eng), AWS, Azure & GCP Cloud, Git & Linux, Aptitude & Logical Reasoning, Software Engineering & SDLC, COA & Theory of Computation, Behavioral/HR, JavaScript/TypeScript, and DSA.';
+  'Crack technical, aptitude & HR interviews and B.Tech/MCA/GATE exams with 202 interactive MDX guides, 12 live visualizers, 1064+ active-recall Q&As, and 760 timed MCQs covering TCS NQT, Infosys, Accenture & Wipro Placements, Java 21, Python 3.13, FastAPI & Django/DRF, Go 1.24, Rust 2024, C# 13 / .NET 9, PHP 8.4 & Laravel 12, Kotlin & Flutter, C & C++23, Node.js/Express & GraphQL, SQL/DBMS, PostgreSQL 17, MongoDB/Redis & NoSQL, Spring Boot 3.4, HTML5 & CSS3, React 19 & Next.js 16, Angular 19 & Vue 3.5, System Design, Microservices & Apache Kafka, DevOps/K8s, Testing/QA, Cybersecurity/OWASP/OAuth 2.1, AI/LLM & RAG, Data Science & ML, Apache Spark & Airflow (Data Eng), AWS, Azure & GCP Cloud, Git & Linux, Aptitude & Logical Reasoning, Software Engineering & SDLC, COA & Theory of Computation, Behavioral/HR, JavaScript/TypeScript, and DSA.';
 
 export const SITE_KEYWORDS = [
   'technical interview preparation',
+  'TCS NQT Ninja Digital Prime Infosys SP DSE Accenture pseudocode Wipro Cognizant GenC Capgemini placement questions',
   'Apache Spark PySpark Catalyst AQE Airflow DAGs Delta Lake Iceberg Parquet interview questions',
   'FastAPI Pydantic v2 ASGI Django ORM DRF Celery SQLAlchemy interview questions',
   'Azure AKS Cosmos DB VNet GCP GKE Cloud Run BigQuery Spanner interview questions',

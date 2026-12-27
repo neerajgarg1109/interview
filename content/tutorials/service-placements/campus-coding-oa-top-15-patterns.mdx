@@ -1,0 +1,72 @@
+---
+title: "Top 15 Coding Patterns That Crack 85% of Campus Placement OAs"
+shortTitle: "Top 15 OA Coding Patterns"
+summary: "Compact Python & Java pattern cheat-sheet covering HashMaps, Two Pointers, Prefix Sum, Sieve/GCD, Kadane, Stack Brackets, Matrix tricks, and basic DP for service OAs."
+version: "2026 Placement Ed."
+level: "Fresher → Placement"
+updated: "Dec 2026"
+order: 4
+tags: ["coding-oa", "dsa", "placements", "python", "java", "patterns"]
+---
+
+You do **not** need 500 LeetCode Hards to crack TCS Digital/Prime, Accenture, Wipro, or Cognizant GenC Next! Mastering these **15 repeatable patterns** covers **85%+** of campus Online Assessment (OA) coding questions.
+
+## 1. Pattern Recognition Cheat-Sheet
+
+| # | Clue in Problem Statement | Pattern to Use | Time |
+| --- | --- | --- | --- |
+| 1 | Count occurrences / duplicates / first unique | **HashMap / `int[26]` freq array** | `O(n)` |
+| 2 | Subarray sum equals `K` (with negatives!) | **Prefix Sum + HashMap** | `O(n)` |
+| 3 | Max sum contiguous subarray | **Kadane’s Algorithm** | `O(n)` |
+| 4 | Max/min window of size `K` or valid substring | **Sliding Window** | `O(n)` |
+| 5 | Move zeros / reverse / sorted pair sum | **Two Pointers (in-place!)** | `O(n)` |
+| 6 | Rotate array by `K` positions | **3-Step Reverse (`k %= n`!)** | `O(n)` / `O(1)` |
+| 7 | Balanced `()[]{}` / next greater element | **Stack / Monotonic Stack** | `O(n)` |
+| 8 | GCD / LCM / coprime / fraction reduce | **Euclidean `gcd(a, b)`** | `O(log min(a,b))` |
+| 9 | Count primes up to `N` (`10^6`) | **Sieve of Eratosthenes** | `O(n log log n)` |
+| 10 | Anagram / palindrome / Caesar cipher / toggle case | **Char ASCII math / frequency** | `O(n)` |
+| 11 | Binary / decimal / octal / base-K conversion | **Mod & divide loop** | `O(log n)` |
+| 12 | Rotate matrix 90° / spiral / diagonal diff | **Transpose + reverse rows** | `O(n²)` |
+| 13 | Meeting rooms / activity selection / min platforms | **Greedy (sort by end time!)** | `O(n log n)` |
+| 14 | Ways to climb stairs / house robber / grid paths | **1D/2D Dynamic Programming** | `O(n)` / `O(mn)` |
+| 15 | Shortest path in unweighted grid / islands | **BFS Queue / DFS Flood Fill** | `O(mn)` |
+
+## 2. Three Instant Copy-Ready Templates (Python)
+
+```python
+# Pattern #2: Count subarrays summing to K (works with negative numbers!)
+def count_subarrays(nums, k):
+    seen = {0: 1}
+    prefix = ans = 0
+    for x in nums:
+        prefix += x
+        ans += seen.get(prefix - k, 0)
+        seen[prefix] = seen.get(prefix, 0) + 1
+    return ans
+
+# Pattern #3: Kadane's Algorithm (handles all-negative arrays!)
+def max_subarray(nums):
+    cur = best = nums[0]
+    for x in nums[1:]:
+        cur = max(x, cur + x)
+        best = max(best, cur)
+    return best
+
+# Pattern #6: Rotate array right by K in O(1) extra space
+def rotate_right(arr, k):
+    n = len(arr)
+    if n == 0:
+        return arr
+    k %= n
+    arr.reverse()
+    arr[:k] = reversed(arr[:k])
+    arr[k:] = reversed(arr[k:])
+    return arr
+```
+
+## 3. Fast Input / Edge-Case Checklist Before Submitting
+
+- **Always guard:** empty input (`n == 0`), single element (`n == 1`), all negatives, all equal values, `k > n` (do `k %= n`!), and `n = 10^5` (`O(n²)` TLEs — aim for `O(n)` or `O(n log n)`!).
+- **Java fast I/O:** for large inputs, prefer `BufferedReader` + `StringTokenizer` + `StringBuilder` over repeated `Scanner.nextInt()` + `System.out.println()` in a loop.
+- **Python recursion limit:** if writing DFS on a big graph/tree, add `sys.setrecursionlimit(10**6)` or convert to an iterative stack!
+- **Pass partial cases first:** write a clean brute-force if stuck with 10 minutes left to bank 40–60% points, then optimize!

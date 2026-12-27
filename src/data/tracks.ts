@@ -91,6 +91,17 @@ export const TRACKS: Track[] = [
     summary: 'Numbers/cyclicity, %/profit-loss, Time & Work LCM, pipes/trains/boats, ratios/alligation, SI/CI, P&C/probability/Bayes, top puzzles, syllogisms, clocks, calendars & DI.'
   },
   {
+    id: 'service-placements',
+    name: 'TCS NQT, Infosys & Accenture Prep',
+    shortName: 'Placements Pack',
+    category: 'B.Tech & MCA Core',
+    version: '2026 Hiring Ed.',
+    level: 'Fresher → Placement',
+    accentColor: 'var(--chart-1)',
+    semesterHint: 'TCS / Infy / Accenture / Wipro',
+    summary: 'TCS NQT (Ninja/Digital/Prime), Infosys SE/DSE/SP & Accenture ASE/AASE pseudocode, Wipro essay, Cognizant GenC SQL clusters, Capgemini games, top 15 OA coding patterns & TR/MR/HR scripts.'
+  },
+  {
     id: 'software-engineering',
     name: 'Software Engineering & SDLC',
     shortName: 'Software Eng',

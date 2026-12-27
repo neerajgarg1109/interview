@@ -1,0 +1,54 @@
+---
+title: "Infosys (SE/DSE/SP) & Accenture (ASE/AASE): Pseudocode & Round Strategy"
+shortTitle: "Infosys & Accenture Prep"
+summary: "Master Infosys (SE/DSE/SP) and Accenture (ASE/AASE) round flows, bitwise & recursion pseudocode tracing, Cloud/MS Office/Network MCQs, and greedy/DP coding."
+version: "2026 Placement Ed."
+level: "Fresher → Placement"
+updated: "Dec 2026"
+order: 2
+tags: ["infosys", "accenture", "pseudocode", "placements", "dse", "sp"]
+---
+
+Both **Infosys** and **Accenture** rely heavily on **pseudocode tracing**, **technical MCQs (Cloud/Networking/MS Office/Security)**, and **clean greedy/DP coding** — making them very different from pure DSA product OAs. *(Exact round formats and cutoffs evolve per hiring season; treat this as a core syllabus checklist.)*
+
+## 1. Infosys Hiring Tracks (SE vs DSE vs SP)
+
+| Track | Coding Bar | Key Focus Areas |
+| --- | --- | --- |
+| **System Engineer (SE)** | Usually online test (Reasoning, Quant, Verbal, **Pseudocode**, Puzzles) — no heavy coding round in standard drives | Speed in **pseudocode**, syllogisms, DI, and clean TR basics |
+| **DSE (Digital Specialist Engineer)** | **3 coding problems** (Easy + Medium + Hard, ~3 hrs in HackWithInfy / SP-DSE OA) | Greedy, Hashing, Prefix Sum, Sorting, Basic DP & Strings |
+| **SP (Specialist Programmer)** | Must solve **2–3 tough coding problems** cleanly | **DP (Knapsack, LIS, Grid), Graphs (BFS/DFS/Dijkstra), Bitmask/Segment logic**, strict `O(n log n)` |
+
+- **Infosys Pseudocode favorites:** bitwise operators (`&`, `|`, `^`, `<<`, `>>`), static/global variable mutation across recursion calls, nested `for` loop dry-runs with `continue`/`break`, and string ASCII arithmetic.
+
+## 2. Accenture Round-by-Round Blueprint (ASE / AASE)
+
+1. **Cognitive & Technical Assessment (Eliminatory):**
+   - English, Critical Reasoning, Abstract Reasoning.
+   - **Common Applications & MS Office** (shortcuts, Excel `VLOOKUP`/`INDEX-MATCH`, `$A$1` absolute vs relative refs, Word mail merge, PowerPoint slide master).
+   - **Pseudocode** (15–18 fast dry-run questions!).
+   - **Fundamentals of Networking, Security & Cloud** (OSI layers, TCP vs UDP, IaaS/PaaS/SaaS, SQLi/phishing/CIA triad, public/private/hybrid cloud).
+2. **Coding Round:** **2 coding problems** (~45 min). Classic patterns: count valid passwords, ratchet/house-food array prefix sum, carry count on addition, string replace characters, binary string bitwise evaluation (`A`=AND, `B`=OR, `C`=XOR).
+3. **Communication Round (AI Voice Assessment):** quiet room, clear steady pace, no filler words (*"um", "like"*), repeat/paraphrase sentences accurately.
+4. **Final Interview:** friendly deep-dive on projects, team conflict, certifications, and core CS (DBMS/OOP/OS).
+
+## 3. Master Pseudocode Dry-Run Technique (Zero Silly Errors!)
+
+```text
+Function fun(a, b)
+  If (a > 0 AND b > 0)
+    Return fun(a - 1, b - 2) + fun(a - 2, b - 1)
+  End If
+  Return a + b
+End Function
+```
+
+**4-step tracing rule:**
+1. Build a tiny **variable trace table** (`iter | a | b | out`) instead of calculating in your head!
+2. Watch **`^` (XOR)** carefully: `x ^ x = 0`, `x ^ 0 = x`, **never confuse XOR with exponentiation!**
+3. Check **integer division** (`5 / 2 = 2` in C/Java pseudocode) and **modulo** (`a % b`).
+4. Check **operator precedence**: `()` → `* / %` → `+ -` → `<< >>` → `< >` → `&` → `^` → `|` → `&&` → `||`.
+
+<Callout type="tip" title="Pass All Hidden Cases in Accenture Coding">
+Read the problem statement's **null / empty / return `-1` rules** word-for-word! Almost every Accenture coding question explicitly specifies `if arr is None or n == 0: return -1` — missing that single guard loses 2–3 hidden test cases!
+</Callout>

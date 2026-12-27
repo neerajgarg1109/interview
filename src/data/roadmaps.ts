@@ -1028,5 +1028,31 @@ export const ROADMAPS: Roadmap[] = [
         ]
       }
     ]
+  },
+  {
+    id: 'service-placements-mastery',
+    title: 'TCS NQT, Infosys & Accenture Placement Sprint (2 Weeks)',
+    subtitle: 'Complete campus placement prep: TCS Ninja/Digital/Prime, Infosys SE/DSE/SP, Accenture pseudocode & Cloud MCQs, Wipro/Cognizant/Capgemini signatures, top 15 OA patterns & TR/MR/HR scripts.',
+    weeks: [
+      {
+        week: 'Week 1',
+        focus: 'Company Exam Blueprints, Pseudocode & OA Signatures',
+        tasks: [
+          { id: 'sp-1', label: 'TCS NQT Blueprint: Ninja, Digital & Prime Strategy', href: '/tutorials/service-placements/tcs-nqt-ninja-digital-prime-blueprint', kind: 'Lesson' },
+          { id: 'sp-2', label: 'Infosys (SE/DSE/SP) & Accenture Pseudocode Mastery', href: '/tutorials/service-placements/infosys-sp-dse-accenture-pseudocode-patterns', kind: 'Lesson' },
+          { id: 'sp-3', label: 'Wipro, Cognizant GenC, Capgemini & LTIMindtree Matrix', href: '/tutorials/service-placements/wipro-cognizant-capgemini-ltimindtree-patterns', kind: 'Lesson' },
+          { id: 'sp-4', label: 'Drill 28 Placement Interview Flashcards', href: '/interview/service-placements', kind: 'Interview' }
+        ]
+      },
+      {
+        week: 'Week 2',
+        focus: 'Top 15 Coding Patterns, Resume Defense & HR Scripts',
+        tasks: [
+          { id: 'sp-5', label: 'Top 15 Coding Patterns for 85%+ of Campus OAs', href: '/tutorials/service-placements/campus-coding-oa-top-15-patterns', kind: 'Lesson' },
+          { id: 'sp-6', label: 'TR, MR & HR Interview Scripts & Rapid-Fire CS', href: '/tutorials/service-placements/tr-mr-hr-interview-scripts-resume-projects', kind: 'Lesson' },
+          { id: 'sp-7', label: 'Pass the 20-Question Placement Readiness MCQ Sprint', href: '/quiz/service-placements', kind: 'Quiz' }
+        ]
+      }
+    ]
   }
 ];
