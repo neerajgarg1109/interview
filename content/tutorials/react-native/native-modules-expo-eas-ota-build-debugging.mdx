@@ -1,0 +1,44 @@
+---
+title: "Expo, EAS Build, OTA Updates, Native Modules & Debugging"
+shortTitle: "Expo, EAS & Native Modules"
+summary: "Compare Expo CNG/Prebuild vs Bare CLI, EAS Build/Submit/Update OTA rules (runtimeVersion), building TurboModules/Expo Modules in Swift/Kotlin, and Hermes profiling."
+version: "Expo SDK 52+ / RN 0.77+"
+level: "Mid → Senior"
+updated: "Dec 2026"
+order: 4
+tags: ["react-native", "expo", "eas", "ota", "native-modules"]
+---
+
+Even senior engineers coming from 2020 ask *"Is Expo still limited for native code?"* — **No!** Today Expo is the **officially recommended framework** for React Native, supporting arbitrary Swift/Kotlin/C++ code via **Continuous Native Generation (CNG)** and **Dev Builds**.
+
+## 1. Expo (CNG / Dev Client) vs Bare React Native CLI
+
+- **Expo Go:** Sandbox app with *fixed* prebuilt native libraries — great for fast prototypes, **NOT** for production apps needing custom native SDKs (Stripe Terminal, custom BLE, WebRTC).
+- **Expo + Prebuild (CNG) + Custom Dev Client (`expo-dev-client`):** Your **`app.json` + Config Plugins** generate `ios/` and `android/` folders **deterministically at build time** — keeping zero native merge hell while supporting **100% of custom native SDKs**!
+- **Bare CLI:** Manually commit and upgrade `ios/` (Xcode `.pbxproj`, CocoaPods) and `android/` (Gradle) folders — only choose when embedding RN into a huge legacy brownfield native app!
+
+## 2. Over-The-Air (OTA) Updates (`EAS Update`) — Exact Rules!
+
+OTA lets you push urgent **bug fixes and JS UI tweaks straight to users** without waiting days for App Store / Play Store review!
+
+| Change Type | Safe via OTA (`EAS Update`)? | Why |
+| --- | --- | --- |
+| JS/TS logic, styles, copy, bundled images | **YES ✓** | Lives inside the JS bundle (`main.jsbundle`) |
+| Adding/upgrading native npm package (`react-native-maps`) | **NO ✗** | Modifies Swift/Kotlin/Obj-C/Gradle binary — **crashes old binaries!** |
+| Permissions (`Info.plist`, `AndroidManifest.xml`), app icon | **NO ✗** | Compiled into native store binary |
+
+- **Critical safety guard:** Set **`runtimeVersion`** (e.g., `policy: 'appVersion'` or `'fingerprint'`) so JS bundles targeting native SDK v2.1 **never download onto v2.0 binaries**!
+- **Store policy rule:** OTA updates must **NOT** fundamentally change the app’s advertised purpose or bypass Apple/Google payment rules (App Store Guideline 2.5.2 / Play Policy).
+
+## 3. Writing Custom Native Modules (Expo Modules API vs TurboModules)
+
+When JS/Hermes cannot access a device API (BLE, NFC, biometric prompt, custom video codec) or needs raw C++ speed:
+- **Expo Modules API (modern ergonomics):** Write clean idiomatic **Swift** & **Kotlin** DSL (`ModuleDefinition { Function("...") }`) with auto-bridging to JS!
+- **React Native TurboModules (direct JSI/C++):** Define a TypeScript spec (`NativeFoo.ts`), let **Codegen** generate type-safe headers, and implement native methods with **zero bridge JSON overhead**.
+- **Event streaming (Native → JS):** Use `EventEmitter` (never poll native state in a `setInterval`!).
+
+## 4. Build Pipelines & Modern Debugging
+
+- **EAS Build & Submit:** Cloud-managed macOS/Linux builders eliminating *"works on my Xcode"* issues; automatically signs iOS Provisioning Profiles / Android Keystores and uploads `.ipa`/`.aab` to TestFlight / Play Internal Testing!
+- **Debugging (Flipper is deprecated!):** Use the official **React Native DevTools** (built into Metro for Hermes!) for breakpoints, console, Network inspector, React component tree & Profiler — plus **Xcode Instruments** / **Android Studio Profiler** for native RAM/GPU traces!
+- **Production crash reporting:** Upload **Hermes source maps** (`main.jsbundle.map`) to **Sentry / Crashlytics** during CI so minified stack traces symbolicate cleanly!

@@ -1,0 +1,46 @@
+---
+title: "React Native Performance, Memory Leaks, Mobile Security & Testing"
+shortTitle: "Perf, Security & Testing"
+summary: "Optimize startup TTI, stop native memory leaks, harden mobile apps (SSL Pinning, R8/ProGuard, Keychain, deep-link validation), and test with Jest, RNTL & Maestro/Detox."
+version: "RN 0.77+ / 2026"
+level: "Mid → Senior"
+updated: "Dec 2026"
+order: 5
+tags: ["react-native", "security", "testing", "performance", "maestro"]
+---
+
+Shipping a React Native app to **millions of devices** requires disciplined **startup/RAM budgets**, **defense-in-depth mobile security**, and reliable **automated testing**.
+
+## 1. Startup Time (TTI) & Memory Leak Checklist
+
+- **Slow Cold Start Fixes:**
+  1. Confirm **Hermes bytecode AOT** is enabled.
+  2. Enable **inline requires** in `metro.config.js` (defer module execution until first imported!).
+  3. **TurboModules** lazy-load native code instead of booting all SDKs before frame 1.
+  4. Avoid blocking the splash screen on sequential waterfall API calls (`Promise.all` critical calls; lazy-load analytics/chat SDKs *after* first render!).
+- **Top 5 React Native Memory Leaks:**
+  1. Unremoved **`AppState`**, **`Keyboard`**, **`NetInfo`**, or native **`EventEmitter`** subscriptions in `useEffect` cleanup.
+  2. Lingering **`setInterval` / `setTimeout`** timers after screen unmount.
+  3. Uncanceled async fetches updating unmounted state (pass `AbortController.signal`!).
+  4. **Unresized giant images** (a `4000×3000` photo decompresses to **`48 MB` of RAM** inside a `100×100` avatar!). Use **`expo-image` / `FastImage`** with server-side CDN resizing & disk caching!
+  5. Stale closures retained inside global stores or navigation listeners.
+- **Release build rule:** **NEVER benchmark performance in `__DEV__` mode!** Debug mode disables JS minification, adds warning checks, and runs 5×–10× slower than a real release `.apk`/`.ipa`!
+
+## 2. Mobile Security Hardening (Fintech & Enterprise Favorite!)
+
+- **Never trust the client binary:** API keys embedded in JS (even in `.env`!) are trivially extracted by unzipping the `.apk`/`.ipa` and inspecting `main.jsbundle`! Proxy secret-key calls through your **backend API**!
+- **Hardware Token Storage:** Store OAuth/JWT tokens ONLY in **iOS Keychain / Android Keystore** (`expo-secure-store`).
+- **SSL / Certificate Pinning:** Defends fintech/banking apps against **MitM proxy interception** (Charles/mitmproxy) on rogue Wi-Fi — **always pin backup/intermediate certs** (or rotate cleanly via remote config) so cert renewals don’t brick the app!
+- **Code Obfuscation & Tamper Checks:** Enable **Android R8 / ProGuard** shrinking/obfuscation, disable **Android backup (`allowBackup="false"`)**, and apply root/jailbreak detection + **`FLAG_SECURE`** (blocks screenshots on sensitive OTP/card screens!).
+- **Biometrics Done Right:** Never store `isBiometricPassed = true` in JS! Bind OS biometrics (**Face ID / BiometricPrompt**) directly to a **cryptographic key inside Keychain/Keystore**!
+- **Deep-Link Validation:** Strictly validate URL host, path, and parameters before routing (`myapp://webview?url=https://evil.com` → **open-redirect / XSS attack!**).
+
+## 3. React Native Testing Pyramid
+
+| Layer | Tooling | Focus |
+| --- | --- | --- |
+| **Unit** | **Jest** | Pure utils, reducers, formatters, Zod schemas |
+| **Component / Integration** | **React Native Testing Library (RNTL)** | User-visible behavior (`getByRole`, `getByText`, `fireEvent`) — mock native modules cleanly! |
+| **End-to-End (E2E)** | **Maestro** *(modern YAML, super fast!)* or **Detox** *(gray-box RN-aware)* | Critical flows: Login → Feed → Checkout → Push Notification on real Simulator/Emulator! |
+
+- **Store Release Checklist:** Increment `buildNumber`/`versionCode`, upload **Android App Bundle (`.aab`)**, attach **Hermes source maps to Sentry**, run smoke checks on a **low-end Android device**, and roll out via **staged rollout (`1% → 10% → 50% → 100%`)** watching Crash-Free Sessions (`≥ 99.5%`!).

@@ -1,0 +1,45 @@
+---
+title: "React Native New Architecture: Old Bridge vs JSI, Fabric, TurboModules & Hermes"
+shortTitle: "New Architecture & Hermes"
+summary: "Master why the old async JSON Bridge stalled at 60fps, how JSI unlocks synchronous C++ calls, Fabric renderer, TurboModules & Codegen, Hermes bytecode AOT, and Yoga layout."
+version: "RN 0.77+ / New Arch"
+level: "Beginner → Senior"
+updated: "Dec 2026"
+order: 1
+tags: ["react-native", "new-architecture", "jsi", "fabric", "hermes"]
+---
+
+Every **React Native** interview in 2026 focuses heavily on the **New Architecture** (enabled by default in RN 0.76+). Knowing *exact mechanics* — not buzzwords — separates senior mobile engineers from beginners.
+
+## 1. Why the Old Bridge Bottlenecked (Async JSON Trap)
+
+In the legacy architecture, every call between **JS Thread** and **Native (UI) Thread** had to:
+1. Batch into a queue,
+2. **Serialize to a JSON string**,
+3. Cross the bridge **asynchronously**,
+4. Deserialize on the Native side (and repeat in reverse!).
+
+- **Symptoms:** Dropped frames during fast scrolling (`FlatList` blank areas), sluggish gesture response, impossible synchronous measurement (`measureLayout`), and wasted RAM allocating JSON strings.
+
+## 2. The 4 Pillars of the New Architecture
+
+| Pillar | What It Replaces | Why It Matters |
+| --- | --- | --- |
+| **JSI** (*JavaScript Interface*) | Old async JSON Bridge | Thin C++ layer holding direct **HostObject** pointers to native memory — **synchronous, zero-serialization calls**! |
+| **Fabric** | Legacy Shadow Tree / UIManager | Concurrent-React-ready C++ renderer enabling **synchronous layout reads**, priority updates & shared cross-platform C++ tree! |
+| **TurboModules** | Legacy NativeModules | **Lazy-loaded on first use** (huge startup speedup!) + direct JSI calls instead of eagerly initializing every module at boot! |
+| **Codegen** | Error-prone manual bridge bindings | Generates **strict C++/Obj-C/Java interfaces** straight from TypeScript/Flow specs at build time! |
+
+## 3. Hermes JS Engine (Why Startup Jumps 30%–50%)
+
+Unlike V8 (JIT compiler) or legacy JavaScriptCore, **Hermes** is engineered *specifically* for mobile devices:
+- **AOT Bytecode Compilation:** JS is compiled into compact Hermes bytecode (`.hbc`) **at build time**, skipping expensive runtime parsing/compilation on the user’s phone!
+- **Compact RAM & Lower TTI:** Dramatically shrinks memory footprint and **Time to Interactive (TTI)** on mid-range Android hardware.
+- **Garbage Collector (Hades):** Concurrent generational GC minimizes stop-the-world pauses on the JS thread.
+- **Trade-off:** Slightly slower peak raw CPU throughput than V8’s JIT for heavy compute — offload heavy parsing/crypto to **C++/Rust JSI modules or native code**!
+
+## 4. The React Native Thread Model
+
+1. **JS Thread:** Runs React reconciliation, app logic, API responses, and state updates. If blocked (`JSON.parse` of 20 MB, heavy loop), **button taps & React updates stall**!
+2. **Main / UI Thread (Native):** Renders native views (`UIView` / `android.view.View`), processes touches, and runs **Reanimated Worklets / native-driver animations** at **60/120 fps** even if the JS thread momentarily hiccups!
+3. **Shadow Thread (C++ / Yoga):** Calculates **Flexbox layout** (`Yoga` engine — default **`flexDirection: 'column'`**, *unlike web CSS’s `row`!*) asynchronously off the UI thread.

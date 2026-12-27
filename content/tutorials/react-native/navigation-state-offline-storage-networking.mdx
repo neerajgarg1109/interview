@@ -1,0 +1,44 @@
+---
+title: "React Navigation, State, Offline Storage & Secure Token Persistence"
+shortTitle: "Navigation, State & Storage"
+summary: "Compare Native Stack vs JS Stack, deep linking (Universal/App Links), TanStack Query vs Zustand, AsyncStorage vs MMKV vs SQLite, and Keychain/Keystore auth security."
+version: "RN 0.77+ / Nav 7"
+level: "Beginner → Senior"
+updated: "Dec 2026"
+order: 3
+tags: ["react-native", "navigation", "mmkv", "offline-first", "state-management"]
+---
+
+Production mobile apps live on **flaky cellular networks**, kill background processes unpredictably, and handle sensitive user tokens — making **navigation, state separation, and storage choice** core interview topics.
+
+## 1. Navigation: Native Stack vs JS Stack & Deep Linking
+
+- **`@react-navigation/native-stack` (preferred!):** Uses real OS navigation controllers (`UINavigationController` on iOS, `Fragment` on Android) — native swipe-back gestures, platform transitions, and **far lower memory/CPU overhead** than the JS-emulated `@react-navigation/stack`!
+- **Expo Router (file-based):** Wraps React Navigation using URL-first routes (`app/(tabs)/profile.tsx`), unlocking seamless **Universal Links (iOS)**, **App Links (Android)**, and **web parity**.
+- **Deep Linking (Custom Scheme vs Verified Links):**
+  - Custom scheme (`myapp://orders/42`): easy to spoof/hijack by another installed app!
+  - **iOS Universal Links** (`apple-app-site-association` JSON) & **Android App Links** (`assetlinks.json` SHA-256): **cryptographically verified HTTPS domain links** — fall back gracefully to web if app isn’t installed!
+- **Back-stack hygiene:** After Login → Home, call **`navigation.reset()`** (or route guards via conditional auth stacks!) so pressing Android’s hardware Back button never returns the user to the Login screen!
+
+## 2. State Architecture (Server vs Client State)
+
+- **Server State → TanStack Query (`useQuery` / `useMutation`):** Caching, background refetch on app focus (`AppState === 'active'`), retry with exponential backoff, pagination, and optimistic updates!
+- **Global Client UI State → Zustand (or Jotai):** Minimal re-renders via atomic selectors (`useStore(s => s.theme)`), zero Context provider pyramid!
+- **Navigation State Trap:** Don’t pass huge non-serializable objects (functions, class instances, 500-item arrays) via `route.params` — pass **`{ orderId: '42' }`** and read from cache/store!
+
+## 3. Storage Engines Compared (Classic Interview Table!)
+
+| Storage | Speed / Sync | Encryption | Best For |
+| --- | --- | --- | --- |
+| **`AsyncStorage`** *(legacy)* | Slow (async JSON bridge) | **Plaintext (UNENCRYPTED!)** | Avoid for hot path or secrets! |
+| **`react-native-mmkv`** | **~30× faster!** (C++ JSI mmap, **sync!**) | Optional AES encryption | Flags, cached UI prefs, Zustand persist |
+| **`expo-secure-store` / Keychain / Keystore** | Fast, small size limit (~2 KB iOS/Android) | **Hardware-backed Secure Enclave / TEE** | **Access/Refresh JWTs, biometric keys!** |
+| **`expo-sqlite` / WatermelonDB / PowerSync** | Fast indexed relational queries | SQLCipher optional | Large offline-first datasets (`10k+` rows!) |
+
+> **#1 Security Interview Red Flag:** Never store **JWT access tokens, refresh tokens, or API secrets** in **`AsyncStorage`** (readable in plaintext on rooted/jailbroken devices or device backups!). Always store tokens in **iOS Keychain / Android Keystore** (`expo-secure-store` or `react-native-keychain`)!
+
+## 4. Offline-First Sync Blueprint
+
+1. **Detect real connectivity:** Combine `NetInfo` (`isInternetReachable`, not just `isConnected` — captive Wi-Fi lies!) with graceful request timeouts.
+2. **Optimistic local mutation:** Write to local SQLite queue with a client-generated **`Idempotency-Key` (UUIDv7)** so UI updates instantaneously.
+3. **Replay queue on reconnect:** Flush FIFO with exponential backoff; resolve conflicts via **server timestamp (LWW)** or domain-specific merge rules (never blindly overwrite payments!).

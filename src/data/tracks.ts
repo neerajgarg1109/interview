@@ -184,6 +184,16 @@ export const TRACKS: Track[] = [
     summary: 'Kotlin null safety/sealed/inline/reified, Coroutines/SupervisorJob/StateFlow, Jetpack Compose recomposition & UDF, Dart 3 & Flutter 3 Trees/Keys/Isolates/Impeller, Riverpod vs BLoC & mobile security.'
   },
   {
+    id: 'react-native',
+    name: 'React Native & Expo (Mobile)',
+    shortName: 'React Native',
+    category: 'Backend & Frameworks',
+    version: 'RN 0.77+ / Expo 52+',
+    level: 'Beginner → Senior',
+    accentColor: 'var(--chart-2)',
+    summary: 'New Architecture (JSI, Fabric, TurboModules, Codegen), Hermes AOT, FlatList vs FlashList recycling, Reanimated Worklets 120fps, Native Stack/Universal Links, MMKV vs Keychain vs SQLite, Expo CNG/EAS/OTA runtimeVersion, SSL pinning, R8 & Maestro/Detox.'
+  },
+  {
     id: 'html-css',
     name: 'HTML5 & CSS3 Deep-Dive',
     shortName: 'HTML5 / CSS3',

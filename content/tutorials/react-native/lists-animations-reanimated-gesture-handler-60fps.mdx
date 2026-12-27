@@ -1,0 +1,42 @@
+---
+title: "60/120fps Lists & Animations: FlatList, FlashList, Reanimated & Gestures"
+shortTitle: "Lists & Reanimated 60fps"
+summary: "Master ScrollView vs FlatList vs FlashList view recycling, getItemLayout, Reanimated Worklets on the UI thread, Gesture Handler, useNativeDriver limits & frame-drop debugging."
+version: "RN 0.77+ / Reanimated 3+"
+level: "Beginner → Senior"
+updated: "Dec 2026"
+order: 2
+tags: ["react-native", "flashlist", "flatlist", "reanimated", "performance"]
+---
+
+Mobile users feel jank instantly. Interviews test whether you know how to keep **scrolling lists** and **gesture animations** locked at **60fps (`16.6ms`/frame) or 120fps (`8.3ms`/frame)** on mid-tier Android phones.
+
+## 1. `ScrollView` vs `FlatList` vs `FlashList`
+
+| Component | Rendering Strategy | Best For |
+| --- | --- | --- |
+| **`ScrollView`** | Mounts **ALL children immediately** (zero virtualization!) | Small static screens (`<20` items) |
+| **`FlatList`** | Virtualizes offscreen items (destroys & **re-creates** native views) | Medium dynamic lists |
+| **`FlashList`** *(Shopify)* | **Recycles native views** (like Android `RecyclerView` / iOS `UICollectionView`!) | Large feeds (**10× smoother, near-zero blank spaces!**) |
+
+### Top `FlatList` / `FlashList` Tuning Rules
+- **Unique stable `keyExtractor`:** Never use array index (`i`) — causes wrong item flashes on insert/delete!
+- **Memoize `renderItem` + row component:** Wrap row in `React.memo` and avoid inline arrow functions (`onPress={() => ...}` creating new refs every render).
+- **`getItemLayout` (fixed-height rows):** Lets `FlatList` jump straight to `offset = length * index` without measuring offscreen rows!
+- **`FlashList` golden rule:** Pass **`estimatedItemSize`** and **`getItemType`** for heterogeneous feeds (text vs video vs ad cards) — and **never pass `key` prop inside recycled item children**!
+- **Windowing knobs (`FlatList`):** Tune `initialNumToRender`, `maxToRenderPerBatch`, `windowSize` (default `21` viewports!), and `removeClippedSubviews` (careful on Android with shadows/overflow).
+
+## 2. `Animated` (`useNativeDriver`) vs **Reanimated Worklets**
+
+- **`Animated` API with `useNativeDriver: true`:** Sends the animation graph to the UI thread **once** so it runs smoothly even if JS blocks.
+  - **Limitation:** Only supports **non-layout GPU properties**: **`transform`** (`translateX/Y`, `scale`, `rotate`) and **`opacity`**! Animating `height`, `width`, `top`, `padding`, or `backgroundColor` **throws an error** with `useNativeDriver: true`!
+- **Reanimated (`useSharedValue`, `useAnimatedStyle`, `'worklet'`):**
+  - Compiles marked JS functions (**Worklets**) into a **secondary lightweight JS runtime running directly on the Native UI thread** via JSI!
+  - Handles **gestures (`react-native-gesture-handler`)**, spring physics, **layout animations**, interpolation, and **120fps** shared-element transitions with **zero JS thread round-trips**!
+  - **Golden rule:** Never call `setState` inside `useAnimatedScrollHandler` or `onUpdate` — store values inside **`useSharedValue()`**, and bridge back to JS only sparingly via **`runOnJS(fn)(arg)`**!
+
+## 3. Diagnosing JS vs UI Frame Drops
+
+- **JS FPS drops, UI FPS stays 60:** Heavy React re-render cascade, huge `JSON.parse`, expensive selector, or missing `React.memo`. Check **React DevTools Profiler**!
+- **UI FPS drops, JS FPS stays 60:** Overdraw (nested opaque backgrounds), massive unresized `4000×3000` images, heavy blur/shadows on Android, or animating `width`/`height`!
+- **Single-frame touch delay:** Always place gesture components inside **`<GestureHandlerRootView>`** at app root, and avoid `TouchableOpacity` opacity-flash inside huge lists in favor of **`Pressable`**.

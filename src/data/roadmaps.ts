@@ -1262,5 +1262,31 @@ export const ROADMAPS: Roadmap[] = [
         ]
       }
     ]
+  },
+  {
+    id: 'react-native-mastery',
+    title: 'React Native & Expo Mastery (2 Weeks)',
+    subtitle: 'Crack mobile interviews: New Architecture (JSI/Fabric/TurboModules/Hermes), FlatList vs FlashList, Reanimated Worklets 120fps, Native Stack/Universal Links, MMKV/Keychain/SQLite, Expo CNG/EAS/OTA, SSL pinning & Maestro/Detox.',
+    weeks: [
+      {
+        week: 'Week 1',
+        focus: 'New Architecture, 60/120fps Lists & Navigation',
+        tasks: [
+          { id: 'rn-1', label: 'New Architecture: Bridge vs JSI, Fabric, TurboModules & Hermes', href: '/tutorials/react-native/new-architecture-jsi-fabric-turbo-modules-hermes', kind: 'Lesson' },
+          { id: 'rn-2', label: 'FlatList vs FlashList Recycling, Reanimated Worklets & Gestures', href: '/tutorials/react-native/lists-animations-reanimated-gesture-handler-60fps', kind: 'Lesson' },
+          { id: 'rn-3', label: 'Native Stack, Deep Links, State & MMKV/Keychain Storage', href: '/tutorials/react-native/navigation-state-offline-storage-networking', kind: 'Lesson' },
+          { id: 'rn-4', label: 'Drill 28 React Native & Expo Flashcards', href: '/interview/react-native', kind: 'Interview' }
+        ]
+      },
+      {
+        week: 'Week 2',
+        focus: 'Expo CNG, OTA Updates, Security & Testing',
+        tasks: [
+          { id: 'rn-5', label: 'Expo CNG, EAS Build, OTA Updates, Native Modules & Debugging', href: '/tutorials/react-native/native-modules-expo-eas-ota-build-debugging', kind: 'Lesson' },
+          { id: 'rn-6', label: 'Startup TTI, Memory Leaks, SSL Pinning & Maestro/Detox Testing', href: '/tutorials/react-native/mobile-performance-memory-security-testing', kind: 'Lesson' },
+          { id: 'rn-7', label: 'Pass the 20-Question React Native MCQ Sprint', href: '/quiz/react-native', kind: 'Quiz' }
+        ]
+      }
+    ]
   }
 ];

@@ -2,7 +2,7 @@ import { getTrack, TRACKS, type Track } from './tracks';
 
 /**
  * Curated semantic relationship graph driving cross-track internal links
- * across all 242 lesson pages, 46 interview hubs, and 46 quiz pages.
+ * across all 247 lesson pages, 47 interview hubs, and 47 quiz pages.
  */
 const RELATED_MAP: Record<string, string[]> = {
   dbms: ['postgresql', 'mongodb-redis-nosql', 'system-design'],
@@ -20,7 +20,8 @@ const RELATED_MAP: Record<string, string[]> = {
   'fastapi-django': ['python', 'postgresql', 'devops'],
   'react-nextjs': ['javascript', 'html-css', 'angular-vue'],
   'angular-vue': ['react-nextjs', 'javascript', 'html-css'],
-  'kotlin-flutter': ['react-nextjs', 'java', 'system-design'],
+  'kotlin-flutter': ['react-native', 'react-nextjs', 'java'],
+  'react-native': ['react-nextjs', 'kotlin-flutter', 'javascript'],
   'html-css': ['react-nextjs', 'javascript', 'angular-vue'],
   'system-design': ['faang-hld-cases', 'microservices-kafka', 'postgresql'],
   'faang-hld-cases': ['system-design', 'microservices-kafka', 'mongodb-redis-nosql'],
