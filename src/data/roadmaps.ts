@@ -976,5 +976,31 @@ export const ROADMAPS: Roadmap[] = [
         ]
       }
     ]
+  },
+  {
+    id: 'fastapi-django-mastery',
+    title: 'FastAPI & Django Backend Mastery (2 Weeks)',
+    subtitle: 'Python backend & AI API interview prep: async ASGI & Pydantic v2, Django MTV & middleware, ORM N+1 tuning (Django ORM & SQLAlchemy 2.0), DRF security, Celery queues, and production deployment.',
+    weeks: [
+      {
+        week: 'Week 1',
+        focus: 'FastAPI ASGI, Pydantic v2 & Django Internals',
+        tasks: [
+          { id: 'fd-1', label: 'FastAPI, Pydantic v2, async def vs def & Depends()', href: '/tutorials/fastapi-django/fastapi-pydantic-v2-async-internals', kind: 'Lesson' },
+          { id: 'fd-2', label: 'Django MTV Lifecycle, Middleware Onion & Signals Traps', href: '/tutorials/fastapi-django/django-mtv-lifecycle-middleware-signals', kind: 'Lesson' },
+          { id: 'fd-3', label: 'Django ORM & SQLAlchemy 2.0: Killing N+1 & Migrations', href: '/tutorials/fastapi-django/django-orm-sqlalchemy-n-plus-1-tuning', kind: 'Lesson' },
+          { id: 'fd-4', label: 'Drill 28 FastAPI & Django Interview Flashcards', href: '/interview/fastapi-django', kind: 'Interview' }
+        ]
+      },
+      {
+        week: 'Week 2',
+        focus: 'DRF APIs, Celery Reliability, Security & Testing',
+        tasks: [
+          { id: 'fd-5', label: 'DRF Serializers, Auth vs Permissions, Throttling & Cursor Pagination', href: '/tutorials/fastapi-django/drf-serializers-auth-permissions-pagination', kind: 'Lesson' },
+          { id: 'fd-6', label: 'Gunicorn/Uvicorn, Celery Idempotency, OWASP & pytest', href: '/tutorials/fastapi-django/production-deployment-security-testing-celery', kind: 'Lesson' },
+          { id: 'fd-7', label: 'Pass the 20-Question FastAPI & Django MCQ Sprint', href: '/quiz/fastapi-django', kind: 'Quiz' }
+        ]
+      }
+    ]
   }
 ];

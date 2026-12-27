@@ -1,0 +1,62 @@
+---
+title: "DRF APIs: Serializers, Auth, Permissions, Throttling & Pagination"
+shortTitle: "DRF Serializers & Auth"
+summary: "Design clean Django REST Framework APIs with Serializer validation, ViewSets vs APIView, Authentication vs Permissions, JWT security, throttling, and cursor pagination."
+version: "DRF 3.15 / SimpleJWT"
+level: "Beginner → Senior"
+updated: "Dec 2026"
+order: 4
+tags: ["drf", "django-rest-framework", "serializers", "jwt", "pagination", "rest-api"]
+---
+
+Django REST Framework (DRF) transforms Django models into production REST APIs — and **FastAPI vs DRF** is one of the most common Python backend interview questions.
+
+## 1. FastAPI vs Django + DRF (Decision Matrix)
+
+| Dimension | FastAPI | Django + DRF |
+| --- | --- | --- |
+| **Philosophy** | Minimal, high-speed API microframework | Batteries-included monolith (Admin, ORM, Auth, Migrations) |
+| **Validation** | **Pydantic v2** (Rust core, auto OpenAPI/Swagger) | **DRF Serializers** (tightly coupled to Django ORM) |
+| **Async / Streaming** | Native first-class ASGI (`async/await`, SSE, WS) | Mostly sync; Django 5 async views improving, DRF still sync |
+| **Best fit** | ML/LLM inference APIs, microservices, BFFs | SaaS platforms, CMS/ERP, rapid MVPs needing Admin + ORM |
+
+## 2. DRF Serializers: Validation Pipeline & Performance
+
+```python
+from rest_framework import serializers
+
+class TransferSerializer(serializers.Serializer):
+    from_account = serializers.IntegerField()
+    to_account = serializers.IntegerField()
+    amount = serializers.DecimalField(max_digits=12, decimal_places=2, min_value=1)
+
+    def validate_amount(self, value):          # Field-level validation
+        if value > 100_000:
+            raise serializers.ValidationError("Manual approval required > 100k.")
+        return value
+
+    def validate(self, attrs):                 # Cross-field validation
+        if attrs["from_account"] == attrs["to_account"]:
+            raise serializers.ValidationError("Cannot transfer to the same account.")
+        return attrs
+```
+
+- **Performance trap:** `SerializerMethodField` frequently triggers hidden **N+1 queries** because it runs once per row inside Python! Move computed aggregates into **`QuerySet.annotate()`** in `get_queryset()`.
+- **Mass-assignment safety:** never expose sensitive fields (`is_staff`, `role`, `balance`) in `ModelSerializer` without listing them in `read_only_fields` (prefer explicit `fields = [...]`, never `fields = '__all__'`!).
+
+## 3. Authentication vs Permissions (And Object-Level Trap!)
+
+- **Authentication (`401 Unauthorized`):** *"Who are you?"* (Session cookie, `SimpleJWT` Bearer token, OAuth2). Sets `request.user`.
+- **Permissions (`403 Forbidden`):** *"Are you allowed to do this?"* Runs after authentication.
+- **Classic DRF trap:** **`has_object_permission()` is NOT called automatically on `list()` views or custom `APIView`s!** Always filter `get_queryset()` by tenant/owner (`Order.objects.filter(owner=self.request.user)`) so users can never enumerate other tenants' IDs (prevents **BOLA / IDOR**!).
+- **JWT best practice:** short-lived access token (**5–15 min**) + rotating refresh token stored in **`HttpOnly; Secure; SameSite=Lax`** cookie with server-side **blacklist/revocation** on logout.
+
+## 4. Pagination & Throttling at Scale
+
+| Pagination Class | Pros | Cons |
+| --- | --- | --- |
+| **`PageNumberPagination`** | Easy `?page=3` UI links + total count | `OFFSET 100000` scans & discards 100k rows! + `COUNT(*)` is slow |
+| **`LimitOffsetPagination`** | Flexible client slicing | Same deep-offset degradation |
+| **`CursorPagination`** | **O(log n)** indexed keyset seek; no skipped/duplicated items on live feeds! | No random jump to "page 47" or total page count |
+
+- Always configure **`DEFAULT_THROTTLE_CLASSES`** (`AnonRateThrottle`, `UserRateThrottle`, custom `ScopedRateThrottle` for `/login` & `/otp`) backed by **Redis** (not per-process `LocMemCache`, which resets per worker and multiplies limits by worker count!).

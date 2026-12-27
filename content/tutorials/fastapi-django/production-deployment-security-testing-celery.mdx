@@ -1,0 +1,52 @@
+---
+title: "Production Python APIs: Gunicorn/Uvicorn, Celery, Security & Testing"
+shortTitle: "Deploy, Celery & Testing"
+summary: "Scale FastAPI and Django cleanly with Gunicorn/Uvicorn workers, resilient Celery queues, OWASP hardening, pytest-django / httpx tests, and OpenTelemetry observability."
+version: "2026 Production Ed."
+level: "Mid → Senior"
+updated: "Dec 2026"
+order: 5
+tags: ["gunicorn", "uvicorn", "celery", "security", "pytest", "observability"]
+---
+
+Writing endpoints takes an afternoon — interviewers separate mid-level from senior engineers on **deployment sizing, async task reliability, security defaults, and fast isolated tests**.
+
+## 1. Deployment Architecture: Gunicorn + Uvicorn Workers
+
+```text
+Internet
+  → Reverse Proxy / TLS / CDN (Nginx / ALB / Cloudflare — handles slowloris & static files)
+  → Static assets (WhiteNoise / CDN for Django; never serve media uploads from Python!)
+  → Gunicorn Process Manager (or K8s replicas × single uvicorn process!)
+      ├── Worker 1 (UvicornWorker — 1 event loop)
+      ├── Worker 2 (UvicornWorker — 1 event loop)
+      └── Worker N  → PgBouncer (connection pool!) → PostgreSQL / Redis
+```
+
+- **Why multiple workers?** Python's **GIL** limits a single process to 1 CPU core for Python bytecode. Running multiple worker processes bypasses the GIL across cores!
+- **Rule of thumb (Kubernetes vs VM):** on a VM use `gunicorn -w (2*CPU + 1)` (sync) or `uvicorn-worker` (async) **capped by DB connection pool limits**. On Kubernetes, many teams run **1 Uvicorn process per pod** and scale pods horizontally (cleaner OOM isolation, probes, and HPA metrics!).
+- **Database connection pooling trap:** 20 pods × 4 workers × 10 pool size = **800 Postgres connections** → crashes DB! Always put **PgBouncer** (transaction mode) in front of Postgres (or keep `CONN_MAX_AGE` + pool limits carefully tuned).
+
+## 2. Celery & Redis Background Jobs (Idempotency Checklist)
+
+- **Never pass live ORM objects** to Celery (`send_invoice.delay(order)` fails or goes stale); pass **primary key IDs** (`send_invoice.delay(order.id)`) and re-fetch inside the task.
+- **At-least-once delivery:** enable `task_acks_late=True` and `task_reject_on_worker_lost=True` so a crashed worker doesn't lose jobs — **AND make every task idempotent** (unique `idempotency_key` / DB status guard so retries never double-charge!).
+- **Timeouts & retries:** always set `soft_time_limit` / `time_limit`, exponential backoff (`autoretry_for=(httpx.TimeoutException,), retry_backoff=True, max_retries=5`), and route poison messages to a **Dead Letter Queue (DLQ)**.
+- **Transactional enqueue:** trigger `.delay()` inside **`transaction.on_commit(...)`** so workers never read uncommitted rows (`DoesNotExist` race!).
+
+## 3. OWASP Security Hardening Checklist
+
+| Vulnerability | Django / FastAPI Defense |
+| --- | --- |
+| **SQL Injection** | Parameterized ORM queries only; never f-string SQL inside `.raw()` / `text()`! |
+| **CSRF** | Enabled via `CsrfViewMiddleware` for cookie auth; pair with `SameSite=Lax` + `HttpOnly` + `Secure` |
+| **XSS** | Django Template auto-escaping (avoid `\|safe` / `mark_safe` on user input); strict CSP header |
+| **CORS Misconfig** | Explicit allow-list of origins; **never** `allow_origins=["*"]` with `allow_credentials=True`! |
+| **Host Header / Debug** | `DEBUG = False`, strict `ALLOWED_HOSTS`, `SECRET_KEY` in Secrets Manager |
+| **Docs exposure** | Gate FastAPI `/docs`, `/redoc`, `/openapi.json` behind auth or disable on public prod APIs if sensitive |
+
+## 4. Testing & Observability
+
+- **FastAPI testing:** use `app.dependency_overrides[get_db] = override_get_db` with `httpx.AsyncClient(transport=ASGITransport(app=app), base_url="http://test")` to test async routes with zero network sockets.
+- **Django testing:** use **`pytest-django`** (`@pytest.mark.django_db`), **`factory_boy`** instead of brittle fixtures, and **`django_assert_num_queries(2)`** in CI to **automatically fail PRs that introduce N+1 regressions!**
+- **Observability trio:** structured JSON logs (`structlog` + `request_id` correlation ID), **OpenTelemetry** distributed traces across FastAPI/Django → Postgres → Celery → Redis, and **Prometheus** RED metrics (Rate, Errors, Duration p95/p99).

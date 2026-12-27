@@ -1,0 +1,82 @@
+---
+title: "FastAPI, Pydantic v2 & Async ASGI Internals"
+shortTitle: "FastAPI & Async ASGI"
+summary: "Master ASGI vs WSGI, FastAPI's Starlette + Pydantic v2 architecture, the async def vs def event-loop trap, Depends() dependency trees, lifespan hooks, and BackgroundTasks limits."
+version: "FastAPI 0.115 / Pydantic v2"
+level: "Beginner → Senior"
+updated: "Dec 2026"
+order: 1
+tags: ["fastapi", "pydantic", "asgi", "python", "async", "dependency-injection"]
+---
+
+FastAPI pairs **Starlette** (ASGI routing, middleware, WebSockets) with **Pydantic v2** (a **Rust-backed `pydantic-core`** validation engine). Interviews almost always test whether you truly understand Python's event loop under ASGI — not just decorator syntax!
+
+## 1. ASGI vs WSGI: What Actually Changes?
+
+| Dimension | WSGI (Gunicorn sync / Django classic) | ASGI (Uvicorn / Hypercorn / FastAPI / Django 5 async) |
+| --- | --- | --- |
+| **Concurrency model** | One thread/worker blocked per request | Single-threaded **event loop** multiplexing thousands of I/O awaits |
+| **Protocols** | HTTP/1.1 only | HTTP/1.1, **HTTP/2**, **WebSockets**, Server-Sent Events (SSE) |
+| **Best workload** | CPU-bound or synchronous DB drivers | High-concurrency I/O (microservices, LLM streaming, external APIs) |
+| **Danger zone** | Thread exhaustion under slow upstreams | **One blocking call freezes ALL requests on that worker!** |
+
+## 2. The #1 FastAPI Interview Trap: `async def` vs `def`
+
+```python
+from fastapi import FastAPI
+import asyncio, time, httpx
+
+app = FastAPI()
+
+# GOOD: Non-blocking await yields control back to the event loop
+@app.get("/async-io")
+async def fetch_async():
+    async with httpx.AsyncClient() as client:
+        return (await client.get("https://api.example.com")).json()
+
+# GOOD: Plain `def` runs automatically inside AnyIO's worker threadpool
+@app.get("/sync-io")
+def fetch_sync():
+    time.sleep(1)  # Does NOT freeze the event loop!
+    return {"ok": True}
+
+# CATASTROPHIC BUG: Blocking call inside `async def` freezes the ENTIRE worker!
+@app.get("/broken")
+async def broken():
+    time.sleep(1)  # Blocks every concurrent user until this finishes!
+    return {"ok": False}
+```
+
+<Callout type="warning" title="Rule of Thumb for FastAPI Route Functions">
+Use `async def` **only** when every I/O call inside uses `await` (e.g., `httpx.AsyncClient`, SQLAlchemy `AsyncSession`, `redis.asyncio`). If you use a synchronous driver (`requests`, `psycopg2`, sync Django ORM), declare the route as plain `def` — FastAPI runs it in a threadpool so the event loop stays responsive.
+</Callout>
+
+## 3. Pydantic v2 (Rust `pydantic-core` & Zero-Trap Patterns)
+
+- **5×–50× faster** than v1 because parsing, validation, and JSON serialization execute in Rust (`model_validate`, `model_dump`, `model_dump_json`).
+- **Response filtering (never leak `password_hash`!):** always specify `response_model=UserPublic` (or return type annotation) so FastAPI strips undeclared fields before serializing.
+- **Strict vs Lax coercion:** by default `"42"` coerces to `int(42)`. Use `model_config = ConfigDict(strict=True, extra='forbid')` for strict API contracts.
+- **Avoid mutable defaults & ORM trap:** use `Field(default_factory=list)` and `from_attributes=True` (replaces v1's `orm_mode = True`).
+
+```python
+from pydantic import BaseModel, ConfigDict, Field, field_validator
+
+class OrderCreate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    sku: str = Field(min_length=3, max_length=32)
+    qty: int = Field(gt=0, le=100)
+    tags: list[str] = Field(default_factory=list)
+
+    @field_validator("sku")
+    @classmethod
+    def normalize_sku(cls, v: str) -> str:
+        return v.strip().upper()
+```
+
+## 4. `Depends()` Dependency Injection, `yield` Cleanup & `lifespan`
+
+- FastAPI caches a dependency result **per request** (`use_cache=True` by default): if two sub-dependencies both call `Depends(get_db)`, your handler shares **one** DB session per request.
+- Use **`yield`** dependencies for deterministic teardown (`try: yield session finally: await session.close()`). **Tip:** `raise` before `yield` returns HTTP 4xx/5xx; cleanup after `yield` runs even if the route raises!
+- Use **`@asynccontextmanager async def lifespan(app)`** (replaces deprecated `@app.on_event("startup"/"shutdown")`) to create shared connection pools (`httpx.AsyncClient`, Redis, ML models) **once per worker** and close them cleanly on shutdown.
+- **Never** use `BackgroundTasks` for critical durable jobs (emails, payments, PDF exports) — tasks run in-process after sending the response and **vanish if the pod crashes or restarts**. Use **Celery**, **ARQ**, or a message queue with retries.

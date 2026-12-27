@@ -1,0 +1,57 @@
+---
+title: "Django Architecture: MTV Lifecycle, Middleware & Signals"
+shortTitle: "Django MTV & Lifecycle"
+summary: "Trace every step of Django's request-response lifecycle, compare MTV vs MVC, master middleware onion ordering, CBV vs FBV tradeoffs, and avoid hidden Signals bugs."
+version: "Django 5.1 LTS / 2026"
+level: "Beginner → Senior"
+updated: "Dec 2026"
+order: 2
+tags: ["django", "mtv", "middleware", "signals", "python", "backend"]
+---
+
+Django is Python's **"batteries-included"** web framework: ORM, migrations, admin, auth, CSRF, templating, and security headers come integrated out of the box. Senior interviews focus on **how requests actually flow**, **when to use middleware vs decorators vs signals**, and **Django's subtle traps**.
+
+## 1. MTV vs MVC (Classic Campus & Mid-Level Question)
+
+| MVC Term | Django MTV Term | Responsibility |
+| --- | --- | --- |
+| **Model** | **Model** | Data schema, ORM queries, domain constraints, validation |
+| **View** | **Template** | Presentation layer (HTML/DTL with auto-escaping against XSS) |
+| **Controller** | **View + URLconf** | Request routing, auth checks, orchestrating models → response |
+
+Django itself plays the "controller dispatcher" via `urls.py` and invokes your **View** function or class.
+
+## 2. Full Request–Response Lifecycle (The Middleware Onion)
+
+```text
+HTTP Request
+  → WSGI / ASGI Server (Gunicorn / Uvicorn)
+  → SecurityMiddleware → SessionMiddleware → CommonMiddleware
+  → CsrfViewMiddleware → AuthenticationMiddleware (attaches request.user)
+  → URL Resolver (urls.py matches top-to-bottom, first match wins!)
+  → process_view() hooks
+  → View (FBV or CBV dispatch()) → Model / DB → Template / JsonResponse
+  ← Middleware unwinds in REVERSE order (adds cookies, headers, compression)
+HTTP Response
+```
+
+<Callout type="important" title="Middleware Order Matters!">
+`SessionMiddleware` **must** come **before** `AuthenticationMiddleware` because auth reads the session ID to resolve `request.user`. Similarly, `CsrfViewMiddleware` depends on cookies/session state and `SecurityMiddleware` should sit at the very top so redirects and HSTS run before app code.
+</Callout>
+
+## 3. FBV vs CBV: When to Choose Each?
+
+- **Function-Based Views (FBV):** explicit control flow, trivial to read/debug, best for custom business endpoints, webhooks, and complex multi-model transactions.
+- **Class-Based Views (CBV) / Generic Views (`ListView`, `DetailView`, DRF `ViewSet`):** eliminate boilerplate for standard CRUD and share mixins cleanly — **pitfall:** deep inheritance chains obscure which method executes (`dispatch` → `setup` → `get_queryset` → `get_context_data`).
+- **Golden rule:** never store per-request mutable state on `self` outside `setup()`/`dispatch()` carelessly — Django calls `as_view()` returning a fresh instance per request, **except** class attributes defined at class scope are shared across all requests!
+
+## 4. Django Signals: Convenient — And Dangerous
+
+Signals (`pre_save`, `post_save`, `post_delete`, `m2m_changed`) implement an **in-process synchronous observer pattern**. Interviews test **four production hazards**:
+
+1. **Silently bypassed by bulk queries:** `Model.objects.bulk_create()`, `bulk_update()`, and `QuerySet.update()` do **NOT** fire `pre_save` or `post_save`!
+2. **Synchronous & same-transaction:** if a `post_save` receiver sends an email or calls Stripe, a slow API holds the DB transaction open — or fires **even if the transaction later rolls back!** (Fix: wrap side effects in `transaction.on_commit(lambda: send_email.delay(obj.id))`.)
+3. **Hidden coupling & hard debugging:** jumping across apps via signals creates unexpected recursion loops and breaks tests unexpectedly.
+4. **Duplicate registration:** connecting signals outside `AppConfig.ready()` (or without `dispatch_uid`) can fire handlers twice.
+
+**Prefer:** explicit **service-layer functions** (`orders/services.py: create_order()`) for business workflows; reserve signals for lightweight decoupled cross-app hooks.

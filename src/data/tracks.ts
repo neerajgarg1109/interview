@@ -122,6 +122,16 @@ export const TRACKS: Track[] = [
     summary: 'PHP-FPM vs Octane, OPcache/JIT, Property Hooks/Enums/Traits, Service Container/Providers/Facades, Eloquent N+1/locks/chunkById, Sanctum/Policies, Redis Queues/Horizon, afterCommit & Pest.'
   },
   {
+    id: 'fastapi-django',
+    name: 'FastAPI & Django (Python Web)',
+    shortName: 'FastAPI / Django',
+    category: 'Backend & Frameworks',
+    version: 'FastAPI 0.115 / Django 5.1',
+    level: 'Beginner → Senior',
+    accentColor: 'var(--chart-3)',
+    summary: 'ASGI vs WSGI, async def vs def event-loop trap, Pydantic v2, Depends()/lifespan, Django MTV/middleware/signals, ORM N+1 (select_related/selectinload), DRF auth/cursor pagination, Celery & pytest.'
+  },
+  {
     id: 'react-nextjs',
     name: 'React 19 & Next.js 16',
     shortName: 'React / Next',

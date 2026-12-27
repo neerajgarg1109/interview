@@ -1,10 +1,11 @@
 export const SITE_NAME = 'Tech Interview Ready';
 export const SITE_TAGLINE = 'Modern CS, B.Tech/MCA, Spring Boot & Interview Prep';
 export const SITE_DESCRIPTION =
-  'Crack technical, aptitude & HR interviews and B.Tech/MCA/GATE exams with 187 interactive MDX guides, 9 live visualizers, 980+ active-recall Q&As, and 700 timed MCQs covering Java 21, Python 3.13, Go 1.24, Rust 2024, C# 13 / .NET 9, PHP 8.4 & Laravel 12, Kotlin & Flutter, C & C++23, Node.js/Express & GraphQL, SQL/DBMS, PostgreSQL 17, MongoDB/Redis & NoSQL, Spring Boot 3.4, HTML5 & CSS3, React 19 & Next.js 16, Angular 19 & Vue 3.5, System Design, Microservices & Apache Kafka, DevOps/K8s, Testing/QA, Cybersecurity/OWASP/OAuth 2.1, AI/LLM & RAG, Data Science & ML, AWS, Azure & GCP Cloud, Git & Linux, Aptitude & Logical Reasoning, Software Engineering & SDLC, COA & Theory of Computation, Behavioral/HR, JavaScript/TypeScript, and DSA.';
+  'Crack technical, aptitude & HR interviews and B.Tech/MCA/GATE exams with 192 interactive MDX guides, 9 live visualizers, 1008+ active-recall Q&As, and 720 timed MCQs covering Java 21, Python 3.13, FastAPI & Django/DRF, Go 1.24, Rust 2024, C# 13 / .NET 9, PHP 8.4 & Laravel 12, Kotlin & Flutter, C & C++23, Node.js/Express & GraphQL, SQL/DBMS, PostgreSQL 17, MongoDB/Redis & NoSQL, Spring Boot 3.4, HTML5 & CSS3, React 19 & Next.js 16, Angular 19 & Vue 3.5, System Design, Microservices & Apache Kafka, DevOps/K8s, Testing/QA, Cybersecurity/OWASP/OAuth 2.1, AI/LLM & RAG, Data Science & ML, AWS, Azure & GCP Cloud, Git & Linux, Aptitude & Logical Reasoning, Software Engineering & SDLC, COA & Theory of Computation, Behavioral/HR, JavaScript/TypeScript, and DSA.';
 
 export const SITE_KEYWORDS = [
   'technical interview preparation',
+  'FastAPI Pydantic v2 ASGI Django ORM DRF Celery SQLAlchemy interview questions',
   'Azure AKS Cosmos DB VNet GCP GKE Cloud Run BigQuery Spanner interview questions',
   'Kotlin Coroutines Jetpack Compose Flutter Riverpod Isolates interview questions',
   'PHP 8.4 Laravel 12 Eloquent Sanctum Queues Horizon interview questions',

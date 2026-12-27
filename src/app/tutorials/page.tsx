@@ -5,7 +5,7 @@ import { TRACK_CATEGORIES, TRACKS } from '@/data/tracks';
 
 export const metadata: Metadata = {
   title: 'Tutorials & Curriculum Index',
-  description: 'Browse all 187 MDX lessons across DBMS & SQL, PostgreSQL 17, MongoDB/Redis & NoSQL, DSA & Algorithms, Aptitude & Logical Reasoning, Software Engineering & SDLC, COA & Theory of Computation, Operating Systems, Computer Networks, Compiler Design, Spring Boot 3.4, PHP 8.4 & Laravel 12, Node.js/Express & APIs, HTML5 & CSS3 Deep-Dive, React 19 & Next.js 16, Angular 19 & Vue 3.5, Kotlin/Compose & Flutter, System Design (HLD & LLD), Microservices & Apache Kafka, Docker/Kubernetes/DevOps, Testing/QA/SDET, Cybersecurity/AppSec & Auth, AI/LLM & RAG, Data Science & ML, AWS, Azure & GCP Cloud, Git & Linux, Behavioral/HR, Java 21, JavaScript/TypeScript, Python 3.13, C & C++23, Go 1.24, Rust 2024, and C# 13 / .NET 9.',
+  description: 'Browse all 192 MDX lessons across DBMS & SQL, PostgreSQL 17, MongoDB/Redis & NoSQL, DSA & Algorithms, Aptitude & Logical Reasoning, Software Engineering & SDLC, COA & Theory of Computation, Operating Systems, Computer Networks, Compiler Design, Spring Boot 3.4, PHP 8.4 & Laravel 12, FastAPI & Django/DRF, Node.js/Express & APIs, HTML5 & CSS3 Deep-Dive, React 19 & Next.js 16, Angular 19 & Vue 3.5, Kotlin/Compose & Flutter, System Design (HLD & LLD), Microservices & Apache Kafka, Docker/Kubernetes/DevOps, Testing/QA/SDET, Cybersecurity/AppSec & Auth, AI/LLM & RAG, Data Science & ML, AWS, Azure & GCP Cloud, Git & Linux, Behavioral/HR, Java 21, JavaScript/TypeScript, Python 3.13, C & C++23, Go 1.24, Rust 2024, and C# 13 / .NET 9.',
   alternates: { canonical: '/tutorials' }
 };
 
