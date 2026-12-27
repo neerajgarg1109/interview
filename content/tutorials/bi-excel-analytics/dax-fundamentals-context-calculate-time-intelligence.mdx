@@ -1,0 +1,58 @@
+---
+title: "DAX Mastery: Row vs Filter Context, CALCULATE & Time Intelligence"
+shortTitle: "DAX & CALCULATE Mastery"
+summary: "Crack every DAX interview question: Calculated Columns vs Measures, Row vs Filter Context, Context Transition, CALCULATE, ALL/REMOVEFILTERS, iterators, and Time Intelligence."
+version: "DAX / Power BI 2026"
+level: "Beginner → Senior"
+updated: "Dec 2026"
+order: 2
+tags: ["dax", "power-bi", "calculate", "time-intelligence", "analytics"]
+---
+
+If a Power BI interview asks 10 technical questions, **at least 6 are about DAX evaluation context**! Once you nail **Row Context vs Filter Context vs Context Transition**, DAX stops feeling mysterious forever.
+
+## 1. Calculated Column vs Measure (Guaranteed Question!)
+
+| Property | Calculated Column | Measure |
+| --- | --- | --- |
+| **Evaluated when?** | At **data refresh time** | **Dynamically at query time** (on slicer/chart clicks!) |
+| **Storage cost** | Consumes **VertiPaq RAM & file size** | **0 bytes stored** (CPU only on render) |
+| **Default context** | **Row Context** (row by row) | **Filter Context** (table slices) |
+| **Best use** | Slicers, row-level categories (`Age Band`) | Aggregations, ratios, `% of Total`, YoY (`SUM`, `DIVIDE`) |
+
+## 2. Row Context vs Filter Context vs **Context Transition**
+
+- **Row Context:** knows *"which single row am I on right now?"* (exists in Calculated Columns and inside **iterator** functions like `SUMX`, `AVERAGEX`, `FILTER`). It does **NOT** automatically filter related tables!
+- **Filter Context:** the set of active filters applied by visuals, slicers, page filters, and `CALCULATE()` before computing a measure.
+- **Context Transition (Classic Trap!):** wrapping an expression inside **`CALCULATE()`** (or calling a **Measure**, which has an *implicit `CALCULATE` around it!*) **converts the current Row Context into an equivalent Filter Context**!
+
+```dax
+-- Good Measure: safe division + variable caching (avoids repeating scans!)
+Gross Margin % =
+VAR TotalSales = SUM(fact_sales[Revenue])
+VAR TotalCost  = SUM(fact_sales[Cost])
+RETURN
+    DIVIDE(TotalSales - TotalCost, TotalSales, 0)
+
+-- % of All Regions (ignores visual Region slicer using REMOVEFILTERS!)
+Share of Total % =
+DIVIDE(
+    [Total Sales],
+    CALCULATE([Total Sales], REMOVEFILTERS(dim_store[Region]))
+)
+```
+
+<Callout type="warning" title="Never Use / Directly or Filter Entire Fact Tables!">
+- Always use **`DIVIDE(num, den, 0)`** instead of `num / den` (prevents `#DIV/0!` / `Infinity` errors cleanly!).
+- Prefer **`CALCULATE([Sales], dim_product[Color] = "Red")`** over **`FILTER(ALL(dim_product), ...)`** — filtering columns directly is much faster and respects existing filters cleanly (use `KEEPFILTERS()` if you want to *intersect* instead of override a slicer!).
+</Callout>
+
+## 3. Essential DAX Functions & Time Intelligence
+
+- **`ALL()` vs `ALLEXCEPT()` vs `ALLSELECTED()` vs `REMOVEFILTERS()`:**
+  - `REMOVEFILTERS(col/table)`: clears filters without returning a table (cleanest modifier inside `CALCULATE`).
+  - `ALLSELECTED()`: clears *inner visual* filters while **keeping outer slicer selections** (essential for dynamic running `% of selected`!).
+  - `ALLEXCEPT(table, col1)`: clears every filter on `table` **except** `col1`.
+- **Time Intelligence Requirements:** **always create a dedicated, continuous `dim_date` table** (no missing weekend/holiday dates!), mark it as the **Date Table**, and join `dim_date[Date] (1) → fact_sales[OrderDate] (*)`.
+- **Top 4 Time Formulas:** `TOTALYTD([Sales], dim_date[Date])`, `SAMEPERIODLASTYEAR(dim_date[Date])`, `DATEADD(dim_date[Date], -1, MONTH)`, `DATESINPERIOD(dim_date[Date], MAX(dim_date[Date]), -90, DAY)`.
+- **Performance Tip:** **`SUM(sales[Total])`** beats **`SUMX(sales, sales[Qty] * sales[Price])`** when `Total` exists; when using `SUMX`, iterate over compact **Dimension/SUMMARIZE tables** rather than 100M raw Fact rows whenever possible!

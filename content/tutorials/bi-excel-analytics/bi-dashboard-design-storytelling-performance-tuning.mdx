@@ -1,0 +1,43 @@
+---
+title: "BI Dashboard Design, Performance Tuning & Analyst Case Studies"
+shortTitle: "Dashboards & Perf Tuning"
+summary: "Pick the right chart every time, design executive KPIs (avoid vanity metrics), tune slow Power BI/Tableau workbooks, govern datasets, and nail analyst case interviews."
+version: "2026 BI & Analytics Ed."
+level: "Mid → Senior"
+updated: "Dec 2026"
+order: 5
+tags: ["dashboards", "kpi", "data-storytelling", "power-bi", "tableau", "analytics"]
+---
+
+Technical formulas get you *into* the interview — **turning raw tables into crisp executive decisions** gets you the offer!
+
+## 1. Chart Selection Matrix (Stop Building Pie-Chart Soup!)
+
+| Goal | Best Chart | Avoid |
+| --- | --- | --- |
+| **Compare categories** | **Horizontal/Vertical Bar Chart** (start Y-axis at `0`!) | Pie chart with >4–5 slices / 3D charts |
+| **Trend over time** | **Line Chart** (clean axes, highlight key events) | Unsorted bar charts across dates |
+| **Part-to-whole** | **Stacked Bar / Treemap / Waterfall** (variance bridge!) | Donut chart for comparing close values |
+| **Correlation / outliers** | **Scatter Plot** (add trendline + quadrant lines) | Dual-axis charts that mislead scales |
+| **Distribution** | **Histogram / Box Plot** (shows skew & median vs mean!) | Reporting average alone! |
+
+## 2. Executive KPI Design & Metric Case Traps
+
+- **Vanity vs Actionable KPI:** *"Total Registered Users: 1.2M"* always goes up (vanity!). *"Week-4 Retention: 28% (↓4 pts vs last month)"* drives action!
+- **Always add Context + Variance:** show **Actual vs Target**, **MoM/YoY %**, and **sample size (`n`)** — a `+400%` jump from `1 → 5` orders is noise!
+- **Simpson’s Paradox trap:** conversion rate can **rise in every individual segment** yet **fall overall** when traffic mix shifts toward a lower-converting channel (e.g., mobile ad blast)! Always slice aggregates by **cohort, device, and channel**!
+
+## 3. Diagnosing a Slow Power BI / Tableau Dashboard
+
+1. **Measure first:** run **Power BI Performance Analyzer** (breaks down *DAX Query*, *Visual Display*, *Other*) + **DAX Studio** (VertiPaq Analyzer!), or **Tableau Performance Recorder**.
+2. **Data Model Fixes (Biggest Wins!):**
+   - Switch from flat wide table → **Star Schema** & **remove unused high-cardinality columns** (GUIDs, text blobs).
+   - Disable Power BI **Auto Date/Time** hidden date tables (can secretly create 20 hidden tables inflating RAM!).
+   - Reduce **visuals per page** (`≤ 6–8` key visuals — every visual sends a separate query!) and limit high-cardinality slicers/tables (`10,000`-row Matrix tables kill browser rendering!).
+3. **DAX / Calc Fixes:** cache repeated expressions in `VAR`, avoid `FILTER(FactTable, ...)` in favor of column predicates, replace row-level calculations with Power Query/SQL pre-aggregation!
+
+## 4. Enterprise BI Governance Checklist
+
+- **Single Source of Truth:** publish **Certified Semantic Models / Published Data Sources** so Sales and Finance never report two different *"Net Revenue"* numbers!
+- **Separate Dev → Test → Prod** workspaces via Deployment Pipelines + Git version control (`PBIP` / `.twb` XML diffing).
+- **Security:** enforce **RLS (Row-Level Security)** and **OLS (Object-Level Security)** for PII columns (salary, PAN, phone) inside the semantic model — never rely on hiding a visual or tab!

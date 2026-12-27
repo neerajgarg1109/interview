@@ -1,0 +1,49 @@
+---
+title: "Power BI Architecture: VertiPaq, Power Query, Star Schema & RLS"
+shortTitle: "Power BI & Star Schema"
+summary: "Master Power BI Desktop/Service/Gateway, VertiPaq compression, Import vs DirectQuery vs Composite, Query Folding in Power Query, Star Schema rules, and dynamic RLS."
+version: "Power BI 2026 / Fabric"
+level: "Beginner → Senior"
+updated: "Dec 2026"
+order: 1
+tags: ["power-bi", "power-query", "star-schema", "vertipaq", "rls", "bi"]
+---
+
+**Power BI** is one of the highest-volume Data Analyst & BI interview topics globally (and in India!). Interviewers immediately test whether you understand **VertiPaq storage, Query Folding, and Star Schema modeling** — not just dragging charts onto a canvas.
+
+## 1. Storage Modes: Import vs DirectQuery vs Composite
+
+| Mode | Where Data Lives | Speed & DAX Support | Best Fit |
+| --- | --- | --- | --- |
+| **Import** *(Default)* | Compressed **VertiPaq in-memory** columnar store (~10× smaller!) | **Fastest**, 100% DAX | Datasets fitting comfortably in capacity RAM (`<1 GB–10 GB+`) |
+| **DirectQuery** | Stays in source DB (SQL/Snowflake/BigQuery) | Slower (sends SQL per visual!), limited DAX | Near-real-time dashboards or multi-TB tables |
+| **Composite / Dual** | Hot dims/aggregates **Import**, giant fact **DirectQuery** | Balanced | Best of both worlds at enterprise scale |
+
+- **VertiPaq secret:** compresses **low-cardinality columns** brutally well (e.g., `Country`, `Status`). **Always drop unused high-cardinality columns** (GUIDs, long comments, millisecond timestamps) to slash RAM 5×–10×!
+
+## 2. Power Query (`M` Language) & **Query Folding**
+
+- **Power Query** is Power BI’s built-in ETL layer (cleaning, unpivoting, merging, type casting).
+- **Query Folding (Classic Interview Question!):** Power Query pushes transformation steps (`WHERE`, `JOIN`, `GROUP BY`, column removal) **straight back to the source SQL database** as one native query instead of downloading 50M rows into Power BI RAM!
+- **Rule:** keep foldable steps (`Filter Rows`, `Remove Columns`, `Rename`) **at the top**; place non-foldable steps (custom M functions, index columns) **at the bottom**! Right-click a step → *View Native Query* to verify folding!
+
+## 3. Star Schema vs Flat Table & Relationship Traps
+
+```text
+          dim_date ──┐
+      dim_customer ──┼──(1:* single direction)──► fact_sales
+       dim_product ──┤
+         dim_store ──┘
+```
+
+- **Always prefer a Star Schema** (central tall narrow **Fact** table with numeric metrics + FK keys, surrounded by short wide **Dimension** tables) over one giant flat CSV merge!
+- **Avoid bidirectional cross-filtering (`Both`) by default:** creates **ambiguous filter paths**, slow queries, and misleading totals. Use `CROSSFILTER()` strictly inside specific measures when needed.
+- **Fact-to-Fact or Many-to-Many (`*:*`):** always bridge through a shared **conformed Dimension table** (e.g., `dim_product`, `dim_date`).
+
+## 4. Refresh, Gateways & Row-Level Security (RLS)
+
+- **On-Premises Data Gateway:** encrypted outbound bridge letting Power BI Service refresh SQL Server / Oracle / local files sitting behind corporate firewalls without opening inbound ports!
+- **Incremental Refresh:** partitions giant Fact tables by date (`RangeStart` / `RangeEnd` parameters) so nightly refreshes reload **only the last 7 days**, leaving 5 years of history untouched!
+- **Static vs Dynamic RLS:**
+  - *Static:* hardcoded filter (`[Region] = "South"`) → requires creating 10 roles.
+  - *Dynamic (Best!):* filter security table using **`[UserEmail] = USERPRINCIPALNAME()`** → **1 single role** scales to 10,000 managers automatically!

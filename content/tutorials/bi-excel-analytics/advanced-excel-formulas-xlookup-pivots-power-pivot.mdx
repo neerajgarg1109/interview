@@ -1,0 +1,49 @@
+---
+title: "Advanced Excel: XLOOKUP, Dynamic Arrays, Pivot Tables & References"
+shortTitle: "Advanced Excel & Pivots"
+summary: "Crack analyst & Accenture Excel rounds: XLOOKUP vs VLOOKUP vs INDEX-MATCH, SUMIFS, dynamic arrays (FILTER/UNIQUE/LET), cell references, Pivot Tables, and Power Query."
+version: "Excel 365 / 2026"
+level: "Fresher → Senior"
+updated: "Dec 2026"
+order: 4
+tags: ["excel", "xlookup", "vlookup", "pivot-tables", "analytics", "accenture"]
+---
+
+**Advanced Excel** remains a **guaranteed screening round** across Data Analyst, Business Analyst, Consulting, FinOps, and campus placements (Accenture/TCS/Deloitte). Master these formulas cold!
+
+## 1. Lookup Showdown: `VLOOKUP` vs `INDEX-MATCH` vs **`XLOOKUP`**
+
+| Formula | Can Look **LEFT**? | Survives Column Insert? | Built-In Error Fallback? | Default Match |
+| --- | --- | --- | --- | --- |
+| **`VLOOKUP`** | **No** (lookup col must be leftmost!) | **No** (hardcoded col index `3` breaks!) | No (wrap in `IFERROR`) | **Approximate (`TRUE`!)** ← classic bug! |
+| **`INDEX-MATCH`** | **Yes** | **Yes** | No (wrap in `IFERROR`) | Exact with `0` |
+| **`XLOOKUP`** *(Best!)* | **Yes** | **Yes** | **Yes** (`if_not_found` arg!) | **Exact (`0`)** |
+
+```excel
+=XLOOKUP(A2, Customers[ID], Customers[Email], "Not Found", 0)
+=INDEX(C:C, MATCH(A2, A:A, 0))
+=VLOOKUP(A2, $A$2:$D$500, 3, FALSE)   // ALWAYS pass FALSE for exact match!
+```
+
+## 2. Cell References (Guaranteed MCQ!)
+
+- **`A1` (Relative):** shifts both row and column when copied/dragged.
+- **`$A$1` (Absolute):** locks **both** column and row (use for tax rates, lookup tables!).
+- **`$A1` (Mixed):** locks column `A` only; row shifts.
+- **`A$1` (Mixed):** locks row `1` only; column shifts. *(Press **`F4`** to cycle through all 4!)*
+
+## 3. Must-Know Aggregation & Dynamic Array Formulas (Excel 365)
+
+- **Multi-condition aggregation:** `=SUMIFS(Sales[Amt], Sales[Region], "West", Sales[Year], 2026)` — note `SUMIFS` puts the **sum_range FIRST**, whereas legacy `SUMIF` puts it **last**!
+- **Dynamic Spilling Arrays:**
+  - `=UNIQUE(B2:B500)` — instant distinct list!
+  - `=SORT(FILTER(A2:D500, C2:C500>50000), 3, -1)` — SQL-like `WHERE` + `ORDER BY DESC` in 1 cell!
+  - **`LET()`** — name intermediate variables inside a formula for readability & 2× speed.
+  - **`LAMBDA()`** — write reusable custom functions with zero VBA macros!
+- **Text cleanup essentials:** `TRIM()`, `CLEAN()`, `TEXTSPLIT()`, `LEFT/MID/RIGHT`, `DATEVALUE()` (fix numbers stored as text!).
+
+## 4. Pivot Tables, Data Model & Audit Safety
+
+- **Pivot Tables:** drag dimensions to *Rows/Columns*, metrics to *Values*, add **Slicers & Timelines** for interactive filtering. **Double-click** any pivot number to drill into raw underlying rows!
+- **Calculated Field Trap:** calculated fields evaluate *on aggregated sums*, not row-by-row (wrong for `Price × Qty`!). Use **Power Pivot / Data Model + DAX** (or add a source column!) for row-level math!
+- **Auditability checklist:** never hardcode magic numbers (`* 0.18`) inside formulas — put assumptions in a blue-font **Assumptions cell** (`$B$2`); protect key cells; eliminate **volatile functions** (`INDIRECT`, `OFFSET`, `NOW`) on 100k-row sheets so recalculation stays snappy!

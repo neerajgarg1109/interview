@@ -1132,5 +1132,31 @@ export const ROADMAPS: Roadmap[] = [
         ]
       }
     ]
+  },
+  {
+    id: 'bi-excel-analytics-mastery',
+    title: 'Power BI, Tableau & Advanced Excel Analytics (2 Weeks)',
+    subtitle: 'Data Analyst & BI interview mastery: VertiPaq & Query Folding, Star Schema & dynamic RLS, DAX CALCULATE/Time Intelligence, Tableau LODs & Order of Operations, XLOOKUP, Dynamic Arrays, Pivot Tables & dashboard tuning.',
+    weeks: [
+      {
+        week: 'Week 1',
+        focus: 'Power BI Modeling, DAX Mastery & Tableau LODs',
+        tasks: [
+          { id: 'bi-1', label: 'Power BI Architecture, Query Folding, Star Schema & RLS', href: '/tutorials/bi-excel-analytics/power-bi-architecture-power-query-star-schema', kind: 'Lesson' },
+          { id: 'bi-2', label: 'DAX Row vs Filter Context, CALCULATE & Time Intelligence', href: '/tutorials/bi-excel-analytics/dax-fundamentals-context-calculate-time-intelligence', kind: 'Lesson' },
+          { id: 'bi-3', label: 'Tableau LODs (FIXED/INCLUDE/EXCLUDE) & Order of Operations', href: '/tutorials/bi-excel-analytics/tableau-architecture-lods-order-of-operations', kind: 'Lesson' },
+          { id: 'bi-4', label: 'Drill 28 Power BI, Tableau & Excel Flashcards', href: '/interview/bi-excel-analytics', kind: 'Interview' }
+        ]
+      },
+      {
+        week: 'Week 2',
+        focus: 'Advanced Excel, Dashboard Storytelling & Performance',
+        tasks: [
+          { id: 'bi-5', label: 'Advanced Excel: XLOOKUP, Dynamic Arrays & Pivot Tables', href: '/tutorials/bi-excel-analytics/advanced-excel-formulas-xlookup-pivots-power-pivot', kind: 'Lesson' },
+          { id: 'bi-6', label: 'BI Dashboard Design, KPIs & Performance Tuning', href: '/tutorials/bi-excel-analytics/bi-dashboard-design-storytelling-performance-tuning', kind: 'Lesson' },
+          { id: 'bi-7', label: 'Pass the 20-Question Power BI, Tableau & Excel MCQ Sprint', href: '/quiz/bi-excel-analytics', kind: 'Quiz' }
+        ]
+      }
+    ]
   }
 ];

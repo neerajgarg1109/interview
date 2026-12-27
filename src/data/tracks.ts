@@ -303,6 +303,16 @@ export const TRACKS: Track[] = [
     summary: 'Driver/Executor/Stages, Catalyst & Tungsten, Pandas UDF vs @udf, repartition vs coalesce, BHJ/SMJ joins, data skew/salting/AQE, Structured Streaming watermarks, Airflow DAGs/Triggerer, Parquet, Delta/Iceberg & SCD Type 2.'
   },
   {
+    id: 'bi-excel-analytics',
+    name: 'Power BI, Tableau & Advanced Excel',
+    shortName: 'Power BI / Excel',
+    category: 'Backend & Frameworks',
+    version: 'Power BI / Excel 365',
+    level: 'Fresher → Senior',
+    accentColor: 'var(--chart-4)',
+    summary: 'VertiPaq Import vs DirectQuery, Power Query Folding, Star Schema & dynamic RLS, DAX Row/Filter Context & CALCULATE, Time Intelligence, Tableau Order of Operations & FIXED/INCLUDE/EXCLUDE LODs, XLOOKUP, Dynamic Arrays & Pivot Tables.'
+  },
+  {
     id: 'nodejs-apis',
     name: 'Node.js, Express & APIs',
     shortName: 'Node.js / APIs',

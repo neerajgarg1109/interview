@@ -1,0 +1,51 @@
+---
+title: "Tableau Mastery: LOD Expressions, Order of Operations & Hyper"
+shortTitle: "Tableau LODs & Order"
+summary: "Ace Tableau interviews: Live vs Extract (.hyper), Discrete vs Continuous pills, exact Order of Operations, FIXED/INCLUDE/EXCLUDE LODs, Table Calcs, and Relationships."
+version: "Tableau 2026"
+level: "Beginner → Senior"
+updated: "Dec 2026"
+order: 3
+tags: ["tableau", "lod", "analytics", "data-visualization", "bi"]
+---
+
+Tableau interviews revolve around **three core mechanics**: **Blue vs Green pills**, the **Order of Operations pipeline**, and **LOD (Level of Detail) expressions (`FIXED` / `INCLUDE` / `EXCLUDE`)**!
+
+## 1. Discrete (Blue) vs Continuous (Green) & Live vs Extract
+
+- **Blue (Discrete):** finite distinct labels → creates **headers** and discrete color palettes (e.g., `Region`, `YEAR(Order Date)`).
+- **Green (Continuous):** unbroken numeric/date range → creates **axes** and continuous color gradients (e.g., `SUM(Sales)`, `DATETRUNC('month', Order Date)`).
+- **Live vs Extract (`.hyper`):** Live sends live SQL queries on every click (fresh data, slower DB); **Extract** pulls a compressed columnar snapshot into Tableau’s fast in-memory **Hyper engine**!
+
+## 2. **Tableau Order of Operations** (Top Interview Question!)
+
+```text
+1. Extract Filters
+2. Data Source Filters
+3. Context Filters          ◄── Promote a filter to Context so FIXED respects it!
+4. Sets / Conditional / Top N / **FIXED LOD**
+5. Dimension Filters        ◄── Standard categorical filters (run AFTER FIXED!)
+6. **INCLUDE / EXCLUDE LOD** & Data Blending
+7. Measure Filters
+8. Table Calculations (INDEX, RANK, WINDOW_SUM, Running Total)
+9. Reference Lines & Totals
+```
+
+<Callout type="important" title="The #1 Tableau Bug: 'Why Didn't My Region Filter Affect My FIXED Calc?'">
+Because **`FIXED` runs at Step 4 — *BEFORE* regular Dimension Filters (Step 5)!** Fix: right-click the Region filter → **Add to Context** (moves it up to Step 3 so `FIXED` calculates strictly inside the filtered subset!). Same fix for **Top N customers inside a specific Region!**
+</Callout>
+
+## 3. Level of Detail (`LOD`) Expressions Compared
+
+| LOD Keyword | What It Computes | Typical Interview Example |
+| --- | --- | --- |
+| **`FIXED`** | Computes at the **exact dimensions listed**, ignoring the visual’s granularity (and Dimension filters!) | `{FIXED [Customer ID] : MIN([Order Date])}` → **Cohort / First Purchase Date!** |
+| **`INCLUDE`** | Computes at a **finer grain** than the view, then aggregates back up | `{INCLUDE [Order ID] : SUM([Sales])}` → **Avg Order Value by Region** |
+| **`EXCLUDE`** | **Removes** specified dimension(s) from the current view grain | `{EXCLUDE [Sub-Category] : SUM([Sales])}` → **% of Category Total** |
+
+## 4. Joins vs Relationships ("Noodles") vs Data Blending
+
+- **Relationships (Logical Layer — Default!):** smart adaptive joins keeping tables separate at their native grain — **prevents duplicate double-counting** across mismatched granularities (e.g., monthly Budget vs daily Sales)!
+- **Joins (Physical Layer):** merges rows physically into one flat table (can duplicate Fact metrics on `1:*` merges!).
+- **Data Blending:** legacy secondary left-join executed **after aggregation** at the sheet level (slow, limited) — use Relationships/Cross-DB Joins whenever possible.
+- **Table Calcs vs LODs:** Table Calcs (`RANK()`, `RUNNING_SUM()`, `LOOKUP()`) compute strictly on the **aggregated query result currently on screen** (Step 8) — filtering with a Dimension filter hides rows *before* `LOOKUP()` sees them; use a **Table Calc Filter** (`LOOKUP(MIN([Year]), 0)`) to hide years *without* breaking YoY %!
