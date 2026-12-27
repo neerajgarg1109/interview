@@ -1,0 +1,47 @@
+---
+title: "Lakehouse Architecture: Parquet, Delta Lake, Iceberg & Data Modeling"
+shortTitle: "Lakehouse, Iceberg & Modeling"
+summary: "Master columnar Parquet internals, small-files compaction, Medallion architecture, Delta Lake vs Apache Iceberg, SCD Type 1/2/3, Star vs Snowflake schemas, and data quality."
+version: "Iceberg 1.7 / Delta 3.x"
+level: "Mid → Senior"
+updated: "Dec 2026"
+order: 5
+tags: ["lakehouse", "parquet", "delta-lake", "iceberg", "data-modeling", "dbt"]
+---
+
+Modern data platforms combine cheap cloud object storage (**S3 / GCS / ADLS**) with **warehouse-grade ACID transactions, schema evolution, and time travel** — the **Data Lakehouse**!
+
+## 1. Row Formats vs Columnar Formats (`Parquet`)
+
+| Format | Layout | Best Use Case |
+| --- | --- | --- |
+| **CSV / JSON** | Row text | Raw ingestion interchange (slow, untyped, bulky — never serve BI on it!) |
+| **Avro** | Row binary + schema | **Kafka / CDC streaming writes** (fast row append + schema evolution) |
+| **Parquet / ORC** | **Columnar binary** | **Analytics & Lakehouse** (reads only selected columns + **10× compression** + min/max stats!) |
+
+- **Parquet internals:** split into **Row Groups** (e.g., 128 MB) → **Column Chunks** → **Pages**. Footers store **min/max statistics & bloom filters**, allowing engines (Spark, Trino, BigQuery, DuckDB) to **skip entire Row Groups** via **predicate pushdown** without downloading them!
+- **Small Files Problem:** streaming writes creating 100,000 × 20 KB Parquet files devastates S3 `LIST`/metadata latency and Driver RAM. Fix with periodic **`OPTIMIZE` / compaction** targeting **128 MB–512 MB** files + `VACUUM` / expire snapshots!
+
+## 2. Medallion Architecture (`Bronze → Silver → Gold`)
+
+- **Bronze (Raw):** immutable, append-only copy of source data (JSON/Avro/Parquet + ingestion metadata) — enables full replay if downstream logic has a bug!
+- **Silver (Cleaned / Conformed):** deduplicated, typed, null-handled, PII-masked, joined business entities + data quality assertions.
+- **Gold (Curated / Business):** denormalized **Star Schema / aggregates / ML feature tables** optimized for BI dashboards & low-latency queries.
+
+## 3. Open Table Formats: Delta Lake vs Apache Iceberg
+
+Plain Parquet folders on S3 lack **atomicity** (readers see half-written files on failure!), **concurrent writer safety**, and **schema evolution**. Both **Delta Lake** and **Apache Iceberg** add a **metadata transaction log** (`_delta_log/` JSON/Parquet commits vs Iceberg `metadata.json` → manifest list → manifest files):
+
+- **ACID Transactions & Snapshot Isolation:** readers always see a consistent snapshot even during writes/deletes (`MERGE INTO` / GDPR right-to-be-forgotten!).
+- **Time Travel:** `SELECT ... VERSION AS OF 42` or restore accidentally deleted rows instantly!
+- **Iceberg standout:** **Hidden Partitioning** (users filter `WHERE event_ts >= ...` without memorizing a separate `date_col` partition column — prevents full-table scans!) + **Partition Evolution** (change daily → hourly without rewriting history!) + broad multi-engine support (**Spark, Trino, Flink, Snowflake, BigQuery**).
+- **Delta standout:** deep Databricks/Spark ecosystem, **Liquid Clustering** (replaces rigid directory partitioning & Z-Order!).
+
+## 4. Dimensional Modeling & SCDs (`dbt` + Data Quality)
+
+- **Star Schema** (central **Fact** table joined to flat **Dimension** tables) beats **Snowflake Schema** (normalized nested dims) for BI because **fewer JOINs = faster OLAP scans**.
+- **Slowly Changing Dimensions (SCD):**
+  - **SCD Type 1:** overwrite old value in place (no history — e.g., fixing a typo).
+  - **SCD Type 2:** insert a **new row** with `effective_from`, `effective_to`, `is_current` (**most common interview favorite** — tracks full history!).
+  - **SCD Type 3:** add a `previous_value` column (stores only current + last value).
+- **Data Quality & Observability:** enforce `not_null`, `unique`, `accepted_values`, `relationships`, and freshness/volume anomaly checks in **dbt tests / Great Expectations** *before* promoting Silver → Gold (**write-audit-publish / WAP** pattern!).

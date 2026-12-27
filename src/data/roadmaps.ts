@@ -1002,5 +1002,31 @@ export const ROADMAPS: Roadmap[] = [
         ]
       }
     ]
+  },
+  {
+    id: 'spark-airflow-mastery',
+    title: 'Apache Spark & Airflow Data Engineering (2 Weeks)',
+    subtitle: 'Data Engineering interview prep: Spark Catalyst/Tungsten, shuffles, BHJ/SMJ joins, skew/AQE, Structured Streaming watermarks, Airflow DAGs/Triggerer, Parquet, Delta Lake vs Iceberg & SCD Type 2.',
+    weeks: [
+      {
+        week: 'Week 1',
+        focus: 'Spark Internals, Tuning & Structured Streaming',
+        tasks: [
+          { id: 'sa-1', label: 'Spark Architecture: RDD, DataFrames, Catalyst & Tungsten', href: '/tutorials/spark-airflow/spark-architecture-rdd-dataframe-catalyst', kind: 'Lesson' },
+          { id: 'sa-2', label: 'Shuffles, Joins, Skew Salting, AQE & OOM Diagnosis', href: '/tutorials/spark-airflow/spark-transformations-shuffles-joins-tuning', kind: 'Lesson' },
+          { id: 'sa-3', label: 'Structured Streaming: Windows, Watermarks & Exactly-Once', href: '/tutorials/spark-airflow/spark-structured-streaming-watermarks-checkpoints', kind: 'Lesson' },
+          { id: 'sa-4', label: 'Drill 28 Spark & Airflow Interview Flashcards', href: '/interview/spark-airflow', kind: 'Interview' }
+        ]
+      },
+      {
+        week: 'Week 2',
+        focus: 'Airflow Orchestration, Lakehouse & Dimensional Modeling',
+        tasks: [
+          { id: 'sa-5', label: 'Airflow DAGs, Executors, Deferrable Sensors & Idempotency', href: '/tutorials/spark-airflow/airflow-architecture-dags-operators-scheduling', kind: 'Lesson' },
+          { id: 'sa-6', label: 'Lakehouse: Parquet, Delta Lake, Iceberg, Medallion & SCD-2', href: '/tutorials/spark-airflow/lakehouse-parquet-delta-iceberg-data-modeling', kind: 'Lesson' },
+          { id: 'sa-7', label: 'Pass the 20-Question Spark & Airflow MCQ Sprint', href: '/quiz/spark-airflow', kind: 'Quiz' }
+        ]
+      }
+    ]
   }
 ];

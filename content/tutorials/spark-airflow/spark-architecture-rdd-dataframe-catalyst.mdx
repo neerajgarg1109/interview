@@ -1,0 +1,52 @@
+---
+title: "Apache Spark Architecture: RDD, DataFrames, Catalyst & Tungsten"
+shortTitle: "Spark Architecture & Catalyst"
+summary: "Master Driver/Executor/Cluster execution, Jobs vs Stages vs Tasks, RDD vs DataFrame vs Dataset, lazy evaluation, Catalyst Optimizer, Tungsten, and the PySpark UDF trap."
+version: "Spark 3.5 / 4.0"
+level: "Beginner → Senior"
+updated: "Dec 2026"
+order: 1
+tags: ["spark", "pyspark", "data-engineering", "catalyst", "tungsten", "rdd"]
+---
+
+Apache Spark is the core distributed compute engine tested in virtually every **Data Engineering** and **Big Data** interview. Interviewers probe whether you understand **what happens inside the Driver & Executors** — not just `.groupBy().count()`.
+
+## 1. Execution Hierarchy: Cluster → Job → Stage → Task
+
+```text
+Driver Program (SparkSession, DAG Scheduler, Catalyst Optimizer)
+  └── Cluster Manager (YARN / Kubernetes / Standalone)
+        ├── Executor 1 (JVM process, N cores / task slots, heap + off-heap RAM)
+        ├── Executor 2 (runs Tasks in parallel, caches partitions)
+        └── Executor N
+```
+
+- **Action** (e.g., `.count()`, `.write.parquet()`, `.collect()`) triggers **1 Job**.
+- Each **shuffle boundary** (wide transformation like `groupBy`, `join`, `repartition`) splits a Job into **Stages**.
+- Each **Task** processes **exactly 1 Partition** on 1 Executor CPU core! *(1,000 partitions on 100 cores = 10 waves of tasks.)*
+
+## 2. RDD vs DataFrame vs Dataset
+
+| API | Abstraction | Optimization | Type Safety | Language |
+| --- | --- | --- | --- | --- |
+| **RDD** | Raw distributed Java/Python objects | **None** (Spark can’t inspect lambdas!) | Compile-time (JVM) | Scala/Java/Python |
+| **DataFrame** | Distributed table with **schema (`StructType`)** | **Catalyst + Tungsten** (massive speedup!) | Runtime | Scala/Java/Python/R/SQL |
+| **Dataset[T]** | Strongly-typed DataFrame (`Encoder`) | **Catalyst + Tungsten** | **Compile-time** | Scala/Java only |
+
+## 3. Lazy Evaluation, Catalyst Optimizer & Project Tungsten
+
+Transformations (`select`, `filter`, `withColumn`, `join`) build a **logical DAG lineage** and execute **zero compute** until an **Action** runs:
+
+1. **Unresolved Logical Plan** → validated against **Catalog** → **Analyzed Logical Plan**.
+2. **Catalyst Optimizer** applies rule-based & cost-based optimizations: **predicate pushdown** (filter at Parquet/DB source!), **column pruning** (read only needed columns!), constant folding, join reordering.
+3. **Physical Planning** selects concrete strategies (e.g., `BroadcastHashJoin` vs `SortMergeJoin`).
+4. **Project Tungsten** bypasses heavy JVM object overhead using **off-heap binary memory**, cache-aware algorithms, and **Whole-Stage Code Generation** (compiles plan operators into tight Java bytecode loops!).
+
+<Callout type="warning" title="Avoid Python UDFs Whenever Possible!">
+A regular PySpark `@udf` serializes **every row** out of the JVM over a pipe into a separate Python worker process and back (crushing throughput by **10×–100×** and blinding Catalyst!). Always prefer **built-in `pyspark.sql.functions`** first; if custom Python logic is unavoidable, use **Vectorized Pandas UDFs** (powered by zero-copy **Apache Arrow** batches!).
+</Callout>
+
+## 4. Fault Tolerance & `collect()` OOM Trap
+
+- Spark recovers lost partitions using **RDD/DataFrame lineage** (recomputing only missing partitions — no need to replicate every intermediate state to disk like Hadoop MapReduce!).
+- **Never call `.collect()` or `.toPandas()` on a massive DataFrame** — it pulls every partition from all executors straight into the **single Driver JVM/RAM** causing instant **Driver OutOfMemoryError**! Use `.write`, `.limit(20).show()`, or `.take(n)` instead.

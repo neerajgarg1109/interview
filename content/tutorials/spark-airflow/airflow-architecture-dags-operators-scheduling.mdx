@@ -1,0 +1,47 @@
+---
+title: "Apache Airflow: Architecture, DAGs, Sensors, Executors & Idempotency"
+shortTitle: "Airflow DAGs & Executors"
+summary: "Understand Airflow's Scheduler/Triggerer/Executors, TaskFlow API, logical_date & data_interval semantics, XCom limits, deferrable sensors, and idempotent backfill design."
+version: "Airflow 2.10 / 3.0"
+level: "Beginner → Senior"
+updated: "Dec 2026"
+order: 4
+tags: ["airflow", "dags", "orchestration", "etl", "data-engineering", "python"]
+---
+
+Remember the #1 Airflow rule in interviews: **Airflow is a workflow *orchestrator*, NOT a heavy data-processing engine!** Trigger Spark, dbt, SQL warehouses, or cloud jobs from Airflow — don’t crunch 50 GB Pandas DataFrames inside Airflow worker RAM.
+
+## 1. Core Architecture Components
+
+```text
+DAG Files (Git-synced Python)
+  ├── Scheduler     → parses DAGs, resolves dependencies, queues TaskInstances
+  ├── Metadata DB   → Postgres (source of truth for DAG/Task state & XComs)
+  ├── Executor      → LocalExecutor / CeleryExecutor / KubernetesExecutor
+  ├── Workers       → actually execute TaskInstances
+  ├── Triggerer     → async asyncio loop handling Deferrable Sensors (zero idle worker slots!)
+  └── Webserver/API → UI, logs, manual triggers, connections/variables
+```
+
+## 2. Executors Compared
+
+| Executor | Best Fit | Isolation & Cost |
+| --- | --- | --- |
+| **`LocalExecutor`** | Single VM, dev/small teams | Parallel subprocesses; zero broker needed |
+| **`CeleryExecutor`** | Steady, high-volume fast tasks | Persistent worker pool via Redis/RabbitMQ; low startup latency |
+| **`KubernetesExecutor`** | Bursty, heavy, heterogeneous deps | **1 fresh Pod per task!** Perfect isolation, scales to 0, slower cold start (~10–30s) |
+
+## 3. Crucial Scheduling Concept: `data_interval_start` / `logical_date`
+
+Airflow schedules **at the END of each data interval!**
+- A daily DAG (`@daily`, midnight UTC) processing **Jan 1 data** (`2026-01-01 00:00 → 2026-01-02 00:00`) actually triggers **after `2026-01-02 00:00 UTC`**!
+- Inside the task, `logical_date` / `ds` = **`2026-01-01`** (the interval *being processed*, NOT today’s wall-clock `datetime.now()`!).
+- **Idempotency rule:** **never use `datetime.now()`** in ETL SQL! Always filter by **`data_interval_start` .. `data_interval_end`** (or `{{ ds }}`) and **overwrite only that partition** (`INSERT OVERWRITE` / `DELETE + INSERT` for `ds`) so backfills & retries produce identical results with zero duplicates!
+
+## 4. Top 5 Airflow Production Traps
+
+1. **Top-level code in DAG files:** the Scheduler re-parses DAG `.py` files every few seconds! **Never** run DB queries, HTTP calls, or `Variable.get()` at module top level (call them *inside* task functions / Jinja `{{ var.value.foo }}`!).
+2. **XCom abuse:** XComs are pickled/JSON-serialized into the **Metadata Postgres DB** — keep them tiny (paths, row counts, IDs — **never DataFrames!**). Pass S3/GCS Parquet URIs instead!
+3. **Classic Sensor slot exhaustion:** a `poke` sensor holds an entire **worker slot hostage** while sleeping for hours! Switch to `mode='reschedule'` (releases slot between checks) — or best of all, **`deferrable=True`** (runs async inside the **Triggerer**, handling thousands of waits per process!).
+4. **`catchup=True` surprise:** deploying a DAG with a 2-year-old `start_date` and default `catchup=True` instantly floods the cluster with **730 backfill runs**! Explicitly set `catchup=False` unless you want automated historical backfills.
+5. **Dynamic Task Mapping & TaskFlow API:** prefer `@dag` / `@task` decorators and `.expand()` for clean fan-out pipelines with **retries, exponential backoff, `sla`/`on_failure_callback` alerts, and `max_active_runs=1`**.

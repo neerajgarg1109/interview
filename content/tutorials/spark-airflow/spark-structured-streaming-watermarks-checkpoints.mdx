@@ -1,0 +1,60 @@
+---
+title: "Spark Structured Streaming: Windows, Watermarks & Exactly-Once"
+shortTitle: "Structured Streaming"
+summary: "Build fault-tolerant streaming pipelines using Event Time vs Processing Time, Tumbling/Sliding/Session windows, Watermarks for late data, output modes, and idempotent sinks."
+version: "Spark 3.5 / 4.0"
+level: "Mid → Senior"
+updated: "Dec 2026"
+order: 3
+tags: ["spark-streaming", "structured-streaming", "kafka", "watermarks", "exactly-once"]
+---
+
+Structured Streaming treats a live Kafka or file stream as an **unbounded table to which rows are continuously appended** — letting you reuse the **exact same DataFrame/SQL API** as batch jobs!
+
+## 1. Execution Model: Micro-Batch vs Trigger Modes
+
+- **Micro-batch (default):** triggers periodic mini-jobs (`processingTime='10 seconds'`, or `availableNow=True` for cost-saving incremental batch runs that process all backlog and shut down!).
+- **Continuous mode:** ~1 ms ultra-low latency for simple map-only stateless pipelines (limited operator support).
+
+## 2. Event Time vs Processing Time & Window Types
+
+- **Event Time:** timestamp embedded in the payload when the click/order *actually happened* (correct for analytics, handles network delays & replays!).
+- **Processing Time:** clock time when Spark *received* the record (breaks during consumer lag or backfills!).
+
+| Window Type | Behavior | Example |
+| --- | --- | --- |
+| **Tumbling** | Fixed, non-overlapping buckets | Revenue every `1 hour` |
+| **Sliding** | Overlapping moving buckets | Error rate over `10 min` window updated every `1 min` |
+| **Session** | Dynamic inactivity-gap buckets | User session closing after `30 min` of idle time |
+
+## 3. Watermarks (Preventing Infinite State Store OOM!)
+
+Without a watermark, Spark must hold **every historical window in executor memory forever** in case a late event arrives from 3 months ago — guaranteed **State Store OOM**!
+
+```python
+from pyspark.sql import functions as F
+
+windowed = (
+    events_df
+    .withWatermark("event_time", "15 minutes")
+    .groupBy(F.window("event_time", "5 minutes"), F.col("service"))
+    .count()
+)
+```
+
+- **How Watermark works:** `watermark = max_event_time_seen - delay_threshold`.
+  - If `max_event_time = 10:30` and delay = `15 min`, `watermark = 10:15`.
+  - Events older than `10:15` are safely dropped (in Append/stateful ops), and expired window state is **evicted from memory/RocksDB**!
+- **Large state tip:** swap default HDFS-backed in-memory state store for the **RocksDB State Store** (`spark.sql.streaming.stateStore.providerClass`) to keep GC pauses flat across millions of active keys!
+
+## 4. Output Modes & End-to-End Exactly-Once Semantics
+
+| Output Mode | What Is Emitted? | Allowed With |
+| --- | --- | --- |
+| **`append`** | Only **new, finalized rows** (windows wait until watermark passes!) | Stateless ops, watermarked aggregations |
+| **`update`** | Only **rows updated** in the current micro-batch | Aggregations (best with upsert sinks) |
+| **`complete`** | **Entire result table** every batch | Small aggregations only (no drop state!) |
+
+<Callout type="important" title="How Structured Streaming Achieves Exactly-Once">
+End-to-end **exactly-once** requires **three pieces together**: (1) **Replayable source** (Kafka offsets, Delta/cloud files), (2) **Durable Checkpoint directory** (`checkpointLocation` storing offsets + write-ahead log + state snapshots — *never delete it blindly on deploy!*), and (3) **Idempotent / transactional sink** (Delta Lake / Iceberg commit log, or `foreachBatch` executing an idempotent `MERGE INTO` / `UPSERT` keyed by `(batch_id, record_id)`!).
+</Callout>

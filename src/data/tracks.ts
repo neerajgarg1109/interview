@@ -262,6 +262,16 @@ export const TRACKS: Track[] = [
     summary: 'Bayes & A/B testing (SRM/peeking), data leakage & CV splits, Lasso/Ridge & bias-variance, Random Forest vs XGBoost, clustering/PCA, PR-AUC, LayerNorm & MLOps drift.'
   },
   {
+    id: 'spark-airflow',
+    name: 'Apache Spark & Airflow (Data Eng)',
+    shortName: 'Spark / Airflow',
+    category: 'Backend & Frameworks',
+    version: 'Spark 3.5 / Airflow 3',
+    level: 'Beginner → Senior',
+    accentColor: 'var(--chart-5)',
+    summary: 'Driver/Executor/Stages, Catalyst & Tungsten, Pandas UDF vs @udf, repartition vs coalesce, BHJ/SMJ joins, data skew/salting/AQE, Structured Streaming watermarks, Airflow DAGs/Triggerer, Parquet, Delta/Iceberg & SCD Type 2.'
+  },
+  {
     id: 'nodejs-apis',
     name: 'Node.js, Express & APIs',
     shortName: 'Node.js / APIs',

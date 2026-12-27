@@ -1,0 +1,53 @@
+---
+title: "Spark Performance Tuning: Shuffles, Joins, Skew, AQE & OOM"
+shortTitle: "Shuffles, Joins & Tuning"
+summary: "Eliminate Spark bottlenecks by distinguishing narrow vs wide transformations, repartition vs coalesce, join strategies, salting & AQE skew handling, caching, and OOM fixes."
+version: "Spark 3.5 / 4.0"
+level: "Mid → Senior"
+updated: "Dec 2026"
+order: 2
+tags: ["spark", "shuffle", "aqe", "joins", "data-skew", "performance"]
+---
+
+Senior Data Engineering interviews spend **more time on Spark tuning than syntax**. When a 2 TB job stalls at **99% (199/200 tasks done)** or dies with `ExecutorLostFailure (Exit 137)`, interviewers want exact root-cause diagnosis.
+
+## 1. Narrow vs Wide Transformations & Shuffle Cost
+
+- **Narrow transformation** (`map`, `filter`, `select`, `withColumn`, `union`): each output partition depends on **at most 1 input partition** → zero network transfer, pipelined in memory!
+- **Wide transformation** (`groupBy`, `distinct`, `join`, `orderBy`, `repartition`): output partitions depend on **many input partitions** → triggers a **Shuffle** (disk write → network transfer → sort/deserialize → disk spill!).
+
+## 2. `repartition(n)` vs `coalesce(n)` (Classic Interview Question)
+
+| Method | Triggers Shuffle? | Can Increase Partitions? | Partition Balance | Typical Use |
+| --- | --- | --- | --- | --- |
+| **`repartition(n)`** | **Yes** (full shuffle) | Yes (up or down) | Evenly balanced | Fixing skew before wide joins / increasing parallelism |
+| **`coalesce(n)`** | **No** (merges locally) | No (only shrinks!) | Can be uneven | Reducing output files right before `.write.parquet()` |
+
+**Pitfall:** calling `.coalesce(1)` before heavy `filter()`/`map()` pushes upstream narrow transformations onto **1 single core** (because Catalyst pushes collapse upward)!
+
+## 3. Spark Join Strategies (Know All 3!)
+
+1. **Broadcast Hash Join (BHJ) — Fastest, ZERO Shuffle!**
+   - Small table (`< 10 MB` default `spark.sql.autoBroadcastJoinThreshold`, or hinted via `broadcast(dim_df)`) is shipped to every executor.
+   - **Trap:** broadcasting a 4 GB table blows up **Driver AND Executor RAM**!
+2. **Sort-Merge Join (SMJ) — Default Scalable Large↔Large Join**
+   - Shuffles both tables by join key, sorts partitions, and merges linearly. Spills to disk cleanly if memory fills.
+3. **Shuffle Hash Join (SHJ)**
+   - Shuffles both tables and builds a hash table on the smaller side per partition (skips sorting; risky if one partition is huge).
+
+## 4. Data Skew & Adaptive Query Execution (AQE)
+
+When 1 hot key (e.g., `customer_id = NULL` or a mega-retailer) holds **60% of rows**, 199 tasks finish in 5 seconds and **1 task takes 45 minutes or OOMs!**
+
+- **Filter nulls/sentinel keys** separately before joining, then `unionAll()`.
+- **Key Salting:** append random salt `0..N-1` to skewed keys on the big table (`concat(key, '_', floor(rand()*N))`) and explode the small table across `0..N-1` so the hot key spreads across `N` executors!
+- **AQE (Enabled by default in Spark 3.2+):** dynamically optimizes *during runtime* using actual shuffle stats:
+  1. **Coalesces** tiny post-shuffle partitions (kills "200 tiny tasks" overhead!).
+  2. **Switches SMJ → Broadcast Hash Join** dynamically if a filtered table turns out tiny!
+  3. **Skew Join Optimization:** automatically splits oversized partitions into sub-partitions!
+
+## 5. Caching, Serialization & OOM Diagnosis
+
+- **`cache()`** = `persist(MEMORY_AND_DISK)` for DataFrames. Only cache DataFrames reused **≥ 2 times**; always `.unpersist()` afterward.
+- **Executor OOM (`Exit 137` / YARN/K8s kill):** check **data skew**, oversized broadcast, `spark.sql.shuffle.partitions` too low (target **128 MB–256 MB per partition**!), Python UDF memory overhead (`spark.executor.memoryOverhead`), or huge cached objects.
+- **Driver OOM:** usually `.collect()`, `.toPandas()`, huge broadcast table, or excessive metadata from **millions of tiny files**.
