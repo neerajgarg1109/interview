@@ -1288,5 +1288,31 @@ export const ROADMAPS: Roadmap[] = [
         ]
       }
     ]
+  },
+  {
+    id: 'elasticsearch-mastery',
+    title: 'Elasticsearch & OpenSearch Mastery (2 Weeks)',
+    subtitle: 'Full-text & AI search engineering: Inverted Index/Lucene segments/Translog, Analyzers & Mappings, Query DSL/BM25/Aggs, PIT + search_after, Hybrid Vector Search (HNSW/BBQ/RRF), JVM ~31 GB Heap & Hot–Warm–Cold ILM.',
+    weeks: [
+      {
+        week: 'Week 1',
+        focus: 'Lucene Internals, Analyzers, Mappings & Query DSL',
+        tasks: [
+          { id: 'es-1', label: 'Inverted Index, Lucene Segments, Refresh/Flush/Translog & Shards', href: '/tutorials/elasticsearch/inverted-index-lucene-segments-shards-replicas', kind: 'Lesson' },
+          { id: 'es-2', label: 'Analyzers, text vs keyword, nested Arrays & Alias Reindex', href: '/tutorials/elasticsearch/analyzers-mappings-text-vs-keyword-nested', kind: 'Lesson' },
+          { id: 'es-3', label: 'Query DSL, BM25, Filter Caching, Aggs & PIT + search_after', href: '/tutorials/elasticsearch/query-dsl-bool-bm25-filters-aggregations', kind: 'Lesson' },
+          { id: 'es-4', label: 'Drill 28 Elasticsearch & OpenSearch Flashcards', href: '/interview/elasticsearch', kind: 'Interview' }
+        ]
+      },
+      {
+        week: 'Week 2',
+        focus: 'Hybrid Vector Search (RAG), Cluster Tuning & ILM',
+        tasks: [
+          { id: 'es-5', label: 'Vector & Hybrid Search: HNSW, BBQ Quantization, Pre-filter & RRF', href: '/tutorials/elasticsearch/hybrid-vector-search-knn-hnsw-rrf-rag', kind: 'Lesson' },
+          { id: 'es-6', label: 'Shard Sizing, JVM ~31 GB Heap, Bulk API & Hot–Warm–Cold ILM', href: '/tutorials/elasticsearch/cluster-tuning-ilm-heap-hot-warm-cold-debugging', kind: 'Lesson' },
+          { id: 'es-7', label: 'Pass the 20-Question Elasticsearch MCQ Sprint', href: '/quiz/elasticsearch', kind: 'Quiz' }
+        ]
+      }
+    ]
   }
 ];

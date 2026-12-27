@@ -1,0 +1,45 @@
+---
+title: "Elasticsearch Internals: Inverted Index, Lucene Segments, Shards & Translog"
+shortTitle: "Lucene, Segments & Shards"
+summary: "Master Inverted Index & Doc Values, immutable Lucene segments, Refresh vs Flush vs Translog durability, Primary/Replica routing, and split-brain quorum rules."
+version: "ES 8.17+ / OpenSearch"
+level: "Beginner → Senior"
+updated: "Dec 2026"
+order: 1
+tags: ["elasticsearch", "opensearch", "lucene", "inverted-index", "distributed-systems"]
+---
+
+**Elasticsearch / OpenSearch** is a distributed search & analytics engine built on **Apache Lucene**. Interviews focus heavily on *why* full-text search is blazingly fast — and *how* writes become durable and searchable.
+
+## 1. Inverted Index vs Row Store (Why Search Beats `LIKE '%term%'`)
+
+- SQL B+Tree indexes only accelerate **left-anchored prefix** queries (`LIKE 'abc%'`). `LIKE '%laptop%'` triggers a brutal **full table scan**.
+- An **Inverted Index** flips the mapping: **`Term → Sorted list of Doc IDs` (Postings List)** plus term frequency & positions!
+  - **Term Dictionary (FST — Finite State Transducer):** Compressed prefix trie in RAM mapping terms → postings offsets.
+  - **Postings List:** Compressed sorted Doc IDs (fast bitwise AND/OR intersections!).
+  - **Doc Values (Columnar Store on disk!):** Inverted index answers *"which docs match term X?"*, whereas **Doc Values** answer *"what is `price` for doc #42?"* — enabling fast **sorting, `GROUP BY` aggregations, and scripts** without loading huge heap `fielddata`!
+
+## 2. Immutable Lucene Segments & Near-Real-Time (NRT) Writes
+
+**A Lucene index = a collection of immutable Segments.** Updates never overwrite bytes in place — they mark the old doc **deleted in a `.del` bitmap** and write a **new document**!
+
+Trace the exact **3-step write lifecycle** (top interview question!):
+
+```text
+1. Index Request → RAM Indexing Buffer + Translog (append-only fsync WAL on disk!)
+2. REFRESH (default ~1s) → Flush RAM buffer to OS Filesystem Cache as a new Segment
+   ↳ Document becomes SEARCHABLE (Near-Real-Time = ~1s lag!) — NOT fsynced yet!
+3. FLUSH (every 30m or 512MB translog) → fsync Segments to disk + truncate Translog!
+4. BACKGROUND MERGE → Combines small segments & physically purges soft-deleted docs!
+```
+
+> **Why `fsync` isn’t run on every 1s refresh?** OS filesystem cache lets Lucene serve searches immediately while **Translog** protects un-flushed docs against node crashes! On bulk backfills, temporarily set `refresh_interval: -1` (then restore `1s`) for **5×–10× faster ingestion**!
+
+## 3. Shards, Replicas, Routing & Split-Brain Prevention
+
+- **Index → Shards (each shard IS one full Lucene index!).**
+  - **Primary Shard (`P`):** Handles writes first, then replicates to **Replica Shards (`R`)** in parallel (only returns `200` after *in-sync* replicas acknowledge!).
+  - **Replica Shards (`R`):** Serve **read traffic** (scaling QPS linearly!) AND provide **high availability** (promoted if Primary node dies!).
+- **Routing formula:** `shard = hash(_routing ?? _id) % number_of_primary_shards`.
+  - **Why you can’t trivially change `number_of_primary_shards` later:** Changing the divisor breaks the hash routing for *every* existing document (requires `_reindex` or `_split` / `_shrink`)!
+- **Split-Brain Prevention:** Dedicated **Master/Cluster-Manager eligible nodes** require an odd quorum (**`⌊N/2⌋ + 1`** — always deploy **3** dedicated masters in prod, never 2!) to elect a single leader using Raft-like coordination.

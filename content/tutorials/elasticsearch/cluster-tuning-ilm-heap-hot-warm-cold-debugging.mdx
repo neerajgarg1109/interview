@@ -1,0 +1,50 @@
+---
+title: "Cluster Sizing, JVM Heap, ILM, Bulk Tuning & Why ES Isn’t a Primary DB"
+shortTitle: "Cluster Tuning, ILM & Heap"
+summary: "Master shard sizing (10–50 GB), JVM Heap ~31 GB Compressed OOPs rule, Bulk API backpressure, Hot–Warm–Cold–Frozen ILM Data Streams, and when NOT to use Elasticsearch."
+version: "ES 8.17+ / OpenSearch"
+level: "Mid → Senior"
+updated: "Dec 2026"
+order: 5
+tags: ["elasticsearch", "operations", "jvm", "ilm", "system-design"]
+---
+
+Scaling Elasticsearch cleanly in production means respecting **3 hard physical limits**: **shard count**, **JVM heap (`~31 GB`)**, and **OS page cache**.
+
+## 1. The #1 Production Mistake: Oversharding!
+
+Every single shard consumes **file descriptors, RAM (segment metadata, FST, caches), and CPU threads**.
+- **Golden Shard Size:** Aim for **`10 GB – 50 GB` per shard** (20–30 GB sweet spot!).
+- **Anti-pattern:** Creating 365 daily indices × 5 primary shards = **1,825 tiny 50 MB shards** on a 3-node cluster → Cluster State bloat, slow master elections, **OOM crashes**!
+- **Target rule:** Keep shards **≤ `20` shards per GB of JVM heap** (e.g., 30 GB heap → ≤ 600 shards per node).
+
+## 2. JVM Heap Rule: **50% of RAM, Never Exceed `~31 GB`!**
+
+- Set `Xms == Xmx` (disable dynamic heap resizing pauses!).
+- **Why give AT MOST 50% of machine RAM to JVM?** The **other 50%** is **mandatory for the OS Filesystem Page Cache** — where **Lucene segments, Doc Values, and FSTs** actually live! Starving OS page cache forces constant disk reads!
+- **Why cap JVM Heap at `~31 GB` (Compressed OOPs)?** Below ~32 GB, HotSpot compresses object references to **32-bit pointers**! Crossing 32 GB switches to 64-bit pointers — **wasting memory** so a 32 GB–47 GB heap actually stores *less* data than a **31 GB heap**! *(If you have 128 GB RAM, run two smaller nodes or leave extra RAM for Lucene page cache!)*
+
+## 3. Bulk API Tuning & `429` Backpressure
+
+- **Never index 1 doc per HTTP request** in high-volume pipelines — batch via **`_bulk` API**!
+- **Sweet-spot batch payload:** **`5 MB – 15 MB`** per bulk request (often `1,000–5,000` log docs), parallelized across a modest worker pool.
+- **Handle partial failures:** `_bulk` returns **HTTP `200`** even when *individual* items failed! Always inspect **`errors: true`** and retry **only failed items with `429` (`es_rejected_execution_exception`)** using exponential backoff!
+
+## 4. Observability Architecture: **Data Streams & Hot–Warm–Cold–Frozen ILM**
+
+For logs/metrics/traces (**ELK / OpenSearch**):
+- **Data Streams** wrap append-only time-series indices automatically (no manual date-stamped names!).
+- **Index Lifecycle Management (ILM):**
+  1. **Hot:** Fast NVMe SSDs — active writes & recent queries; **rollover** at `50 GB` or `7d` (never wait for tiny fixed daily indices!).
+  2. **Warm:** Force-merge segments to `1` + shrink shards + drop write load.
+  3. **Cold:** Cheaper HDD / **searchable snapshots** on S3/GCS.
+  4. **Frozen:** Mounted directly from **S3 object storage** (pennies/GB, rare audit queries!).
+  5. **Delete:** Automated retention purge (GDPR / compliance).
+
+## 5. When **NOT** to Use Elasticsearch (Classic System Design Check!)
+
+- **Not a Primary Source-of-Truth Database!**
+  - **No multi-document ACID transactions** or joins/foreign keys.
+  - **Near-Real-Time (`~1s`) visibility lag** — immediate read-after-write requires explicit `get` by `_id` or `refresh=wait_for` (hurts throughput!).
+  - **Frequent single-field updates** churn Lucene immutable segments & delete bitmaps!
+- **Winning Pattern:** **PostgreSQL / MySQL / DynamoDB** = authoritative **Source of Truth** → sync asynchronously via **Kafka / Debezium CDC / Outbox Pattern** → **Elasticsearch / OpenSearch** as the disposable, rebuildable **Search Read Index**!

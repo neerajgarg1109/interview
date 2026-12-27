@@ -1,0 +1,63 @@
+---
+title: "Query DSL, BM25 Scoring, Filter Caching, Aggregations & Deep Pagination"
+shortTitle: "Query DSL, BM25 & Aggs"
+summary: "Master Query vs Filter Context caching, bool clauses, match vs term vs phrase, BM25 intuition, Bucket/Metric aggregations accuracy trap & PIT + search_after pagination."
+version: "ES 8.17+ / OpenSearch"
+level: "Beginner → Senior"
+updated: "Dec 2026"
+order: 3
+tags: ["elasticsearch", "query-dsl", "bm25", "aggregations", "pagination"]
+---
+
+Writing fast, accurate **Query DSL** comes down to separating **relevance scoring** from **exact binary filtering** — and avoiding deep pagination traps.
+
+## 1. Query Context vs Filter Context (Huge Speedup!)
+
+| Aspect | **Query Context** (`must`, `should`) | **Filter Context** (`filter`, `must_not`) |
+| --- | --- | --- |
+| **Question answered** | *"HOW WELL does this doc match?"* | *"YES or NO — does this doc match?"* |
+| **Computes `_score` (BM25)?** | **Yes** | **No** (always `0.0`!) |
+| **Cached in Node Query Cache?** | **No** | **Yes!** (automatic roaring-bitmap cache!) |
+| **Use for** | Search text (`match`, `multi_match`, `match_phrase`) | `status`, `price` ranges, `tenant_id`, dates |
+
+```json
+{
+  "query": {
+    "bool": {
+      "must":    [{ "match": { "title": "wireless headphones" } }],
+      "filter":  [
+        { "term":  { "in_stock": true } },
+        { "range": { "price": { "lte": 150 } } }
+      ],
+      "must_not":[{ "term":  { "brand.keyword": "Discontinued" } }],
+      "should":  [{ "term":  { "featured": true } }]
+    }
+  }
+}
+```
+> **Subtle `bool` trap:** If a query has a **`must` or `filter`** clause, `should` becomes **optional** (only boosts `_score`)! Set **`"minimum_should_match": 1`** when you need at least one `should` clause to match alongside `filter`!
+
+## 2. `match` vs `term` vs `match_phrase`
+
+- **`term`:** Does **NOT analyze** your input string! `term: { title: "Apple" }` against an analyzed `text` field (`"apple"` stored!) **returns 0 hits!** Use `term` strictly on `keyword`/numbers/booleans.
+- **`match`:** Analyzes your query text using the field’s analyzer and ORs tokens (use `operator: "and"` or `minimum_should_match: "75%"` for stricter relevance).
+- **`match_phrase`:** Requires tokens **adjacent and in order** (`slop: 1` permits 1 word gap!).
+
+## 3. BM25 Scoring Intuition (Replaced Legacy TF-IDF!)
+
+**Okapi BM25** improves on TF-IDF using **3 key ideas**:
+1. **TF Saturation (`k1 ≈ 1.2`):** Seeing *"laptop"* 100 times in a stuffed doc does **NOT** score 10× higher than seeing it 10 times — diminishing returns curve flattens!
+2. **Field Length Normalization (`b ≈ 0.75`):** A match inside a **5-word title** beats a match buried inside a **2,000-word essay**!
+3. **IDF (Inverse Document Frequency):** Rare terms (*"nvme"*) carry far more weight than common terms (*"the"*, *"best"*).
+
+## 4. Aggregations & The `terms` Shard Accuracy Trap
+
+- **3 Families:** **Bucket** (`terms`, `date_histogram`, `range`), **Metric** (`avg`, `sum`, `cardinality` via HyperLogLog++!), and **Pipeline** (operating on outputs of other aggs).
+- **Distributed `terms` trap:** Asking for **top 10 cities** across 5 shards asks *each* shard for its local top ~`size * 1.5 + 10` (`shard_size`). A city ranked #18 on every shard might actually be #7 globally! Raise `shard_size` for higher precision (check `sum_other_doc_count`!).
+
+## 5. Deep Pagination: Never Use `from: 100000`!
+
+- **`from + size` > `10,000`:** Fails by default (`index.max_result_window = 10000`) because sorting page 10,000 across `5` shards forces coordinators to merge **`5 × 10,010 = 50,050` ranked docs** → massive heap & CPU spike!
+- **Modern Fix → `search_after` + `Point In Time (PIT)`:**
+  - Open a lightweight **PIT snapshot** so concurrent writes don’t shift pages.
+  - Pass the previous page’s last `sort` tuple (`["2026-12-27T07:00Z", 98421]`, always include a **unique tiebreaker!**) into **`search_after`** → **`O(log N)` steady performance** at page 1,000,000! *(Legacy `scroll` is deprecated for user-facing pagination — use only for batch exports!)*

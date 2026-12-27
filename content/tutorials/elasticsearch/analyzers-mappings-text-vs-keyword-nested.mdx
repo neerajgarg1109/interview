@@ -1,0 +1,56 @@
+---
+title: "Analyzers, Mappings, text vs keyword, nested Arrays & Zero-Downtime Reindex"
+shortTitle: "Analyzers & Mappings"
+summary: "Master the 3-stage Analysis pipeline, Edge N-grams for autocomplete, text vs keyword multi-fields, mapping explosion, nested vs flattened array traps, and Alias reindexing."
+version: "ES 8.17+ / OpenSearch"
+level: "Beginner → Senior"
+updated: "Dec 2026"
+order: 2
+tags: ["elasticsearch", "analyzers", "mappings", "nested", "search"]
+---
+
+90% of *"Why didn’t my search query match this exact document?!"* interview debugging questions boil down to **Analyzers** and **Field Mappings**.
+
+## 1. The 3-Stage Analysis Pipeline
+
+Every `text` field passes through **3 ordered stages** at index time (and usually again at query time!):
+
+1. **Character Filters** *(0 or more)*: Strip/transform raw characters (e.g., `html_strip`, `&` → `and`).
+2. **Tokenizer** *(EXACTLY 1)*: Splits text into tokens + positions (e.g., `standard`, `whitespace`, `keyword`, `edge_ngram`).
+3. **Token Filters** *(0 or more)*: Lowercase, remove stopwords, stem (*"running" → "run"*), inject synonyms!
+
+> **Autocomplete Pro Tip:** Index with **`edge_ngram`** (`"macbook"` → `["m","ma","mac","macb","macbo","macboo","macbook"]`), **BUT set `search_analyzer: "standard"`** at query time! If you also run `edge_ngram` at search time, searching `"mac"` matches `"m"` → floods results with `"mouse"`, `"monitor"`, `"mug"`!
+
+## 2. `text` vs `keyword` (Top Interview Question!)
+
+| Feature | **`text`** | **`keyword`** |
+| --- | --- | --- |
+| **Analyzed?** | **Yes** (tokenized, lowercased, stemmed) | **No** (stored verbatim, case-sensitive!) |
+| **Supports full-text `match`?** | **Yes** | Exact whole-string match only |
+| **Supports `terms` agg / sorting?** | **NO** (disabled by default — avoids OOM `fielddata`!) | **Yes** (backed by columnar **Doc Values**!) |
+| **Best for** | Product descriptions, reviews, articles | Status codes, UUIDs, SKUs, tags, `user_id` |
+
+- **Best practice — Multi-Fields:** Index `title` as `text` **AND** `title.keyword` as `keyword` (`ignore_above: 256`) so the same field supports both full-text search **and** exact filtering/sorting!
+
+## 3. The `object` Array Flattening Trap vs `nested`
+
+Consider indexing **1 document** containing an array of user objects:
+```json
+{
+  "users": [
+    { "first": "Alice", "last": "Smith" },
+    { "first": "Bob",   "last": "Jones" }
+  ]
+}
+```
+- **Default `object` mapping:** Lucene **flattens** the array into parallel lists: `users.first: ["alice","bob"]`, `users.last: ["smith","jones"]`! A query for **`first="Alice" AND last="Jones"` FALSELY MATCHES!**
+- **Fix → `"type": "nested"`:** Indexes each object inside the array as a **hidden child Lucene document** stored in the same block — preserving row correlation! *(Trade-off: extra hidden docs + slightly slower updates; use `nested` only when cross-field array correlation truly matters!)*
+- **Dynamic Mapping Explosion Trap:** Indexing arbitrary user-supplied JSON keys (`req.headers.*`) silently adds **1,000+ fields** → cluster slows down & crashes (`mapping.total_fields.limit = 1000`). Fix with **`dynamic: "strict"`** or **`"type": "flattened"`**!
+
+## 4. Zero-Downtime Schema Changes (Alias + `_reindex`)
+
+You **cannot** change an existing field’s type (e.g., `text` → `keyword`) or `number_of_shards` in place!
+1. Always point apps at a **Read/Write Alias** (e.g., `products`), **never** a raw versioned index (`products_v1`)!
+2. Create `products_v2` with the new mapping.
+3. Run **`POST _reindex`** from `products_v1` → `products_v2` (sync any delta writes via dual-write or timestamp).
+4. **Atomically swap the Alias** in a single `POST _aliases` call (`remove` `v1`, `add` `v2`) — **zero downtime, zero broken reads!**

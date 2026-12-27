@@ -2,7 +2,7 @@ import { getTrack, TRACKS, type Track } from './tracks';
 
 /**
  * Curated semantic relationship graph driving cross-track internal links
- * across all 247 lesson pages, 47 interview hubs, and 47 quiz pages.
+ * across all 252 lesson pages, 48 interview hubs, and 48 quiz pages.
  */
 const RELATED_MAP: Record<string, string[]> = {
   dbms: ['postgresql', 'mongodb-redis-nosql', 'system-design'],
@@ -40,7 +40,8 @@ const RELATED_MAP: Record<string, string[]> = {
   'bi-excel-analytics': ['data-science-ml', 'spark-airflow', 'dbms'],
   'deeplearning-pytorch': ['data-science-ml', 'ai-llm', 'python'],
   'nodejs-apis': ['javascript', 'mongodb-redis-nosql', 'microservices-kafka'],
-  'mongodb-redis-nosql': ['dbms', 'postgresql', 'system-design'],
+  'mongodb-redis-nosql': ['elasticsearch', 'postgresql', 'system-design'],
+  elasticsearch: ['mongodb-redis-nosql', 'ai-llm', 'microservices-kafka'],
   'behavioral-hr': ['amazon-lp', 'service-placements', 'system-design'],
   'amazon-lp': ['behavioral-hr', 'faang-hld-cases', 'system-design'],
   'testing-qa': ['software-engineering', 'devops', 'nodejs-apis'],

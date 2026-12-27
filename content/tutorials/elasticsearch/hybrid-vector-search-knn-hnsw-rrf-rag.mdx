@@ -1,0 +1,53 @@
+---
+title: "Hybrid & Vector Search: dense_vector, HNSW, Quantization & RRF"
+shortTitle: "Vector & Hybrid Search (RAG)"
+summary: "Master modern AI search inside Elasticsearch & OpenSearch: HNSW graphs, int8/BBQ quantization, pre-filter vs post-filter pitfalls, BM25 + kNN Hybrid Search with RRF & ES vs OpenSearch."
+version: "ES 8.17+ / OpenSearch"
+level: "Mid → Senior"
+updated: "Dec 2026"
+order: 4
+tags: ["elasticsearch", "vector-search", "hnsw", "rag", "hybrid-search"]
+---
+
+Modern production **RAG and e-commerce search** rarely chooses *either* keyword *or* vector search — it runs **Hybrid Search (BM25 + kNN fused via RRF)** right inside Elasticsearch or OpenSearch!
+
+## 1. Exact vs Approximate kNN (`HNSW`)
+
+- **Exact brute-force kNN (`script_score`):** Computes cosine/dot-product against *every* vector — **100% recall**, `O(N)` latency (fine only for `<10k` docs!).
+- **Approximate kNN (`HNSW` — Hierarchical Navigable Small World):**
+  - Multi-layer skip-list proximity graph in RAM: top layers leap long semantic distances; bottom layer refines tight nearest neighbors in **`O(log N)`!**
+  - **Key tuning knobs:**
+    - `m` (default `16`): edges per node (higher → better recall, more RAM).
+    - `ef_construction` (default `100`): build-time candidate list (higher → better graph, slower indexing).
+    - `num_candidates` (query time): candidates inspected per shard before returning top `k` (e.g., `k=10, num_candidates=100`).
+
+## 2. Cutting Vector RAM by 4×–32× (Quantization!)
+
+10M × 1,536-dim `float32` vectors = **`~61 GB` raw RAM** (plus HNSW graph overhead)!
+- **`int8_hnsw` (Scalar Quantization):** Compresses `float32 → int8` (**4× smaller RAM**!) with minimal `<1–2%` recall drop.
+- **`bbq_hnsw` (Better Binary Quantization — ES 8.16+):** Quantizes floats to **1-bit vectors** (**up to 32× smaller RAM**!) while rescoring top candidates against originals for near-identical recall!
+- **Rule of thumb:** Prefer **`dot_product`** similarity when embeddings are already L2-normalized (skips extra square-root norm math!).
+
+## 3. Pre-Filtering vs Post-Filtering Trap
+
+| Strategy | Behavior | Failure Mode |
+| --- | --- | --- |
+| **Post-filtering** | Fetch top `k=10` vectors globally → apply `tenant_id = 42` | **Returns 0 results** if none of the global top 10 belong to tenant 42! |
+| **Pre-filtering** *(ES/OpenSearch `knn.filter`!)* | Applies exact filter bitmap **during HNSW traversal** | Safe recall & strict ACL/tenant isolation! *(If filter selects `<1%` rows, falls back to exact brute-force scan!)* |
+
+## 4. Hybrid Search: BM25 + Vector + **RRF**
+
+Why neither alone wins:
+- **BM25 excels** at **exact SKUs, error codes (`ORA-04091`), acronyms, and brand names**.
+- **Dense vectors excel** at **paraphrases, synonyms, and semantic intent** (*"affordable running shoes"* ↔ *"budget jogging sneakers"*).
+- **Score-scale mismatch:** You **cannot add raw BM25 (`0..30+`) + cosine (`0..1`)** directly!
+- **Fix → Reciprocal Rank Fusion (`RRF`):** Ignores raw scores and fuses **ranks** cleanly:
+  `rrf_score(d) = ∑ 1 / (k_rrf + rank_i(d))` (typically `k_rrf = 60`!).
+
+*(In ES 8.x use the `retriever: { rrf: ... }` API; in OpenSearch configure a `normalization-processor` search pipeline!)*
+
+## 5. Elasticsearch vs OpenSearch (Quick Comparison)
+
+- **Origin:** OpenSearch forked from Elasticsearch 7.10 (2021) under Apache 2.0 (backed by AWS).
+- **License:** ES restored AGPLv3 option alongside SSPL/Elastic License; OpenSearch is pure **Apache 2.0**.
+- **Ecosystem:** Nearly identical core Lucene APIs, shards, mappings & Query DSL — main differences sit in **cloud integrations, ML/RRF plugin APIs, and Kibana vs OpenSearch Dashboards**.

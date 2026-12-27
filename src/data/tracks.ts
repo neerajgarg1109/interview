@@ -384,6 +384,16 @@ export const TRACKS: Track[] = [
     summary: 'CAP/PACELC & NoSQL families, MongoDB embed vs ref, ESR indexing & aggregations, WiredTiger, Redis types/RDB/AOF/eviction, Lua locks, Streams & 16,384 cluster slots.'
   },
   {
+    id: 'elasticsearch',
+    name: 'Elasticsearch & OpenSearch',
+    shortName: 'Elasticsearch',
+    category: 'Backend & Frameworks',
+    version: 'ES 8.17+ / OpenSearch',
+    level: 'Beginner → Senior',
+    accentColor: 'var(--chart-5)',
+    summary: 'Inverted Index/FST/Doc Values, immutable Lucene segments (Refresh/Flush/Translog), shards/replicas/quorum, Analyzers/Edge N-gram, text vs keyword, nested arrays, Alias reindex, BM25/Filter caching, PIT + search_after, HNSW/BBQ Hybrid RRF & JVM ~31 GB Heap/ILM.'
+  },
+  {
     id: 'behavioral-hr',
     name: 'Behavioral, HR & Managerial',
     shortName: 'Behavioral / HR',
