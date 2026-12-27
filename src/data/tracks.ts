@@ -283,6 +283,16 @@ export const TRACKS: Track[] = [
     summary: 'MVCC (xmin/xmax), autovacuum & wraparound, WAL, B-Tree/GIN/GiST/BRIN & HOT updates, EXPLAIN (ANALYZE, BUFFERS), zero-downtime DDL, PgBouncer & pgvector.'
   },
   {
+    id: 'plsql-mysql-enterprise',
+    name: 'Oracle PL/SQL, MySQL & Enterprise SQL',
+    shortName: 'PL/SQL & MySQL',
+    category: 'Backend & Frameworks',
+    version: 'Oracle 23ai / MySQL 8.4',
+    level: 'Fresher → Senior',
+    accentColor: 'var(--chart-4)',
+    summary: 'PL/SQL blocks, %TYPE/%ROWTYPE, cursors, packages, triggers & ORA-04091 Compound Triggers, BULK COLLECT/FORALL/SAVE EXCEPTIONS, InnoDB Clustered/Secondary indexes, Redo/Undo/Binlog, Gap/Next-Key locks, EXPLAIN, Window frames & Recursive CTEs.'
+  },
+  {
     id: 'data-science-ml',
     name: 'Data Science & ML Foundations',
     shortName: 'DS & ML',

@@ -1,0 +1,86 @@
+---
+title: "PL/SQL Performance & Exceptions: BULK COLLECT, FORALL & Error Handling"
+shortTitle: "BULK COLLECT, FORALL & Exceptions"
+summary: "Eliminate SQL↔PL/SQL context switches with BULK COLLECT LIMIT and FORALL, handle partial batch failures via SAVE EXCEPTIONS, master exception propagation, and pipelined functions."
+version: "Oracle 23ai"
+level: "Mid → Senior"
+updated: "Dec 2026"
+order: 3
+tags: ["oracle", "plsql", "performance", "bulk-collect", "exceptions"]
+---
+
+Row-by-row DML inside a PL/SQL loop ("**slow-by-slow processing**") is the #1 real-world Oracle performance bug. Fixing it with **`BULK COLLECT` + `FORALL`** routinely speeds batch jobs up by **10× to 50×**.
+
+## 1. The Context-Switching Tax (SQL ↔ PL/SQL Engines)
+
+Oracle executes procedural code in the **PL/SQL engine** and queries/DML in the **SQL engine**. Every SQL statement inside a 100,000-row loop triggers **100,000 separate context switches**!
+
+- **`BULK COLLECT INTO`:** Pulls many rows from SQL → PL/SQL in **one switch** (always pair with **`LIMIT 1000`** to prevent exploding PGA memory!).
+- **`FORALL`:** Ships an entire collection of bind values from PL/SQL → SQL in **one switch**! (Note: `FORALL` is a **single-DML construct**, NOT a general `FOR` loop — no `BEGIN/END`, no `IF` inside!)
+
+```sql
+DECLARE
+  CURSOR c_orders IS
+    SELECT order_id, amount FROM orders WHERE status = 'PENDING';
+  TYPE t_order_tab IS TABLE OF c_orders%ROWTYPE;
+  v_batch t_order_tab;
+  e_dml_errors EXCEPTION;
+  PRAGMA EXCEPTION_INIT(e_dml_errors, -24381);
+BEGIN
+  OPEN c_orders;
+  LOOP
+    FETCH c_orders BULK COLLECT INTO v_batch LIMIT 1000;
+    EXIT WHEN v_batch.COUNT = 0;
+
+    BEGIN
+      FORALL i IN 1 .. v_batch.COUNT SAVE EXCEPTIONS
+        UPDATE order_summary
+           SET total_amt = total_amt + v_batch(i).amount
+         WHERE order_id = v_batch(i).order_id;
+    EXCEPTION
+      WHEN e_dml_errors THEN
+        FOR j IN 1 .. SQL%BULK_EXCEPTIONS.COUNT LOOP
+          log_error(
+            p_key  => v_batch(SQL%BULK_EXCEPTIONS(j).ERROR_INDEX).order_id,
+            p_code => SQL%BULK_EXCEPTIONS(j).ERROR_CODE
+          );
+        END LOOP;
+    END;
+  END LOOP;
+  CLOSE c_orders;
+END;
+/
+```
+
+- **Subtle `EXIT` bug:** Write `EXIT WHEN v_batch.COUNT = 0;` **after** `FETCH ... LIMIT`, **NOT** `EXIT WHEN c_orders%NOTFOUND;` right after `FETCH` — otherwise the final **partial batch** (e.g., 342 leftover rows) gets silently skipped!
+- **Sparse collections:** If you delete elements from `v_batch` before `FORALL`, use **`FORALL i IN INDICES OF v_batch`** (or `VALUES OF`) instead of `1 .. v_batch.COUNT` to avoid `ORA-22160`.
+- **Single SQL first:** Whenever pure set-based `INSERT INTO ... SELECT` or `MERGE` works, it is **even faster** than `BULK COLLECT` + `FORALL` (zero PGA copies!).
+
+## 2. Exception Handling Rules & Traps
+
+| Category | Examples | Raised By |
+| --- | --- | --- |
+| **Predefined** | `NO_DATA_FOUND`, `TOO_MANY_ROWS`, `ZERO_DIVIDE`, `DUP_VAL_ON_INDEX`, `VALUE_ERROR` | Oracle automatically |
+| **Internally defined (unnamed)** | `ORA-01400` (`NULL` into `NOT NULL`), `ORA-02291` (FK violation), `ORA-24381` (bulk errors) | Map via **`PRAGMA EXCEPTION_INIT(my_ex, -2291)`** |
+| **User-defined** | Business rule violations (insufficient balance) | `RAISE my_ex;` or **`RAISE_APPLICATION_ERROR(-20001, '...')`** |
+
+- **`RAISE_APPLICATION_ERROR` valid error range:** **`-20000` to `-20999`** (custom third arg `TRUE` preserves the error stack!).
+- **`WHEN OTHERS` anti-pattern:** Never swallow errors with `WHEN OTHERS THEN NULL;`. Always log **`SQLCODE` + `SQLERRM` + `DBMS_UTILITY.FORMAT_ERROR_BACKTRACE`** (preserves exact failing line number!) and **re-raise (`RAISE;`)**!
+- **Declaration-block exception trap:** An exception raised while initializing a variable in `DECLARE` is **NOT** caught by that same block’s `EXCEPTION` section — it propagates immediately to the **enclosing** block!
+
+## 3. Pipelined Table Functions & Result Cache
+
+- **Pipelined Table Function (`PIPELINED` + `PIPE ROW`):** Streams rows out one-by-one like a generator (`SELECT * FROM TABLE(my_fn())`) instead of materializing a giant collection in PGA RAM.
+- **`RESULT_CACHE` (Oracle Enterprise):** Caches pure lookup function outputs in the SGA and **automatically invalidates** when referenced tables change (`RELIES_ON` deprecated/auto-tracked).
+- **`DETERMINISTIC`:** Tells Oracle/function-based indexes the same inputs always return the same output (required for function-based indexes on PL/SQL functions!).
+
+## 4. Dynamic SQL (`EXECUTE IMMEDIATE`) Safety
+
+```sql
+-- SAFE: bind variables reuse cursor in Shared Pool & stop SQL injection!
+EXECUTE IMMEDIATE 'SELECT salary FROM employees WHERE emp_id = :id'
+   INTO v_sal
+  USING p_emp_id;
+```
+
+- **Hard parse vs Soft parse:** Concatenating literals (`'... WHERE emp_id = ' || p_id`) floods the Shared Pool with unique cursors, spikes latch contention, and opens **SQL Injection**. Use `USING` bind variables for values and **`DBMS_ASSERT`** to allowlist dynamic table/column identifiers!

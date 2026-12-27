@@ -1,0 +1,106 @@
+---
+title: "Enterprise SQL Mastery: Window Functions, Recursive CTEs, MERGE & Top Queries"
+shortTitle: "Enterprise SQL & Top Queries"
+summary: "Crack SQL coding rounds across Oracle, MySQL & SQL Server: Window frames (ROWS vs RANGE), Recursive CTEs, MERGE/PIVOT, EXISTS vs IN NULL trap, SARGability & classic patterns."
+version: "ANSI / Oracle / MySQL"
+level: "Fresher → Senior"
+updated: "Dec 2026"
+order: 5
+tags: ["sql", "window-functions", "cte", "query-tuning", "interview"]
+---
+
+Across **FAANG, fintech, analytics, and service-company interviews**, SQL coding rounds test **set-based thinking** — turning tricky business problems into clean, index-friendly queries that work across **Oracle, MySQL 8+, SQL Server (T-SQL), and PostgreSQL**.
+
+## 1. Window Functions & the `ROWS` vs `RANGE` Trap
+
+Unlike `GROUP BY` (collapses rows), **Window Functions** preserve every row while computing across a `PARTITION BY ... ORDER BY ...` frame:
+
+- **`ROW_NUMBER()`:** Always unique `1, 2, 3, 4` (best for deduplication & Top-N exact rows).
+- **`RANK()`:** Ties share rank, **leaves gaps** (`1, 2, 2, 4`).
+- **`DENSE_RANK()`:** Ties share rank, **no gaps** (`1, 2, 2, 3` — best for **Nth highest salary!**).
+- **`LAG(col, 1)` / `LEAD(col, 1)`:** Previous/next row value without an expensive self-join!
+
+> **Classic default-frame trap!** When `ORDER BY` is present without an explicit frame, SQL defaults to **`RANGE BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW`**. If two rows share the **same `order_date`**, `SUM(amt) OVER (ORDER BY order_date)` **lumps all ties together** into the running total! Use **`ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW`** for exact row-by-row running totals (and `ROWS BETWEEN 6 PRECEDING AND CURRENT ROW` for 7-row rolling averages!).
+
+## 2. Top 5 Must-Know SQL Interview Patterns
+
+### A. Nth Highest Salary (Tie-Safe)
+```sql
+WITH ranked AS (
+  SELECT emp_id, dept_id, salary,
+         DENSE_RANK() OVER (PARTITION BY dept_id ORDER BY salary DESC) AS drk
+  FROM employees
+)
+SELECT emp_id, dept_id, salary
+FROM ranked
+WHERE drk = 2; -- 2nd highest per department (ties handled cleanly!)
+```
+
+### B. Gaps and Islands (Consecutive Active Days)
+```sql
+WITH streak_grp AS (
+  SELECT user_id, login_date,
+         login_date - INTERVAL '1' DAY * ROW_NUMBER() OVER (
+           PARTITION BY user_id ORDER BY login_date
+         ) AS grp_key
+  FROM (SELECT DISTINCT user_id, login_date FROM logins) t
+)
+SELECT user_id, MIN(login_date) AS start_dt, MAX(login_date) AS end_dt, COUNT(*) AS streak_days
+FROM streak_grp
+GROUP BY user_id, grp_key
+HAVING COUNT(*) >= 3;
+```
+
+### C. Deduplicate Keeping Latest Row
+```sql
+WITH dupes AS (
+  SELECT id, ROW_NUMBER() OVER (PARTITION BY email ORDER BY updated_at DESC, id DESC) AS rn
+  FROM users
+)
+DELETE FROM users WHERE id IN (SELECT id FROM dupes WHERE rn > 1);
+```
+
+### D. Recursive CTE (Org Hierarchy / BOM Tree)
+```sql
+WITH RECURSIVE org_tree AS (
+  SELECT emp_id, manager_id, full_name, 0 AS depth
+  FROM employees WHERE manager_id IS NULL
+  UNION ALL
+  SELECT e.emp_id, e.manager_id, e.full_name, o.depth + 1
+  FROM employees e
+  JOIN org_tree o ON e.manager_id = o.emp_id
+)
+SELECT * FROM org_tree ORDER BY depth, emp_id;
+```
+*(In Oracle omit `RECURSIVE` — ANSI recursive `WITH` works automatically; legacy Oracle also offers `START WITH ... CONNECT BY PRIOR`!)*
+
+### E. Conditional Aggregation (Portable `PIVOT`)
+```sql
+SELECT region,
+       SUM(CASE WHEN quarter = 'Q1' THEN revenue ELSE 0 END) AS q1_rev,
+       SUM(CASE WHEN quarter = 'Q2' THEN revenue ELSE 0 END) AS q2_rev
+FROM sales
+GROUP BY region;
+```
+
+## 3. Cross-DB Dialect Quick Reference
+
+| Task | Oracle 23ai | MySQL 8.4 | SQL Server (T-SQL) |
+| --- | --- | --- | --- |
+| **Upsert** | `MERGE INTO ...` | `INSERT ... ON DUPLICATE KEY UPDATE` | `MERGE INTO ...` |
+| **First non-NULL** | `COALESCE` / `NVL` | `COALESCE` / `IFNULL` | `COALESCE` / `ISNULL` |
+| **Top 10 rows** | `FETCH FIRST 10 ROWS ONLY` | `LIMIT 10` | `SELECT TOP 10 ...` |
+| **String concat** | `a \|\| b` (`''` = **`NULL`**!) | `CONCAT(a, b)` | `CONCAT(a, b)` / `+` |
+| **Auto-ID** | `GENERATED AS IDENTITY` / `SEQUENCE` | `AUTO_INCREMENT` | `IDENTITY(1,1)` |
+
+> **Oracle empty-string trap:** In Oracle, `''` (empty string) is treated as **`NULL`**! `WHERE col = ''` always evaluates to UNKNOWN (returns 0 rows) — use `IS NULL`!
+
+## 4. `NOT IN` NULL Trap, `UNION`, `DELETE`/`TRUNCATE`/`DROP` & SARGability
+
+- **`NOT IN` with a single `NULL` returns ZERO ROWS!** Because `x NOT IN (1, 2, NULL)` evaluates `x <> 1 AND x <> 2 AND x <> NULL` → **UNKNOWN**! Always prefer **`NOT EXISTS`** (short-circuits on first match & NULL-safe!).
+- **`UNION` vs `UNION ALL`:** `UNION` sorts/hashes to **deduplicate** (expensive!); always default to **`UNION ALL`** when duplicates are impossible or desired.
+- **`DELETE` vs `TRUNCATE` vs `DROP`:**
+  - `DELETE`: DML, row-by-row, supports `WHERE`, fires row triggers, logs every row (rollbackable).
+  - `TRUNCATE`: DDL, instant page deallocation, **resets `AUTO_INCREMENT`/`IDENTITY`**, no `WHERE`, no row triggers (auto-commits in Oracle & MySQL!).
+  - `DROP`: DDL, removes data **plus** schema, indexes, constraints, and grants.
+- **SARGability (Index-Friendly Predicates):** Never wrap indexed columns in functions! Rewrite `WHERE YEAR(order_date) = 2026` → `WHERE order_date >= '2026-01-01' AND order_date < '2027-01-01'` so the B+Tree index stays usable!

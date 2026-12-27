@@ -1184,5 +1184,31 @@ export const ROADMAPS: Roadmap[] = [
         ]
       }
     ]
+  },
+  {
+    id: 'plsql-mysql-enterprise-mastery',
+    title: 'Oracle PL/SQL, MySQL & Enterprise SQL (2 Weeks)',
+    subtitle: 'Crack Oracle, MySQL & enterprise SQL rounds: PL/SQL blocks/cursors, packages/triggers/ORA-04091, BULK COLLECT/FORALL, InnoDB clustered indexes/locking/MVCC, EXPLAIN, Window frames & Recursive CTEs.',
+    weeks: [
+      {
+        week: 'Week 1',
+        focus: 'Oracle PL/SQL Core, Modularization & Bulk Tuning',
+        tasks: [
+          { id: 'pl-1', label: 'PL/SQL Blocks, %TYPE/%ROWTYPE, Cursors & Collections', href: '/tutorials/plsql-mysql-enterprise/plsql-blocks-variables-control-flow-cursors', kind: 'Lesson' },
+          { id: 'pl-2', label: 'Procedures, Functions, Packages, Triggers & ORA-04091', href: '/tutorials/plsql-mysql-enterprise/plsql-procedures-functions-packages-triggers', kind: 'Lesson' },
+          { id: 'pl-3', label: 'BULK COLLECT, FORALL, SAVE EXCEPTIONS & Dynamic SQL', href: '/tutorials/plsql-mysql-enterprise/plsql-bulk-collect-forall-exceptions-tuning', kind: 'Lesson' },
+          { id: 'pl-4', label: 'Drill 28 PL/SQL, MySQL & Enterprise SQL Flashcards', href: '/interview/plsql-mysql-enterprise', kind: 'Interview' }
+        ]
+      },
+      {
+        week: 'Week 2',
+        focus: 'MySQL InnoDB Internals & Enterprise SQL Queries',
+        tasks: [
+          { id: 'pl-5', label: 'MySQL 8.4/9 InnoDB Architecture, Locking, MVCC & EXPLAIN', href: '/tutorials/plsql-mysql-enterprise/mysql-innodb-architecture-locking-isolation-tuning', kind: 'Lesson' },
+          { id: 'pl-6', label: 'Window Frames, Recursive CTEs, MERGE & Top Queries', href: '/tutorials/plsql-mysql-enterprise/enterprise-sql-window-ctes-pivots-query-tuning', kind: 'Lesson' },
+          { id: 'pl-7', label: 'Pass the 20-Question PL/SQL & MySQL MCQ Sprint', href: '/quiz/plsql-mysql-enterprise', kind: 'Quiz' }
+        ]
+      }
+    ]
   }
 ];

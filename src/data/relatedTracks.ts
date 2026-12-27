@@ -2,7 +2,7 @@ import { getTrack, TRACKS, type Track } from './tracks';
 
 /**
  * Curated semantic relationship graph driving cross-track internal links
- * across all 217 lesson pages, 41 interview hubs, and 41 quiz pages.
+ * across all 232 lesson pages, 44 interview hubs, and 44 quiz pages.
  */
 const RELATED_MAP: Record<string, string[]> = {
   dbms: ['postgresql', 'mongodb-redis-nosql', 'system-design'],
@@ -30,7 +30,8 @@ const RELATED_MAP: Record<string, string[]> = {
   aws: ['azure-gcp', 'devops', 'cybersecurity-appsec'],
   'azure-gcp': ['aws', 'devops', 'spark-airflow'],
   'git-linux': ['devops', 'os', 'cybersecurity-appsec'],
-  postgresql: ['dbms', 'mongodb-redis-nosql', 'system-design'],
+  postgresql: ['dbms', 'plsql-mysql-enterprise', 'system-design'],
+  'plsql-mysql-enterprise': ['dbms', 'postgresql', 'bi-excel-analytics'],
   'data-science-ml': ['spark-airflow', 'ai-llm', 'python'],
   'spark-airflow': ['data-science-ml', 'microservices-kafka', 'aws'],
   'bi-excel-analytics': ['data-science-ml', 'spark-airflow', 'dbms'],

@@ -1,0 +1,58 @@
+---
+title: "MySQL 8.4/9 & InnoDB Internals: Indexes, Locking, MVCC & EXPLAIN"
+shortTitle: "MySQL InnoDB & Tuning"
+summary: "Master InnoDB Clustered vs Secondary indexes, Buffer Pool, Redo/Undo/Binlog & 2PC, Next-Key locking vs Phantom Reads, EXPLAIN plans, covering indexes, and deep pagination."
+version: "MySQL 8.4 / 9"
+level: "Beginner → Senior"
+updated: "Dec 2026"
+order: 4
+tags: ["mysql", "innodb", "indexing", "mvcc", "performance"]
+---
+
+While PostgreSQL dominates modern cloud startups, **MySQL (InnoDB)** powers massive internet fleets (Uber, Shopify, Meta, YouTube Vitess) and appears in a huge share of enterprise & service-company SQL interviews.
+
+## 1. InnoDB Storage Architecture (Clustered vs Secondary Index)
+
+Unlike PostgreSQL’s heap tables, **every InnoDB table IS a B+Tree clustered on its Primary Key!**
+
+- **Clustered Index (PK):** Leaf pages store the **entire table row**. Lookups by PK take **1 B+Tree traversal**.
+- **Secondary Index:** Leaf pages store `(indexed_cols, primary_key)` — **NOT a physical page pointer!** Reading non-indexed columns triggers a **second B+Tree lookup** back into the Clustered Index (called **Bookmark Lookup**).
+- **Covering Index:** Put all `SELECT` columns inside the secondary index → **`Extra: Using index`** in `EXPLAIN` (skips Clustered Index entirely!).
+- **Why random UUIDv4 PKs hurt InnoDB:** Random inserts split B+Tree leaf pages continuously, thrash the Buffer Pool, and inflate *every* secondary index! Prefer **auto-increment `BIGINT` or time-ordered UUIDv7** (monotonically increasing!).
+
+## 2. InnoDB Logs: Redo vs Undo vs Binlog (Crash Recovery & Replication)
+
+| Log | Level | Purpose |
+| --- | --- | --- |
+| **Redo Log** | InnoDB engine (WAL) | **Durability (crash recovery)** — sequential physical page changes; flushed via `innodb_flush_log_at_trx_commit = 1` |
+| **Undo Log** | InnoDB engine | **Atomicity (`ROLLBACK`) & MVCC** historical row versions for consistent reads |
+| **Binlog (Binary Log)** | MySQL Server layer | **Logical replication & Point-in-Time Recovery (PITR)** (`ROW` format recommended!) |
+| **Doublewrite Buffer** | InnoDB engine | Protects against **torn/partial 16 KB page writes** during power loss |
+
+> **Why Two-Phase Commit (2PC) between Redo Log & Binlog?** Guarantees crash recovery never leaves a transaction committed inside InnoDB yet missing from replication Binlog (or vice versa!).
+
+## 3. MySQL `REPEATABLE READ` vs PostgreSQL (The Gap Lock Twist!)
+
+- **Default isolation level:** InnoDB defaults to **`REPEATABLE READ`** using **MVCC Read Views** for plain `SELECT` (consistent snapshot from the **first `SELECT`**, *not* `BEGIN`!).
+- **How InnoDB prevents Phantom Reads in `REPEATABLE READ`:** For locking reads (`SELECT ... FOR UPDATE` / `UPDATE` / `DELETE`), InnoDB acquires **Next-Key Locks = Record Lock + Gap Lock** locking the open interval between index keys!
+- **Hidden deadlock gotcha:** Two transactions running `INSERT` or `FOR UPDATE` on **non-existent keys in the same gap** can block/deadlock each other under `REPEATABLE READ`! Many high-concurrency OLTP apps switch to **`READ COMMITTED`** (disables most Gap Locks; requires `binlog_format = ROW`).
+- **Missing index = table lock disaster:** `UPDATE orders SET status='X' WHERE unindexed_col='Y'` under `REPEATABLE READ` scans *every* row and locks **every row + gap in the Clustered Index!**
+
+## 4. Reading `EXPLAIN` & `EXPLAIN ANALYZE` Like a Pro
+
+**`type` access path ranking (Best → Worst):**
+`system` / `const` (PK/Unique match) → `eq_ref` (unique join) → `ref` (non-unique index) → `range` (`BETWEEN`/`>`/`IN`) → `index` (full index scan) → **`ALL` (full table scan — fix!)**.
+
+**Critical `Extra` flags:**
+- **`Using index`:** Covering index hit (no clustered lookup — fast!).
+- **`Using index condition` (ICP):** Index Condition Pushdown filters extra columns inside the storage engine before fetching rows.
+- **`Using filesort`:** Extra sort pass (in memory or disk temp file) — align index column order with **`WHERE equality → ORDER BY`**!
+- **`Using temporary`:** Materialized temp table for `GROUP BY` / `DISTINCT` / `UNION`.
+
+## 5. High-Traffic MySQL Recipes
+
+- **Leftmost Prefix Rule:** Composite index `(a, b, c)` serves `(a)`, `(a, b)`, `(a, b, c)` — **NOT** `(b, c)` alone (range predicates on `b` stop `c` from narrowing further!).
+- **Deep Pagination Trap:** `LIMIT 20 OFFSET 1000000` reads and discards **1,000,020 rows!** Fix with **keyset (cursor) pagination**: `WHERE (created_at, id) < (:last_ts, :last_id) ORDER BY created_at DESC, id DESC LIMIT 20;`.
+- **InnoDB vs MyISAM (classic interview question):** InnoDB supports **ACID transactions, row-level locking, MVCC, foreign keys, and crash recovery**; legacy MyISAM uses **table-level locks**, lacks transactions/FKs, and risks corruption on crash. Always pick **InnoDB**.
+- **Online DDL (`ALGORITHM=INSTANT`):** MySQL 8.4 adds/drops columns instantaneously via metadata without rebuilding multi-TB tables; for complex alters use **`gh-ost`** or **`pt-online-schema-change`**.
+- **UTF-8 trap:** Always use **`utf8mb4`** (true 4-byte UTF-8 supporting emojis & CJK) — MySQL’s legacy `utf8` (`utf8mb3`) silently truncates 4-byte characters!

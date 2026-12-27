@@ -1,0 +1,91 @@
+---
+title: "PL/SQL Procedures, Functions, Packages, Triggers & ORA-04091"
+shortTitle: "Procedures, Packages & Triggers"
+summary: "Compare stored procedures vs functions, IN/OUT/IN OUT & NOCOPY, Package Spec vs Body, Triggers (:OLD/:NEW), solving Mutating Table ORA-04091 with Compound Triggers, and AUTHID."
+version: "Oracle 23ai"
+level: "Fresher → Senior"
+updated: "Dec 2026"
+order: 2
+tags: ["oracle", "plsql", "packages", "triggers", "stored-procedures"]
+---
+
+Modular enterprise databases encapsulate critical business logic inside **Procedures, Functions, Packages, and Triggers**. Understanding their exact rules (especially **`ORA-04091` mutating tables** and **Package state**) separates mid/senior engineers from beginners.
+
+## 1. Stored Procedure vs Function
+
+| Feature | Procedure | Function |
+| --- | --- | --- |
+| **Return value** | Optional (0, 1, or many via `OUT` / `IN OUT`) | **Mandatory** single `RETURN` value |
+| **Callable inside `SELECT`?** | **No** (cannot appear in SQL projection) | **Yes** (if no DML, no `OUT` params, pure SQL types) |
+| **DML (`INSERT`/`UPDATE`/`DELETE`)** | Allowed freely | Allowed in PL/SQL call, **forbidden** inside `SELECT` (`ORA-14551`) |
+| **Best for** | Side-effect transactions & batch jobs | Reusable calculations & SQL expressions |
+
+### Parameter Passing Modes
+- **`IN` (default):** Read-only, **passed by reference** (zero copy cost!).
+- **`OUT`:** Write-only to caller, **passed by value** (copied back on normal exit; wiped if unhandled exception occurs!).
+- **`IN OUT`:** Read + modify, **passed by value** by default.
+- **`NOCOPY` hint (`OUT NOCOPY`):** Requests pass-by-reference for large collections/CLOBs to avoid massive RAM copies — trade-off: **partial mutations remain** if an exception aborts mid-procedure!
+
+## 2. Packages: Spec vs Body (Why Enterprises Love Them)
+
+A **Package** splits interface from implementation:
+1. **Package Specification (`CREATE PACKAGE`):** Public API — procedures, functions, types, cursors, constants.
+2. **Package Body (`CREATE PACKAGE BODY`):** Private helpers + full executable logic.
+
+**4 killer benefits of Packages over standalone procedures:**
+- **Zero cascading invalidation:** Editing the **Body** does **NOT** invalidate dependent callers (as long as the Spec signature stays unchanged!).
+- **Session-persistent state:** Package-level variables stay alive for the entire DB session (great for lookup caches; watch out for **`ORA-04068`** after recompiling!).
+- **Overloading:** Multiple procedures with the same name but different parameter counts/types.
+- **Logical encapsulation:** Hide internal helpers from external grants (`GRANT EXECUTE` only on the Package).
+
+> **Initialization block:** A nameless `BEGIN ... END;` at the bottom of a Package Body runs **exactly once per session** on the first reference to the package.
+
+## 3. Triggers, `:OLD` vs `:NEW` & `FOR EACH ROW`
+
+| Timing / Scope | `:OLD` / `:NEW` Available? | Common Use Case |
+| --- | --- | --- |
+| **`BEFORE INSERT` (row)** | `:NEW` read/write (`:OLD` is `NULL`) | Derive surrogate IDs, audit timestamps, normalize casing |
+| **`BEFORE UPDATE` (row)** | Both (`:NEW` writable) | Enforce transition guards, set `updated_at` |
+| **`AFTER INSERT/UPDATE/DELETE` (row)** | Both (read-only!) | Write immutable audit log rows |
+| **Statement-level** (no `FOR EACH ROW`) | **Neither** | Run once per DML (even if 0 rows affected!), log batch run |
+
+- **`WHEN (NEW.salary > OLD.salary)`** inside the trigger header runs *before* firing the PL/SQL body (no context switch when false!).
+- **Never put `COMMIT` or `ROLLBACK` directly inside a trigger** — Oracle raises **`ORA-04092`**.
+
+## 4. Solving the Mutating Table Error (`ORA-04091`)
+
+A **row-level trigger** on table `employees` **cannot `SELECT` from `employees` while it is mid-DML** because Oracle cannot guarantee a consistent read of partially changed rows → **`ORA-04091: table is mutating`**.
+
+**Best fix (Oracle 11g+): Compound Trigger** — collects affected keys during `AFTER EACH ROW`, then queries `employees` safely inside `AFTER STATEMENT`!
+
+```sql
+CREATE OR REPLACE TRIGGER trg_cap_dept_avg
+FOR INSERT OR UPDATE OF salary ON employees
+COMPOUND TRIGGER
+  TYPE t_dept_ids IS TABLE OF employees.dept_id%TYPE;
+  g_depts t_dept_ids := t_dept_ids();
+
+  AFTER EACH ROW IS
+  BEGIN
+    g_depts.EXTEND;
+    g_depts(g_depts.LAST) := :NEW.dept_id;
+  END AFTER EACH ROW;
+
+  AFTER STATEMENT IS
+    v_avg NUMBER;
+  BEGIN
+    FOR i IN 1 .. g_depts.COUNT LOOP
+      SELECT AVG(salary) INTO v_avg FROM employees WHERE dept_id = g_depts(i);
+      IF v_avg > 200000 THEN
+        RAISE_APPLICATION_ERROR(-20001, 'Dept average salary cap exceeded');
+      END IF;
+    END LOOP;
+  END AFTER STATEMENT;
+END trg_cap_dept_avg;
+/
+```
+
+## 5. `PRAGMA AUTONOMOUS_TRANSACTION` & `AUTHID`
+
+- **`PRAGMA AUTONOMOUS_TRANSACTION`:** Executes an independent sub-transaction whose `COMMIT`/`ROLLBACK` does **not** affect the caller’s transaction. **Ideal for error-logging tables** (keeps audit rows even when the caller rolls back!). **Danger:** Deadlocking against the parent transaction’s own row locks, and **never** use it to cheat around `ORA-04091` validation!
+- **`AUTHID DEFINER` (default):** Runs with the **owner’s** privileges (risky for dynamic SQL if misused). **`AUTHID CURRENT_USER` (Invoker’s Rights):** Runs with the **caller’s** privileges — safer for shared utility packages.

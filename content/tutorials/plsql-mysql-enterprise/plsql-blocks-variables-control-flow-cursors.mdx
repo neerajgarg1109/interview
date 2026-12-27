@@ -1,0 +1,86 @@
+---
+title: "Oracle PL/SQL Foundations: Blocks, %TYPE/%ROWTYPE, Cursors & Control Flow"
+shortTitle: "PL/SQL Blocks & Cursors"
+summary: "Master PL/SQL anonymous vs named blocks, %TYPE/%ROWTYPE anchoring, SELECT INTO traps, implicit vs explicit cursors, REF CURSORs, cursor FOR loops, and SQL%ROWCOUNT."
+version: "Oracle 23ai"
+level: "Fresher → Senior"
+updated: "Dec 2026"
+order: 1
+tags: ["oracle", "plsql", "cursors", "sql", "enterprise-db"]
+---
+
+Oracle **PL/SQL** (Procedural Language extension to SQL) is one of the highest-volume interview topics across **TCS, Infosys, Accenture, Wipro, Capgemini, banks, and enterprise SaaS**. It compiles SQL and procedural logic into a single server-side engine to cut network round-trips.
+
+## 1. PL/SQL Block Anatomy (Anonymous vs Named)
+
+Every PL/SQL unit follows **`DECLARE → BEGIN → EXCEPTION → END;`** — only `BEGIN ... END;` is mandatory:
+
+```sql
+DECLARE
+  v_emp_name  employees.full_name%TYPE;
+  v_emp_row   employees%ROWTYPE;
+BEGIN
+  SELECT *
+    INTO v_emp_row
+    FROM employees
+   WHERE emp_id = 1042;
+
+  v_emp_name := v_emp_row.full_name;
+  DBMS_OUTPUT.PUT_LINE('Loaded: ' || v_emp_name);
+EXCEPTION
+  WHEN NO_DATA_FOUND THEN
+    DBMS_OUTPUT.PUT_LINE('Employee missing');
+  WHEN TOO_MANY_ROWS THEN
+    DBMS_OUTPUT.PUT_LINE('Non-unique lookup');
+END;
+/
+```
+
+- **Anchored types (`%TYPE`, `%ROWTYPE`):** Bind variable types dynamically to a table column or full row. When a DBA widens `VARCHAR2(50)` → `VARCHAR2(120)`, your code survives without hard-coded size overflows (`ORA-06502`)!
+- **Anonymous block:** Not stored in the data dictionary; parsed/executed on demand.
+- **Named block:** Stored as a compiled **Procedure, Function, Package, or Trigger** inside the DB.
+
+## 2. `SELECT ... INTO` Exact Traps
+
+| Rows Returned | Oracle Behavior |
+| --- | --- |
+| **0 rows** | Raises **`NO_DATA_FOUND`** (`ORA-01403`) — **even with no error in plain SQL!** |
+| **1 row** | Succeeds and populates target variables |
+| **2+ rows** | Raises **`TOO_MANY_ROWS`** (`ORA-01422`) |
+
+> **Subtle aggregate trap:** `SELECT COUNT(*) INTO v_cnt FROM emp WHERE 1=0` returns **`0`** (no exception!), while `SELECT emp_id INTO v_id FROM emp WHERE 1=0` raises **`NO_DATA_FOUND`**.
+
+## 3. Implicit vs Explicit vs `SYS_REFCURSOR`
+
+- **Implicit cursor (`SQL`):** Oracle automatically creates one for every `SELECT INTO`, `INSERT`, `UPDATE`, `DELETE`, and `MERGE`. Inspect **`SQL%FOUND`**, **`SQL%NOTFOUND`**, **`SQL%ROWCOUNT`** *immediately* after the DML — before the next SQL statement overwrites them!
+- **Explicit cursor:** Named query for multi-row processing with full lifecycle **`OPEN → FETCH → CLOSE`** (attributes: `%ISOPEN`, `%FOUND`, `%NOTFOUND`, `%ROWCOUNT`).
+- **Cursor `FOR` Loop (preferred for small sets):** Automatically opens, fetches, checks `%NOTFOUND`, and closes — even if an exception fires inside the loop!
+
+```sql
+DECLARE
+  CURSOR c_dept(p_dept_id NUMBER) IS
+    SELECT emp_id, salary FROM employees WHERE dept_id = p_dept_id;
+BEGIN
+  FOR r IN c_dept(20) LOOP
+    -- r is implicitly declared as c_dept%ROWTYPE
+    DBMS_OUTPUT.PUT_LINE(r.emp_id || ': ' || r.salary);
+  END LOOP;
+END;
+/
+```
+
+- **`SYS_REFCURSOR` (Dynamic / Outbound pointer):** Weakly typed cursor variable returned from procedures/functions to Java (JDBC), Python, or .NET callers, or opened dynamically via `OPEN rc FOR v_sql USING p_id;` (**always use bind variables** to prevent SQL injection & hard-parse storms!).
+
+## 4. `WHERE CURRENT OF` & Row Locking
+
+When updating rows selected by a cursor, pair **`FOR UPDATE`** with **`WHERE CURRENT OF c_name`** to lock target rows safely without re-scanning the table (or use `FOR UPDATE SKIP LOCKED` for multi-worker job queues!).
+
+> **Note:** Committing *inside* a `FOR UPDATE` loop releases locks and triggers **`ORA-01002: fetch out of sequence`**. Move `COMMIT` outside the loop or batch via keyset pagination.
+
+## 5. PL/SQL Collections Cheat Sheet
+
+| Collection Type | Bounds | Dense / Sparse | Stored in SQL Column? | Primary Use |
+| --- | --- | --- | --- | --- |
+| **Associative Array** (`INDEX BY`) | Unbounded | **Sparse** (int or `VARCHAR2` key) | No (PL/SQL only) | In-memory lookup maps / caching |
+| **Nested Table** (`TABLE OF`) | Unbounded | Dense initially, can become sparse via `DELETE` | **Yes** | `BULK COLLECT` / dynamic sets |
+| **VARRAY** (`VARRAY(N) OF`) | Fixed upper `N` | Always **Dense** | **Yes** | Small ordered arrays |
