@@ -193,6 +193,16 @@ export const TRACKS: Track[] = [
     summary: 'Capacity estimation, sharding & consistent hashing, CAP/PACELC, caching/Kafka/rate limits, top 5 HLD case studies, SOLID & Design Patterns.'
   },
   {
+    id: 'faang-hld-cases',
+    name: 'FAANG System Design Case Studies',
+    shortName: 'HLD Case Studies',
+    category: 'Backend & Frameworks',
+    version: '2026 Deep-Dive',
+    level: 'Mid → Staff',
+    accentColor: 'var(--chart-1)',
+    summary: 'WhatsApp/Discord chat & fan-out, Uber/Swiggy H3 geo dispatch, YouTube/Netflix ABR video & CDN, UPI/Stripe double-entry ledger & reconciliation, Ticketmaster virtual queue & zero-oversell holds.'
+  },
+  {
     id: 'microservices-kafka',
     name: 'Microservices & Apache Kafka',
     shortName: 'Kafka / Microsvc',

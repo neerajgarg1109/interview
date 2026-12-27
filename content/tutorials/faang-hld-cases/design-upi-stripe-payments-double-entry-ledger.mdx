@@ -1,0 +1,57 @@
+---
+title: "Design UPI / Stripe Payments: Double-Entry Ledger & Reconciliation"
+shortTitle: "Design UPI / Stripe Payments"
+summary: "Build zero-loss payment systems: idempotency keys, immutable double-entry ledger, PSP state machines, async webhooks, T+1 reconciliation, fraud checks, and PCI-DSS."
+version: "2026 HLD Case Study"
+level: "Mid → Senior / Staff"
+updated: "Dec 2026"
+order: 4
+tags: ["system-design", "hld", "payments", "upi", "stripe", "double-entry-ledger"]
+---
+
+Payments interviews have **zero tolerance for hand-waving**. Even a **0.01% double-charge or lost-money bug** is unacceptable — interviewers test **idempotency, double-entry accounting, failure ambiguity, and reconciliation**.
+
+## 1. Core Architecture
+
+```text
+Client (Idempotency-Key) ──► API GW (Auth + Fraud/Velocity Limit)
+                                 │
+                                 ▼
+                         Payment Service (State Machine + Postgres ACID)
+                           ├──► Double-Entry Ledger (APPEND-ONLY immutable!)
+                           ├──► Transactional Outbox ──► Kafka
+                           │                              ├──► Notifications
+                           │                              └──► Reconciliation Worker
+                           └──► PSP / NPCI / Bank Gateway (external, flaky!)
+                                    ▲ (async signed webhook callback)
+```
+
+## 2. Three Non-Negotiable Payments Invariants
+
+### A. End-to-End Idempotency (`Idempotency-Key`)
+- Client generates a **UUID per checkout intent** (not per retry!).
+- Store `(merchant_id, idempotency_key)` with a **UNIQUE constraint** + request hash + status/cached response in Postgres.
+- **Retry with same key** returns the exact original result (`200`) — **never charges twice**! **Same key + different amount** returns `409/422 Conflict`.
+
+### B. **Immutable Double-Entry Ledger** (NEVER Just `UPDATE balance`!)
+Every money movement writes **≥ 2 balanced immutable rows** inside one ACID transaction whose **sum is ALWAYS zero**:
+
+| txn_id | account_id | direction | amount (paise/cents!) |
+| --- | --- | --- | --- |
+| `tx_901` | `buyer_wallet` | **DEBIT** | `-10000` |
+| `tx_901` | `merchant_pending` | **CREDIT** | `+9800` |
+| `tx_901` | `platform_fee` | **CREDIT** | `+200` |
+
+- **Always store integer minor units** (`paise` / `cents` — **NEVER `float`/`double`**, where `0.1 + 0.2 = 0.30000000000000004`!).
+- **Refunds & corrections:** never `DELETE` or `UPDATE` old ledger rows — insert a **compensating reversal entry**! Full audit trail guaranteed!
+
+### C. Handling External Timeout Ambiguity (`UNKNOWN` State!)
+- When calling a bank/UPI switch times out after 5s, **you do NOT know if money moved!**
+- **Payment State Machine:** `CREATED → PENDING → AUTHORIZED → CAPTURED` (or `FAILED` / `UNKNOWN_PENDING_RECONCILE`).
+- **NEVER blindly retry a debit on `UNKNOWN`!** Instead run a **status-inquiry poller** + wait for signed async **webhook** + run **Reconciliation**!
+
+## 3. Reconciliation & Security Checklist
+
+- **3-Way Reconciliation (T+0 / T+1):** daily batch compares **(1) Internal Ledger** vs **(2) PSP/NPCI Settlement File** vs **(3) Actual Bank Statement** — automatically flagging missing captures, orphan debits, or fee mismatches into an ops review queue!
+- **Webhook safety:** verify **HMAC-SHA256 signature + timestamp replay window**, return `200 OK` fast after persisting to DB/queue, handle **out-of-order events** (`CAPTURED` arriving before `AUTHORIZED`!), and make handlers idempotent!
+- **PCI-DSS scope reduction:** tokenize raw card PAN/CVV directly from browser → PSP vault so raw card numbers **never touch your servers or logs**.

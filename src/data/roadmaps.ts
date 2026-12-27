@@ -1080,5 +1080,31 @@ export const ROADMAPS: Roadmap[] = [
         ]
       }
     ]
+  },
+  {
+    id: 'faang-hld-cases-mastery',
+    title: 'FAANG System Design Case Studies (2 Weeks)',
+    subtitle: 'End-to-end HLD architectures probed in SDE-2/Senior/Staff loops: WhatsApp/Discord chat, Uber/Swiggy H3 geo-dispatch, YouTube/Netflix ABR video, UPI/Stripe double-entry ledger & Ticketmaster flash sales.',
+    weeks: [
+      {
+        week: 'Week 1',
+        focus: 'Real-Time Messaging, Geo-Dispatch & Video Streaming',
+        tasks: [
+          { id: 'fh-1', label: 'Design WhatsApp / Discord: WebSockets, Bucketing & Presence', href: '/tutorials/faang-hld-cases/design-whatsapp-discord-realtime-chat', kind: 'Lesson' },
+          { id: 'fh-2', label: 'Design Uber / Swiggy: H3 Hexes, Dispatch Locking & Surge', href: '/tutorials/faang-hld-cases/design-uber-swiggy-geo-dispatch', kind: 'Lesson' },
+          { id: 'fh-3', label: 'Design YouTube / Netflix: GOP Transcoding, ABR & CDN', href: '/tutorials/faang-hld-cases/design-youtube-netflix-video-streaming', kind: 'Lesson' },
+          { id: 'fh-4', label: 'Drill 28 FAANG HLD Case Study Flashcards', href: '/interview/faang-hld-cases', kind: 'Interview' }
+        ]
+      },
+      {
+        week: 'Week 2',
+        focus: 'Zero-Loss Payments & High-Contention Flash Sales',
+        tasks: [
+          { id: 'fh-5', label: 'Design UPI / Stripe: Double-Entry Ledger & Reconciliation', href: '/tutorials/faang-hld-cases/design-upi-stripe-payments-double-entry-ledger', kind: 'Lesson' },
+          { id: 'fh-6', label: 'Design Ticketmaster: Virtual Queue, Seat Holds & Anti-Scalp', href: '/tutorials/faang-hld-cases/design-ticketmaster-flash-sale-seat-booking', kind: 'Lesson' },
+          { id: 'fh-7', label: 'Pass the 20-Question FAANG HLD Case Study MCQ Sprint', href: '/quiz/faang-hld-cases', kind: 'Quiz' }
+        ]
+      }
+    ]
   }
 ];

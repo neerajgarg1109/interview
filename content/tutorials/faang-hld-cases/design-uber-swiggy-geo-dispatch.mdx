@@ -1,0 +1,52 @@
+---
+title: "Design Uber / Swiggy: Real-Time Geo Dispatch, H3 & Locking"
+shortTitle: "Design Uber / Swiggy"
+summary: "Architect ride-hailing and hyperlocal delivery: high-QPS driver location updates, Geohash vs QuadTree vs Uber H3, atomic driver matching, ETA routing, and surge pricing."
+version: "2026 HLD Case Study"
+level: "Mid → Senior / Staff"
+updated: "Dec 2026"
+order: 2
+tags: ["system-design", "hld", "uber", "swiggy", "geospatial", "h3"]
+---
+
+Location-based dispatch systems (**Uber, Ola, Swiggy, Zomato, DoorDash**) invert normal database assumptions: **location updates are write-heavy, ephemeral, and spatially queried every second**!
+
+## 1. Scale & Key Bottleneck
+
+- **1M active drivers**, sending GPS pings every `4s` → **250,000 writes/sec**!
+- Storing every live ping synchronously in PostgreSQL `UPDATE drivers SET lat=..., lng=...` creates massive **MVCC dead-tuple bloat & index churn**.
+- **Rule #1:** keep *live* driver coordinates in **ephemeral in-memory geo index (Redis Geo / sharded spatial ring)**; asynchronously emit sampled pings to **Kafka → ClickHouse/Iceberg** for historical ML/billing/maps!
+
+## 2. Core Architecture
+
+```text
+Driver App (GPS 4s) ──► API GW ──► Location Service ──► Geo Index (H3 / Redis Geo)
+                                                     └─► Kafka (ETA / Surge / History)
+
+Rider App ──► Trip Service ──► Dispatch Matcher (queries H3 k-ring neighbors!)
+                           ├──► ETA / Routing Service (OSRM / Contraction Hierarchies)
+                           ├──► Driver Lock (TTL 15s atomic offer!)
+                           └──► Trip DB (Postgres — durable state machine!)
+```
+
+## 3. Spatial Indexing: Geohash vs QuadTree vs **Uber H3**
+
+| Index | Shape | Pros | Cons / Gotcha |
+| --- | --- | --- | --- |
+| **Geohash** | Rectangles (base32 string) | Simple Redis prefix queries | **Boundary distortion** + 8 neighbors have unequal distances (diagonals farther!) |
+| **QuadTree** | Adaptive rectangles | Dense downtown splits smaller; rural stays coarse | Harder to update in-memory at 250k writes/sec (locks/rebalancing) |
+| **Uber H3** *(Industry fave!)* | **Hexagons** | Every hex has **6 equidistant neighbors** — smooth radial search (`kRing`) & ideal **surge pricing** buckets! | Slightly higher math complexity (solved by standard `h3` lib!) |
+
+## 4. Preventing Double-Booking & Trip State Machine
+
+**Fatal bug:** Rider A and Rider B both match Driver #42 simultaneously!
+- **Two-phase atomic dispatch offer:**
+  1. Matcher sorts top 5 nearby idle drivers by **real road ETA** (not crow-flies distance — a river/highway U-turn adds 12 minutes!).
+  2. Acquires an atomic conditional lock (`SET driver_offer:42 trip_A NX EX 15` in Redis **plus** `UPDATE driver_status SET state='OFFERED', trip_id=... WHERE id=42 AND state='AVAILABLE'` in Postgres).
+  3. If driver rejects or **15s timeout expires**, atomically release lock and try next candidate in queue!
+- **Trip State Machine (durable in Postgres + Outbox):** `REQUESTED → MATCHED → DRIVER_ARRIVING → IN_PROGRESS → COMPLETED` (strict idempotent transitions with `version` optimistic lock!).
+
+## 5. Surge Pricing & Driver App Disconnects
+
+- **Surge multiplier:** computed in 1–2 min tumbling windows via **Flink / Spark Structured Streaming** per **H3 resolution-7 cell**: `demand (unfulfilled requests) / supply (idle drivers)`. Smooth with capped ramps so prices don’t spike 3× from one burst!
+- **Flaky mobile GPS/network:** smooth GPS jitter via **Kalman filter / map matching** onto road segments; keep client retry idempotency keys (`ride_request_id`).

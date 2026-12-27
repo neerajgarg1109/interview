@@ -1,0 +1,52 @@
+---
+title: "Design WhatsApp / Discord: Real-Time Chat, Fan-Out & Presence"
+shortTitle: "Design WhatsApp / Discord"
+summary: "Architect 1:1 & massive group chat with stateful WebSocket gateways, Snowflake ordering, ScyllaDB/Cassandra bucketing, delivery receipts, offline push, and presence heartbeats."
+version: "2026 HLD Case Study"
+level: "Mid → Senior / Staff"
+updated: "Dec 2026"
+order: 1
+tags: ["system-design", "hld", "whatsapp", "discord", "websockets", "cassandra"]
+---
+
+Chat systems test whether you can handle **millions of long-lived stateful TCP/WebSocket connections**, **strict message ordering**, and **presence fan-out storms** without melting your database.
+
+## 1. Requirements & Scale Estimates
+
+- **Scale:** 1B DAU, 100B messages/day (~1.15M writes/sec avg, ~3M+ peak), avg message ~200 bytes (~20 TB/day uncompressed text).
+- **SLOs:** `<150 ms` p99 online delivery, durable at-least-once (deduped via `client_msg_id` → effectively **exact-once UI**!), multi-device sync, offline push.
+
+## 2. Core Architecture
+
+```text
+Sender ──WSS──► Edge LB ──► Chat Gateway (Stateful, ~100k–500k conns/node)
+                               │  ▲
+                Redis Pub/Sub  │  │ (lookup receiver's Gateway ID)
+                / Route Mesh   ▼  │
+                        Session / Presence Service ──► Push (APNs/FCM)
+                               │
+                               ▼
+                    Message Service ──► ScyllaDB / Cassandra (Inbox + History)
+                                    ──► Object Store + CDN (Images / Voice)
+```
+
+- **Why WebSockets (not short polling)?** Bi-directional, low frame overhead; HTTP long-polling wastes headers/TLS handshakes at millions of idle users.
+- **Routing across stateful gateways:** `Connection Registry` (Redis / etcd) maps `user_id + device_id → gateway_pod_id`. When Alice sends to Bob, Alice’s gateway looks up Bob’s gateway and forwards directly over gRPC/Redis stream!
+
+## 3. Storage & Partitioning (Avoid Unbounded Hot Partitions!)
+
+- **Discord/WhatsApp message table:** `PRIMARY KEY ((channel_id, time_bucket), message_id)` with `CLUSTERING ORDER BY (message_id DESC)`.
+  - **`time_bucket`** (e.g., 10-day window or month): prevents a 5-year-old busy channel from turning into a multi-GB single Cassandra partition!
+  - **`message_id`:** **64-bit Snowflake ID** (timestamp + worker + seq) — globally unique AND roughly time-sortable!
+  - **WhatsApp nuance:** messages can be deleted from server once delivered + ACKed; **Discord** persists full searchable channel history forever!
+- **Client-generated `client_msg_id` (UUID):** guarantees retries after flaky 4G drops **never duplicate messages**.
+
+## 4. Hard Edge Cases Interviewers Probe!
+
+1. **Small vs Mega Group Chat Fan-Out:**
+   - **Small group (≤1,000 members — WhatsApp):** fan-out on write into each member’s inbox queue (`sync` fast on mobile!).
+   - **Mega server (100k+ members — Discord):** store **1 canonical message** per channel + fan-out only to **online active viewers** (`read-pull` on open!) — otherwise 1 `"hi"` triggers 100k writes!
+2. **Presence Heartbeats ("Online / Last Seen"):**
+   - Client sends ping every `30s`; Redis TTL expires in `60s`.
+   - **Fan-out trap:** a user with 5,000 contacts flapping on flaky metro Wi-Fi causes 10,000 presence events/sec! Fix: **debounce status changes**, **lazy pull** presence only for contacts currently visible on screen, or batch updates.
+3. **E2EE (Signal Protocol):** server stores encrypted ciphertext blobs & public pre-key bundles; server **cannot** index message text for cloud search (search runs locally on device!).

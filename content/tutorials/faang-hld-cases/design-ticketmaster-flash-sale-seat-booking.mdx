@@ -1,0 +1,59 @@
+---
+title: "Design Ticketmaster / Flash Sale: Virtual Queue & Zero Oversell"
+shortTitle: "Design Ticketmaster / Flash Sale"
+summary: "Handle 500k concurrent hits on 10k seats: virtual waiting rooms, CDN static caching, TTL seat holds (Redis + Postgres), oversell prevention, and auto-release timeouts."
+version: "2026 HLD Case Study"
+level: "Mid → Senior / Staff"
+updated: "Dec 2026"
+order: 5
+tags: ["system-design", "hld", "ticketmaster", "flash-sale", "concurrency", "redis"]
+---
+
+Flash sales (IPL/Coldplay tickets, IRCTC tatkal, Prime Day) create **1,000× instantaneous traffic spikes** on a **tiny shared inventory**. The twin goals are **ZERO overselling** and **graceful shedding under extreme contention**.
+
+## 1. Core Architecture (Absorb the Thundering Herd!)
+
+```text
+500k Fans ──► CDN / Edge Cache (static event info, venue SVG map)
+                  │
+                  ▼
+          Virtual Waiting Room (Token Queue: admits e.g. 2k users/sec!)
+                  │ (signed short-lived admission JWT)
+                  ▼
+          Booking Service ──► Redis (Hot seat-map view + rate limits)
+                          ├──► PostgreSQL (SOURCE OF TRUTH: ACID Seat Hold + TTL!)
+                          └──► Payment Service (10-min checkout window)
+                                   ▲
+                          Expiry Sweeper (releases unpaid RESERVED holds!)
+```
+
+## 2. Why a **Virtual Waiting Room** Saves the Database
+
+Without a waiting room, 500,000 users refreshing simultaneously hammer Postgres lock queues, collapsing response times to 30s timeouts for **everyone**!
+- **How it works:** assign FIFO / randomized-batch **queue tokens** (preventing bot speed advantage!), serve a lightweight static queue page from CDN, and **admit only what your DB can smoothly process** (e.g., 1,000–2,000 active buyers/sec) via short-lived **signed admission JWTs**!
+
+## 3. Zero-Oversell Seat Hold Strategy (Two Approaches)
+
+Every seat moves through a strict 3-state machine: **`AVAILABLE → HELD (expires_at = now + 10 min) → BOOKED`**.
+
+1. **Pessimistic Atomic Conditional Update (Recommended for Single Hot Event!):**
+```sql
+UPDATE seats
+SET status = 'HELD', held_by = $user_id, hold_expires_at = NOW() + INTERVAL '10 minutes'
+WHERE event_id = $eid
+  AND seat_id = ANY($seat_ids)
+  AND (status = 'AVAILABLE' OR (status = 'HELD' AND hold_expires_at < NOW()));
+-- Verify affected_rows == array_length($seat_ids, 1), else ROLLBACK!
+```
+   - **Deadlock trap:** if User A locks `[S1, S2]` and User B locks `[S2, S1]` → Postgres deadlock! **Always sort `$seat_ids` ascending** before running the `UPDATE`!
+2. **`SKIP LOCKED` for Best-Available General Admission:**
+   - When users don’t care which seat (*"Give me 2 Silver seats"*), `SELECT id FROM seats WHERE status='AVAILABLE' ORDER BY id LIMIT 2 FOR UPDATE SKIP LOCKED` eliminates lock contention completely!
+3. **Why NOT trust Redis `SETNX` *alone*?**
+   - Redis failover/network partition can lose an acknowledged lock (`split-brain`!), causing **double-sold seats**! Keep **Postgres ACID** as the authoritative commit point; use Redis strictly for **read-heavy seat-map caching, fast pre-checks, and bot rate limiting**.
+
+## 4. Hard Edge Cases Interviewers Love
+
+- **Payment succeeds 1 second AFTER the 10-min hold expires:**
+  - Confirm booking ONLY if seat is still `HELD` by this user (or still `AVAILABLE`). If already resold to someone else, **trigger automatic instant refund** — never double-assign!
+- **Bot & Scalper Defense:** CAPTCHA/Turnstile at queue entry, per-account max-ticket cap (e.g., 4 seats/event), device fingerprinting, and dynamic rotating **QR codes** (refreshes every 30s with HMAC TOTP so screenshots can’t be resold!).
+- **Read Scaling:** cache the read-only venue availability map at the edge/Redis for `1–2s` (`stale-while-revalidate`); users tolerate a 1s stale grey dot when final booking stays 100% strongly consistent!

@@ -1,0 +1,53 @@
+---
+title: "Design YouTube / Netflix: Video Transcoding, ABR & Global CDN"
+shortTitle: "Design YouTube / Netflix"
+summary: "Design internet-scale video streaming: direct resumable uploads, GOP-chunked DAG transcoding, HLS/DASH Adaptive Bitrate, CDN edge caching, and sharded view counters."
+version: "2026 HLD Case Study"
+level: "Mid → Senior / Staff"
+updated: "Dec 2026"
+order: 3
+tags: ["system-design", "hld", "youtube", "netflix", "cdn", "video-streaming"]
+---
+
+Video platforms are **bandwidth-bound beasts**: a single 10-minute 4K upload can be 2 GB raw, yet **must start playing in `<1s`** on a shaky 4G commuter phone and on a 65-inch fiber TV alike!
+
+## 1. Core Architecture (Control Plane vs Data Plane!)
+
+```text
+UPLOAD PATH:
+Creator ──(Signed URL + Resumable Multipart)──► Object Storage (Raw S3 / GCS)
+                                                       │ (Event trigger)
+                                                       ▼
+                                          Transcode DAG (Splitter → GPU/CPU Workers)
+                                          Outputs: 240p..4K + AV1/H.264 + .m3u8/.mpd
+                                                       │
+                                                       ▼
+PLAYBACK PATH:                              Origin Bucket ──► CDN Edge POPs
+Viewer ──► Metadata/Auth API (signed cookie)                    │
+Viewer ──(HLS/DASH 4s chunks + ABR switching)───────────────────┘
+```
+
+<Callout type="important" title="Never Proxy Video Bytes Through Your App Servers!">
+Your API servers only handle **metadata, auth, recommendations, and short-lived Signed URLs/Cookies**. Every multi-GB upload goes **direct Client → S3/GCS**; every playback chunk streams **CDN Edge → Viewer**!
+</Callout>
+
+## 2. Async DAG Transcoding Pipeline
+
+- **Why chunk (GOP splitting)?** Transcoding a 2-hour movie sequentially takes hours. Splitting raw video into **independent ~4-second GOP (Group of Pictures) segments** lets **100 workers transcode in parallel**, cutting turnaround from hours to minutes!
+- **Codec & Bitrate Ladder:** encode each chunk into multiple resolutions (`360p, 720p, 1080p, 4K`) and codecs (**H.264** for universal compatibility, **VP9/AV1** for ~30–50% lower bandwidth on popular videos!). *Optimization:* only encode expensive AV1/4K for **hot/trending titles**!
+- **Output:** `.m3u8` (HLS — Apple/universal) or `.mpd` (DASH) **manifest playlist** listing URLs of every resolution & 4s segment + audio/subtitle tracks + thumbnails/storyboard sprites.
+
+## 3. Adaptive Bitrate (ABR) Streaming & CDN Strategy
+
+- Video player measures real-time **download throughput & buffer health** every chunk: if subway 4G dips, chunk #14 seamlessly drops `1080p → 480p` with zero buffering stall!
+- **Netflix Open Connect / Multi-tier CDN:**
+  - **Hot 5% of catalog** serves **~80–90% of views** → cached on **ISP edge appliances** right inside telecom networks (near-zero backbone egress!).
+  - **Long-tail videos** fall back to regional CDN shield → Origin object store.
+  - **Prefetching:** Netflix pushes predicted night-time hits to ISP boxes during off-peak hours (`2 AM–5 AM`)!
+
+## 4. Viral View Counters & Classic Interview Edge Cases
+
+- **Hot-row lock trap:** `UPDATE videos SET views = views + 1 WHERE id = 'viral_hit'` melts Postgres under 50k views/sec!
+  - **Fix:** emit view events to **Kafka**, deduplicate bot/repeat loops (per `user_id/IP + video_id` window), aggregate in **Flink/Spark**, and flush increments every 10–30s (or shard Redis counters into **N buckets** and sum on read!).
+- **Resumable Uploads:** client chunks video into 8 MB parts using S3 Multipart / `tus` protocol — dropping Wi-Fi at 82% resumes from part #104, never from 0%!
+- **DRM (Netflix):** Widevine / FairPlay / PlayReady encrypt chunks; player fetches time-limited decryption keys from a License Server after checking subscription tier & device count.
