@@ -37,6 +37,8 @@ Senior Data Engineering interviews spend **more time on Spark tuning than syntax
 
 ## 4. Data Skew & Adaptive Query Execution (AQE)
 
+<SparkSkewVisualizer />
+
 When 1 hot key (e.g., `customer_id = NULL` or a mega-retailer) holds **60% of rows**, 199 tasks finish in 5 seconds and **1 task takes 45 minutes or OOMs!**
 
 - **Filter nulls/sentinel keys** separately before joining, then `unionAll()`.

@@ -820,3 +820,514 @@ export function GitBranchingVisualizer() {
     </div>
   );
 }
+
+/* ============================================================================
+   10. SPARK SHUFFLE & DATA SKEW VISUALIZER
+============================================================================ */
+export function SparkSkewVisualizer() {
+  const [mode, setMode] = useState<'skewed' | 'salted' | 'aqe'>('skewed');
+  const [hotPct, setHotPct] = useState(65);
+  const totalRows = 100; // in millions
+
+  const tasks = (() => {
+    const rest = totalRows - hotPct;
+    const base = rest / 3;
+    if (mode === 'skewed') {
+      return [
+        { id: 'T0', rows: hotPct, note: 'Hot key (NULL / mega-tenant)', hot: true },
+        { id: 'T1', rows: base, note: 'Normal keys', hot: false },
+        { id: 'T2', rows: base, note: 'Normal keys', hot: false },
+        { id: 'T3', rows: base, note: 'Normal keys', hot: false }
+      ];
+    }
+    if (mode === 'salted') {
+      const saltShare = hotPct / 4;
+      return [
+        { id: 'T0', rows: saltShare + rest / 4, note: 'salt _0 + normal', hot: false },
+        { id: 'T1', rows: saltShare + rest / 4, note: 'salt _1 + normal', hot: false },
+        { id: 'T2', rows: saltShare + rest / 4, note: 'salt _2 + normal', hot: false },
+        { id: 'T3', rows: saltShare + rest / 4, note: 'salt _3 + normal', hot: false }
+      ];
+    }
+    // AQE dynamically splits the oversized skewed partition into 3 sub-partitions
+    const split = hotPct / 3;
+    return [
+      { id: 'T0a', rows: split, note: 'AQE split 1/3', hot: false },
+      { id: 'T0b', rows: split, note: 'AQE split 2/3', hot: false },
+      { id: 'T0c', rows: split, note: 'AQE split 3/3', hot: false },
+      { id: 'T1', rows: base, note: 'Normal keys', hot: false },
+      { id: 'T2', rows: base, note: 'Normal keys', hot: false },
+      { id: 'T3', rows: base, note: 'Normal keys', hot: false }
+    ];
+  })();
+
+  const maxRows = Math.max(...tasks.map((t) => t.rows));
+  const avgRows = totalRows / tasks.length;
+  const skewFactor = maxRows / avgRows;
+  const stageSec = Math.round(maxRows * 0.85);
+  const oomRisk = mode === 'skewed' && hotPct >= 55;
+
+  const explanation =
+    mode === 'skewed'
+      ? `One partition holds ${hotPct}% of the shuffle. T1–T3 finish fast, while T0 stalls the entire stage (${stageSec}s) even if you add 50 more executors!`
+      : mode === 'salted'
+      ? `Key salting (salt 0..3) spreads the hot key across all 4 executors (explode small dim table ×4 for joins). Skew drops to ${skewFactor.toFixed(2)}×!`
+      : `AQE Skew Join detects the oversized partition at runtime and splits T0 into 3 sub-tasks (T0a–T0c), cutting stage wall time to ~${stageSec}s with zero code changes!`;
+
+  return (
+    <div className="viz-box">
+      <div className="viz-head">
+        <span className="viz-kicker">Spark Shuffle &amp; Data Skew Lab</span>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.35rem' }}>
+          {(
+            [
+              ['skewed', 'Skewed (Default)'],
+              ['salted', 'Key Salting (N=4)'],
+              ['aqe', 'AQE Skew Split']
+            ] as const
+          ).map(([id, label]) => (
+            <button
+              key={id}
+              className={`btn btn-sm ${mode === id ? 'btn-primary' : 'btn-outline'}`}
+              onClick={() => setMode(id)}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '1rem', marginBottom: '0.85rem', fontSize: '0.8rem' }}>
+        <label style={{ display: 'flex', alignItems: 'center', gap: '0.55rem', color: 'var(--muted-foreground)' }}>
+          <span>Hot Key Share:</span>
+          <input
+            type="range"
+            min={25}
+            max={85}
+            step={5}
+            value={hotPct}
+            onChange={(e) => setHotPct(Number(e.target.value))}
+            style={{ accentColor: 'var(--primary)' }}
+          />
+          <strong className="tnum" style={{ color: 'var(--foreground)' }}>{hotPct}%</strong>
+        </label>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem', marginLeft: 'auto' }}>
+          <span className="badge tnum">Stage time: ~{stageSec}s</span>
+          <span className="badge tnum">Skew factor: {skewFactor.toFixed(2)}×</span>
+          {oomRisk && (
+            <span className="badge" style={{ background: 'color-mix(in srgb, #ef4444 15%, transparent)', color: '#ef4444', borderColor: 'color-mix(in srgb, #ef4444 35%, transparent)' }}>
+              Exit 137 OOM Risk
+            </span>
+          )}
+        </div>
+      </div>
+
+      <div style={{ display: 'flex', flexDirection: 'column', gap: '0.45rem', marginBottom: '0.75rem' }}>
+        {tasks.map((t) => {
+          const pct = Math.max(4, Math.min(100, t.rows));
+          const barColor = t.hot ? '#ef4444' : mode === 'aqe' && t.id.startsWith('T0') ? 'var(--chart-2)' : 'var(--chart-1)';
+          return (
+            <div key={t.id} style={{ display: 'grid', gridTemplateColumns: '48px 1fr 145px', gap: '0.6rem', alignItems: 'center', fontSize: '0.76rem' }}>
+              <span className="code-font" style={{ fontWeight: 700, color: t.hot ? '#ef4444' : 'var(--foreground)' }}>{t.id}</span>
+              <div style={{ height: 22, borderRadius: 6, background: 'var(--muted)', overflow: 'hidden', position: 'relative' }}>
+                <div
+                  style={{
+                    width: `${pct}%`,
+                    height: '100%',
+                    background: barColor,
+                    borderRadius: 6,
+                    transition: 'width 260ms ease',
+                    display: 'flex',
+                    alignItems: 'center',
+                    paddingLeft: '0.45rem',
+                    color: '#fff',
+                    fontSize: '0.68rem',
+                    fontWeight: 700,
+                    whiteSpace: 'nowrap'
+                  }}
+                >
+                  {t.rows >= 14 ? `${t.rows.toFixed(1)}M rows` : ''}
+                </div>
+              </div>
+              <span style={{ color: 'var(--muted-foreground)', fontSize: '0.72rem', textAlign: 'right' }}>
+                {t.rows < 14 ? `${t.rows.toFixed(1)}M · ` : ''}{t.note}
+              </span>
+            </div>
+          );
+        })}
+      </div>
+
+      <div style={{ fontSize: '0.8rem', color: 'var(--muted-foreground)' }}>
+        <strong style={{ color: 'var(--foreground)' }}>100M-row shuffle diagnosis:</strong> {explanation}
+      </div>
+    </div>
+  );
+}
+
+/* ============================================================================
+   11. KAFKA PARTITION & CONSUMER GROUP SIMULATOR
+============================================================================ */
+export function KafkaPartitionVisualizer() {
+  const [partitions, setPartitions] = useState(4);
+  const [consumers, setConsumers] = useState(2);
+  const [assignor, setAssignor] = useState<'sticky' | 'range'>('sticky');
+  const [lastMoved, setLastMoved] = useState<string>('Adjust partitions or consumers to see rebalance ownership.');
+  const [lastEvent, setLastEvent] = useState<number | null>(null);
+  const [eventCount, setEventCount] = useState(0);
+
+  const assign = (pCount: number, cCount: number, mode: 'sticky' | 'range'): number[][] => {
+    const out: number[][] = Array.from({ length: cCount }, () => []);
+    if (cCount === 0) return out;
+    if (mode === 'sticky') {
+      // Round-robin balanced assignment resembling CooperativeSticky spread
+      for (let p = 0; p < pCount; p++) out[p % cCount].push(p);
+    } else {
+      const q = Math.floor(pCount / cCount);
+      const r = pCount % cCount;
+      let cur = 0;
+      for (let c = 0; c < cCount; c++) {
+        const take = q + (c < r ? 1 : 0);
+        for (let i = 0; i < take; i++) out[c].push(cur++);
+      }
+    }
+    return out;
+  };
+
+  const mapping = assign(partitions, consumers, assignor);
+  const idleCount = Math.max(0, consumers - partitions);
+
+  const updateConsumers = (next: number) => {
+    const clamped = Math.max(1, Math.min(6, next));
+    if (clamped === consumers) return;
+    const prevMap = assign(partitions, consumers, assignor);
+    const nextMap = assign(partitions, clamped, assignor);
+    const prevOwner = new Map<number, number>();
+    prevMap.forEach((ps, c) => ps.forEach((p) => prevOwner.set(p, c)));
+    const moved: string[] = [];
+    nextMap.forEach((ps, c) =>
+      ps.forEach((p) => {
+        if (prevOwner.get(p) !== c) moved.push(`P${p}`);
+      })
+    );
+    setConsumers(clamped);
+    setLastMoved(
+      moved.length === 0
+        ? `Rebalance complete — 0 partitions moved (${clamped > partitions ? 'extra consumer stays IDLE!' : 'ownership unchanged'}).`
+        : `${assignor === 'sticky' ? 'CooperativeSticky' : 'Range'} rebalance moved ${moved.length}/${partitions} partition(s): ${moved.join(', ')}.`
+    );
+  };
+
+  const updatePartitions = (next: number) => {
+    const clamped = Math.max(2, Math.min(8, next));
+    setPartitions(clamped);
+    setLastEvent(null);
+    setLastMoved(`Topic scaled to ${clamped} partitions (note: key-hash ordering resets for existing keys!).`);
+  };
+
+  const produceEvent = () => {
+    const nextCount = eventCount + 1;
+    const keyHash = (nextCount * 3 + 1) % partitions;
+    setEventCount(nextCount);
+    setLastEvent(keyHash);
+  };
+
+  return (
+    <div className="viz-box">
+      <div className="viz-head">
+        <span className="viz-kicker">Kafka Consumer Group Simulator</span>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.35rem' }}>
+          <button
+            className={`btn btn-sm ${assignor === 'sticky' ? 'btn-primary' : 'btn-outline'}`}
+            onClick={() => setAssignor('sticky')}
+          >
+            CooperativeSticky
+          </button>
+          <button
+            className={`btn btn-sm ${assignor === 'range' ? 'btn-primary' : 'btn-outline'}`}
+            onClick={() => setAssignor('range')}
+          >
+            Range (Legacy)
+          </button>
+          <button className="btn btn-sm btn-outline" onClick={produceEvent}>
+            + Produce Event
+          </button>
+        </div>
+      </div>
+
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '1.1rem', alignItems: 'center', marginBottom: '0.9rem', fontSize: '0.8rem' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
+          <span style={{ color: 'var(--muted-foreground)' }}>Partitions:</span>
+          <button className="btn btn-sm btn-outline" onClick={() => updatePartitions(partitions - 1)}>−</button>
+          <strong className="code-font tnum">{partitions}</strong>
+          <button className="btn btn-sm btn-outline" onClick={() => updatePartitions(partitions + 1)}>+</button>
+        </div>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
+          <span style={{ color: 'var(--muted-foreground)' }}>Group A Consumers:</span>
+          <button className="btn btn-sm btn-outline" onClick={() => updateConsumers(consumers - 1)}>−</button>
+          <strong className="code-font tnum">{consumers}</strong>
+          <button className="btn btn-sm btn-outline" onClick={() => updateConsumers(consumers + 1)}>+</button>
+        </div>
+        <div style={{ marginLeft: 'auto', display: 'flex', gap: '0.45rem', flexWrap: 'wrap' }}>
+          {idleCount > 0 && (
+            <span className="badge" style={{ background: 'color-mix(in srgb, #f59e0b 16%, transparent)', color: '#d97706', borderColor: 'color-mix(in srgb, #f59e0b 35%, transparent)' }}>
+              {idleCount} IDLE consumer{idleCount > 1 ? 's' : ''}!
+            </span>
+          )}
+          <span className="badge tnum">Active: {consumers - idleCount}/{consumers}</span>
+        </div>
+      </div>
+
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(135px, 1fr))', gap: '0.55rem', marginBottom: '0.7rem' }}>
+        {mapping.map((owned, idx) => {
+          const isIdle = owned.length === 0;
+          return (
+            <div
+              key={idx}
+              style={{
+                padding: '0.6rem 0.7rem',
+                borderRadius: 'var(--radius-sm)',
+                border: `1px solid ${isIdle ? 'color-mix(in srgb, #f59e0b 45%, var(--border))' : 'var(--border)'}`,
+                background: isIdle ? 'color-mix(in srgb, #f59e0b 6%, var(--card))' : 'var(--content)'
+              }}
+            >
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.4rem', fontSize: '0.76rem' }}>
+                <strong className="code-font">C{idx + 1}</strong>
+                <span style={{ fontSize: '0.68rem', color: isIdle ? '#d97706' : 'var(--muted-foreground)', fontWeight: 700 }}>
+                  {isIdle ? 'IDLE' : `${owned.length} part.`}
+                </span>
+              </div>
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.3rem', minHeight: 24 }}>
+                {isIdle ? (
+                  <span style={{ fontSize: '0.7rem', color: 'var(--muted-foreground)' }}>No partition assigned</span>
+                ) : (
+                  owned.map((p) => (
+                    <span
+                      key={p}
+                      className="code-font"
+                      style={{
+                        padding: '0.18rem 0.45rem',
+                        borderRadius: 5,
+                        fontSize: '0.71rem',
+                        fontWeight: 700,
+                        background: lastEvent === p ? 'var(--primary)' : 'color-mix(in srgb, var(--chart-1) 18%, var(--card))',
+                        color: lastEvent === p ? 'var(--primary-foreground)' : 'var(--foreground)',
+                        border: `1px solid ${lastEvent === p ? 'var(--primary)' : 'color-mix(in srgb, var(--chart-1) 40%, var(--border))'}`
+                      }}
+                    >
+                      P{p}{lastEvent === p ? ' •' : ''}
+                    </span>
+                  ))
+                )}
+              </div>
+            </div>
+          );
+        })}
+      </div>
+
+      <div style={{ fontSize: '0.79rem', color: 'var(--muted-foreground)', display: 'flex', flexDirection: 'column', gap: '0.2rem' }}>
+        <span>
+          <strong style={{ color: 'var(--foreground)' }}>Group B (&ldquo;analytics&rdquo;):</strong> independently reads all {partitions} partitions (P0–P{partitions - 1}) with its own committed offsets in <code className="code-font">__consumer_offsets</code>.
+        </span>
+        <span>
+          <strong style={{ color: 'var(--foreground)' }}>Rebalance log:</strong> {lastMoved}
+          {lastEvent !== null && ` Last event (key #${eventCount}) hashed to P${lastEvent} → handled by C${mapping.findIndex((ps) => ps.includes(lastEvent)) + 1}.`}
+        </span>
+      </div>
+    </div>
+  );
+}
+
+/* ============================================================================
+   12. CSS FLEXBOX & GRID PLAYGROUND
+============================================================================ */
+export function CssLayoutVisualizer() {
+  const [mode, setMode] = useState<'flex' | 'grid'>('grid');
+  // Flex state
+  const [flexDir, setFlexDir] = useState<'row' | 'column'>('row');
+  const [justify, setJustify] = useState<'flex-start' | 'center' | 'space-between' | 'space-around'>('space-between');
+  const [align, setAlign] = useState<'stretch' | 'center' | 'flex-start' | 'flex-end'>('center');
+  const [useMinWidthZero, setUseMinWidthZero] = useState(true);
+  // Grid state
+  const [autoMode, setAutoMode] = useState<'auto-fit' | 'auto-fill'>('auto-fit');
+  const [minCardPx, setMinCardPx] = useState(140);
+  const [itemCount, setItemCount] = useState(2);
+  const [containerWidth, setContainerWidth] = useState(520);
+  const [gap, setGap] = useState(10);
+
+  const cssSnippet =
+    mode === 'flex'
+      ? `.row {\n  display: flex;\n  flex-direction: ${flexDir};\n  justify-content: ${justify};\n  align-items: ${align};\n  gap: ${gap}px;\n}\n.child { min-width: ${useMinWidthZero ? '0' : 'auto'}; /* ${useMinWidthZero ? 'fixes ellipsis overflow!' : 'long text can overflow!'} */ }`
+      : `.grid {\n  display: grid;\n  grid-template-columns: repeat(${autoMode}, minmax(${minCardPx}px, 1fr));\n  gap: ${gap}px;\n}`;
+
+  return (
+    <div className="viz-box">
+      <div className="viz-head">
+        <span className="viz-kicker">CSS Flexbox &amp; Grid Playground</span>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.35rem' }}>
+          <button className={`btn btn-sm ${mode === 'grid' ? 'btn-primary' : 'btn-outline'}`} onClick={() => setMode('grid')}>
+            CSS Grid (2D)
+          </button>
+          <button className={`btn btn-sm ${mode === 'flex' ? 'btn-primary' : 'btn-outline'}`} onClick={() => setMode('flex')}>
+            Flexbox (1D)
+          </button>
+        </div>
+      </div>
+
+      {mode === 'grid' ? (
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.85rem', alignItems: 'center', marginBottom: '0.85rem', fontSize: '0.78rem' }}>
+          <div style={{ display: 'flex', gap: '0.3rem' }}>
+            <button className={`btn btn-sm ${autoMode === 'auto-fit' ? 'btn-primary' : 'btn-outline'}`} onClick={() => setAutoMode('auto-fit')}>
+              auto-fit
+            </button>
+            <button className={`btn btn-sm ${autoMode === 'auto-fill' ? 'btn-primary' : 'btn-outline'}`} onClick={() => setAutoMode('auto-fill')}>
+              auto-fill
+            </button>
+          </div>
+          <label style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', color: 'var(--muted-foreground)' }}>
+            <span>Cards:</span>
+            <input type="range" min={1} max={6} value={itemCount} onChange={(e) => setItemCount(Number(e.target.value))} style={{ width: 70, accentColor: 'var(--primary)' }} />
+            <strong className="tnum" style={{ color: 'var(--foreground)' }}>{itemCount}</strong>
+          </label>
+          <label style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', color: 'var(--muted-foreground)' }}>
+            <span>Min:</span>
+            <input type="range" min={90} max={200} step={10} value={minCardPx} onChange={(e) => setMinCardPx(Number(e.target.value))} style={{ width: 75, accentColor: 'var(--primary)' }} />
+            <strong className="tnum" style={{ color: 'var(--foreground)' }}>{minCardPx}px</strong>
+          </label>
+          <label style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', color: 'var(--muted-foreground)' }}>
+            <span>Width:</span>
+            <input type="range" min={260} max={640} step={20} value={containerWidth} onChange={(e) => setContainerWidth(Number(e.target.value))} style={{ width: 85, accentColor: 'var(--primary)' }} />
+            <strong className="tnum" style={{ color: 'var(--foreground)' }}>{containerWidth}px</strong>
+          </label>
+        </div>
+      ) : (
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.7rem', alignItems: 'center', marginBottom: '0.85rem', fontSize: '0.78rem' }}>
+          <label style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', color: 'var(--muted-foreground)' }}>
+            <span>dir</span>
+            <select value={flexDir} onChange={(e) => setFlexDir(e.target.value as 'row' | 'column')} className="input" style={{ padding: '0.22rem 0.45rem', fontSize: '0.76rem' }}>
+              <option value="row">row</option>
+              <option value="column">column</option>
+            </select>
+          </label>
+          <label style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', color: 'var(--muted-foreground)' }}>
+            <span>justify</span>
+            <select value={justify} onChange={(e) => setJustify(e.target.value as typeof justify)} className="input" style={{ padding: '0.22rem 0.45rem', fontSize: '0.76rem' }}>
+              <option value="flex-start">flex-start</option>
+              <option value="center">center</option>
+              <option value="space-between">space-between</option>
+              <option value="space-around">space-around</option>
+            </select>
+          </label>
+          <label style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', color: 'var(--muted-foreground)' }}>
+            <span>align</span>
+            <select value={align} onChange={(e) => setAlign(e.target.value as typeof align)} className="input" style={{ padding: '0.22rem 0.45rem', fontSize: '0.76rem' }}>
+              <option value="stretch">stretch</option>
+              <option value="center">center</option>
+              <option value="flex-start">flex-start</option>
+              <option value="flex-end">flex-end</option>
+            </select>
+          </label>
+          <button
+            className={`btn btn-sm ${useMinWidthZero ? 'btn-primary' : 'btn-outline'}`}
+            onClick={() => setUseMinWidthZero((v) => !v)}
+          >
+            min-width: {useMinWidthZero ? '0 (Fixed)' : 'auto (Bug)'}
+          </button>
+        </div>
+      )}
+
+      <div style={{ overflowX: 'auto', marginBottom: '0.75rem' }}>
+        {mode === 'grid' ? (
+          <div
+            style={{
+              width: `${containerWidth}px`,
+              maxWidth: '100%',
+              display: 'grid',
+              gridTemplateColumns: `repeat(${autoMode}, minmax(min(${minCardPx}px, 100%), 1fr))`,
+              gap: `${gap}px`,
+              padding: '0.65rem',
+              borderRadius: 'var(--radius-sm)',
+              border: '1px dashed var(--primary)',
+              background: 'var(--content)',
+              transition: 'width 200ms ease'
+            }}
+          >
+            {Array.from({ length: itemCount }, (_, i) => (
+              <div
+                key={i}
+                style={{
+                  padding: '0.75rem 0.6rem',
+                  borderRadius: 6,
+                  background: `color-mix(in srgb, var(--chart-${(i % 4) + 1}) 22%, var(--card))`,
+                  border: `1px solid var(--chart-${(i % 4) + 1})`,
+                  fontSize: '0.76rem',
+                  fontWeight: 700,
+                  textAlign: 'center'
+                }}
+              >
+                Card {i + 1}
+              </div>
+            ))}
+          </div>
+        ) : (
+          <div
+            style={{
+              display: 'flex',
+              flexDirection: flexDir,
+              justifyContent: justify,
+              alignItems: align,
+              gap: `${gap}px`,
+              minHeight: 108,
+              padding: '0.65rem',
+              borderRadius: 'var(--radius-sm)',
+              border: '1px dashed var(--primary)',
+              background: 'var(--content)'
+            }}
+          >
+            <div style={{ padding: '0.5rem 0.75rem', borderRadius: 6, background: 'color-mix(in srgb, var(--chart-1) 22%, var(--card))', border: '1px solid var(--chart-1)', fontSize: '0.76rem', fontWeight: 700 }}>
+              Badge A
+            </div>
+            <div
+              style={{
+                flex: flexDir === 'row' ? '1 1 0%' : undefined,
+                minWidth: useMinWidthZero ? 0 : 'auto',
+                padding: '0.5rem 0.75rem',
+                borderRadius: 6,
+                background: 'color-mix(in srgb, var(--chart-2) 22%, var(--card))',
+                border: '1px solid var(--chart-2)',
+                fontSize: '0.76rem',
+                fontWeight: 700
+              }}
+            >
+              <div style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                VeryLongUnbreakableEndpointName_v2_Production_Cluster_OK
+              </div>
+            </div>
+            <div style={{ padding: '0.5rem 0.75rem', borderRadius: 6, background: 'color-mix(in srgb, var(--chart-3) 22%, var(--card))', border: '1px solid var(--chart-3)', fontSize: '0.76rem', fontWeight: 700 }}>
+              CTA
+            </div>
+          </div>
+        )}
+      </div>
+
+      <pre className="code-font" style={{ margin: '0 0 0.55rem', padding: '0.6rem 0.75rem', borderRadius: 6, background: 'var(--muted)', border: '1px solid var(--border)', fontSize: '0.73rem', overflowX: 'auto', color: 'var(--foreground)' }}>
+        {cssSnippet}
+      </pre>
+      <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: '0.5rem', fontSize: '0.79rem', color: 'var(--muted-foreground)' }}>
+        <span>
+          {mode === 'grid'
+            ? autoMode === 'auto-fit'
+              ? 'auto-fit collapses empty trailing tracks to 0px, stretching Cards 1–N across the full container!'
+              : 'auto-fill keeps empty phantom tracks alive, locking existing cards at the track minimum width.'
+            : useMinWidthZero
+            ? 'min-width: 0 lets the flex child shrink narrower than its unbreakable text so ellipsis truncates cleanly!'
+            : 'With default min-width: auto, long unbreakable text refuses to shrink and forces horizontal overflow!'}
+        </span>
+        <label style={{ display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
+          <span>gap:</span>
+          <input type="range" min={4} max={24} step={2} value={gap} onChange={(e) => setGap(Number(e.target.value))} style={{ width: 65, accentColor: 'var(--primary)' }} />
+          <strong className="tnum" style={{ color: 'var(--foreground)' }}>{gap}px</strong>
+        </label>
+      </div>
+    </div>
+  );
+}

@@ -10,6 +10,9 @@ import type { LessonSummary } from '@/lib/content';
 import { useApp } from './AppProvider';
 
 const VISUALIZER_LINKS = [
+  { label: 'Spark Shuffle & Skew', track: 'Spark / Airflow', href: '/tutorials/spark-airflow/spark-transformations-shuffles-joins-tuning' },
+  { label: 'Kafka Consumer Groups', track: 'Kafka / Microsvc', href: '/tutorials/microservices-kafka/kafka-consumers-groups-delivery-semantics-dlq' },
+  { label: 'CSS Flexbox & Grid', track: 'HTML5 / CSS3', href: '/tutorials/html-css/flexbox-css-grid-container-queries-responsive' },
   { label: 'Consistent Hashing Ring', track: 'System Design', href: '/tutorials/system-design/caching-queues-rate-limiting' },
   { label: 'RAG Hybrid Search & RRF', track: 'AI / LLM', href: '/tutorials/ai-llm/embeddings-vector-db-rag' },
   { label: 'TCP 3-Way Handshake', track: 'Networks', href: '/tutorials/cn/tcp-three-way-handshake' },

@@ -5,10 +5,13 @@ import {
   BinarySearchVisualizer,
   ConsistentHashingVisualizer,
   CpuSchedulerVisualizer,
+  CssLayoutVisualizer,
   EventLoopVisualizer,
   GitBranchingVisualizer,
   HashMapVisualizer,
+  KafkaPartitionVisualizer,
   RagPipelineVisualizer,
+  SparkSkewVisualizer,
   SqlJoinsVisualizer,
   TcpHandshakeVisualizer
 } from './Visualizers';
@@ -70,6 +73,9 @@ export const mdxComponents = {
   RagPipelineVisualizer,
   TcpHandshakeVisualizer,
   GitBranchingVisualizer,
+  SparkSkewVisualizer,
+  KafkaPartitionVisualizer,
+  CssLayoutVisualizer,
   pre: (props: { children?: React.ReactElement<CodeElementProps> }) => {
     const child = props.children;
     if (!child || typeof child !== 'object') return <pre>{props.children}</pre>;
