@@ -34,6 +34,7 @@ const RELATED_MAP: Record<string, string[]> = {
   'data-science-ml': ['spark-airflow', 'ai-llm', 'python'],
   'spark-airflow': ['data-science-ml', 'microservices-kafka', 'aws'],
   'bi-excel-analytics': ['data-science-ml', 'spark-airflow', 'dbms'],
+  'deeplearning-pytorch': ['data-science-ml', 'ai-llm', 'python'],
   'nodejs-apis': ['javascript', 'mongodb-redis-nosql', 'microservices-kafka'],
   'mongodb-redis-nosql': ['dbms', 'postgresql', 'system-design'],
   'behavioral-hr': ['amazon-lp', 'service-placements', 'system-design'],

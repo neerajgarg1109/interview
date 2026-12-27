@@ -1,0 +1,49 @@
+---
+title: "Pandas Mastery: GroupBy, Merges, Copy-on-Write, Memory & Polars"
+shortTitle: "Pandas & Polars Tuning"
+summary: "Master loc vs iloc, Copy-on-Write (eliminating SettingWithCopyWarning), vectorized ops vs .apply(), groupby transform vs agg, merge cardinality traps, and Pandas vs Polars."
+version: "Pandas 2.x / 3.0"
+level: "Beginner → Senior"
+updated: "Dec 2026"
+order: 2
+tags: ["pandas", "polars", "data-analysis", "python", "dataframes"]
+---
+
+Pandas is the workhorse of Python data interviews — and interviewers love catching candidates who **still write slow `.iterrows()` loops**, misuse **`.apply()`**, or fall into **chained-indexing bugs**!
+
+## 1. Selection: `loc` vs `iloc` & **Copy-on-Write (CoW)**
+
+- **`df.loc[row_label, col_label]`:** **label-based** slicing (stop label is **INCLUSIVE**: `df.loc[0:3]` returns **4 rows**!).
+- **`df.iloc[row_pos, col_pos]`:** **integer-position** slicing (stop index is **EXCLUSIVE**: `df.iloc[0:3]` returns **3 rows**!).
+- **Chained Assignment Trap (`df[df['x'] > 0]['y'] = 1`):** historically raised `SettingWithCopyWarning` because you mutated a temporary slice that might be a copy!
+  - **Fix (always):** single `.loc` call: **`df.loc[df['x'] > 0, 'y'] = 1`**!
+  - In **Pandas 2.x (opt-in) / Pandas 3.0 (default)**, **Copy-on-Write (CoW)** eliminates ambiguous hidden mutations — every slice acts logically as a copy while lazily sharing RAM until written!
+
+## 2. Speed Hierarchy: Vectorized > `.map()` > `.apply()` > `.iterrows()`
+
+```python
+# SLOW (Python loop per row — 100× slower!)
+df["tax"] = df.apply(lambda r: r["price"] * 0.18 if r["taxable"] else 0, axis=1)
+
+# FAST (Vectorized NumPy C loop — milliseconds on millions of rows!)
+import numpy as np
+df["tax"] = np.where(df["taxable"], df["price"] * 0.18, 0.0)
+```
+
+<Callout type="warning" title="`df.apply(..., axis=1)` Is Still a Python Loop!">
+Interviewer favorite gotcha: `apply(axis=1)` does **NOT** vectorize — it invokes a Python callback once per row! Replace it with arithmetic expressions, `np.where()`, `np.select()`, or `.str`/`.dt` vectorized accessors.
+</Callout>
+
+## 3. `groupby().agg()` vs `transform()` & `merge()` Traps
+
+- **`agg()`:** collapses each group down to **1 summary row** (e.g., total sales per region).
+- **`transform()`:** broadcasts group results **back to the original row count** (e.g., *each order’s % share of its customer’s total*, or filling missing values with the **group median**!).
+- **Row-explosion `merge()` bug:** merging on non-unique keys creates a **Cartesian product** (`10k rows × 10k duplicate keys → 100M rows → OOM!`). Always pass **`validate='many_to_one'`** (or `'one_to_one'`) in `pd.merge(...)` to catch duplicate keys **immediately**!
+
+## 4. Memory Tuning & Pandas vs Polars
+
+- **Cut DataFrame RAM 5×–10×:**
+  - Read **Parquet** instead of CSV (`pd.read_parquet(..., columns=[...])`!).
+  - Convert low-cardinality strings (`country`, `status`) to **`dtype='category'`**.
+  - Downcast `float64 → float32`, `int64 → int32/int16`, and adopt **PyArrow backend** (`dtype_backend='pyarrow'`) for native nullable types & faster strings!
+- **Pandas vs Polars (Modern 2026 Question):** **Polars** is written in **Rust** on Apache Arrow — **multithreaded**, supports **lazy query optimization** (`scan_parquet().filter().group_by().collect()`), uses far less RAM, and has **no confusing index**. Use Polars/DuckDB for **1 GB–100 GB single-machine ETL**; Spark for distributed multi-node TBs!

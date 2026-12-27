@@ -1,0 +1,45 @@
+---
+title: "Neural Networks: Backprop, Activations, Losses, AdamW & Norms"
+shortTitle: "Backprop, Losses & AdamW"
+summary: "Master backpropagation & vanishing gradients, ReLU/GELU/SiLU/Softmax stability, CrossEntropy vs BCEWithLogits, SGD vs Adam vs AdamW, BatchNorm vs LayerNorm vs RMSNorm."
+version: "Deep Learning 2026"
+level: "Beginner → Senior"
+updated: "Dec 2026"
+order: 3
+tags: ["deep-learning", "backpropagation", "adamw", "layernorm", "activations"]
+---
+
+Deep Learning interviews test **mathematical intuition behind every default building block** — why we pick `GELU` over `sigmoid`, why `AdamW` replaced `Adam`, and why LLMs use `RMSNorm` instead of `BatchNorm`!
+
+## 1. Backpropagation & Vanishing / Exploding Gradients
+
+- **Backprop** applies the **calculus chain rule** backward from Loss `L` to every weight `W`, caching forward activations to compute gradients in **1 backward pass** (reverse-mode autodiff).
+- **Vanishing gradients:** multiplying many derivatives `< 1` (e.g., `sigmoid` max derivative is **`0.25`!**) shrinks early-layer gradients toward `0` → network stops learning!
+  - **Fixes:** `ReLU` / `GELU` / `SiLU`, **Residual skip connections (`x + F(x)`)**, proper **He/Xavier initialization**, and **Normalization** layers.
+- **Exploding gradients:** derivatives `> 1` compound into `NaN` loss!
+  - **Fixes:** **Gradient Clipping (`clip_grad_norm_(params, 1.0)`)**, smaller LR, warmup, residual scaling.
+
+## 2. Activations & Numerically Stable Loss Functions
+
+| Function | Key Property | Best Use / Gotcha |
+| --- | --- | --- |
+| **Sigmoid** | Outputs `(0, 1)`, saturates both ends! | Binary output probs — **never hidden layers** (vanishing grad + not zero-centered!) |
+| **ReLU** | `max(0, x)`, gradient `1` for `x > 0` | Fast CNN/MLP baseline — gotcha: **"dying ReLU"** (stuck at 0) |
+| **GELU / SiLU (Swish)** | Smooth, non-monotonic near 0 | **Modern Transformers & LLMs** |
+| **Softmax** | Converts logits → probability simplex | Subtract `max(logits)` before `exp()` to **prevent `exp(1000) = inf` overflow!** |
+
+- **PyTorch Loss rule:** pass **raw logits** directly to **`BCEWithLogitsLoss`** / **`CrossEntropyLoss`** (never apply `Sigmoid`/`Softmax` first!) — fusing `LogSoftmax + NLL` uses the **Log-Sum-Exp trick** for rock-solid numerical stability!
+
+## 3. Optimizers: SGD + Momentum vs Adam vs **`AdamW`**
+
+- **SGD + Momentum:** accumulates velocity (`v = βv + g`), often generalizes slightly better on classic Vision ResNets with tuned cosine LR schedules.
+- **Adam:** maintains per-parameter **1st moment (mean `m`)** and **2nd moment (uncentered variance `v`)** for adaptive step sizes (needs ~`2×` extra optimizer state memory in fp32!).
+- **Why `AdamW` replaced `Adam`:** classic Adam folded L2 regularization *inside* the adaptive gradient (scaling penalty down for large-gradient weights!). **`AdamW` decouples weight decay** (`w = w - lr*λ*w`) directly from the adaptive update — giving cleaner regularization and better Transformer generalization!
+
+## 4. Normalization: `BatchNorm` vs `LayerNorm` vs **`RMSNorm`**
+
+| Norm Layer | Normalizes Across… | Best Fit / Key Trait |
+| --- | --- | --- |
+| **BatchNorm** | **Batch (`N, H, W`)** per channel | CNNs with large batches — **fails on tiny batches & variable-length seqs**; different train vs eval behavior! |
+| **LayerNorm** | **Features (`D`)** inside *each single sample* | Classic Transformers — **batch-size independent**, identical train/eval math! |
+| **RMSNorm** | Scales by root-mean-square (**no mean subtraction!**) | **Modern LLMs (Llama/Gemma/Qwen)** — ~10–15% faster with equal quality! |

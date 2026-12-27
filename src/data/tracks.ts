@@ -313,6 +313,16 @@ export const TRACKS: Track[] = [
     summary: 'VertiPaq Import vs DirectQuery, Power Query Folding, Star Schema & dynamic RLS, DAX Row/Filter Context & CALCULATE, Time Intelligence, Tableau Order of Operations & FIXED/INCLUDE/EXCLUDE LODs, XLOOKUP, Dynamic Arrays & Pivot Tables.'
   },
   {
+    id: 'deeplearning-pytorch',
+    name: 'Deep Learning, PyTorch, NumPy & Pandas',
+    shortName: 'PyTorch / DL',
+    category: 'Backend & Frameworks',
+    version: 'PyTorch 2.6 / NumPy 2',
+    level: 'Beginner → Senior',
+    accentColor: 'var(--chart-3)',
+    summary: 'NumPy broadcasting/strides/views, Pandas CoW/transform/Polars, backprop & vanishing gradients, AdamW & RMSNorm, PyTorch Autograd/AMP bf16/DataLoader/torch.compile, CNN/ResNet, Attention/FlashAttention & DDP/FSDP.'
+  },
+  {
     id: 'nodejs-apis',
     name: 'Node.js, Express & APIs',
     shortName: 'Node.js / APIs',

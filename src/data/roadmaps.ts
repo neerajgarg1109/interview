@@ -1158,5 +1158,31 @@ export const ROADMAPS: Roadmap[] = [
         ]
       }
     ]
+  },
+  {
+    id: 'deeplearning-pytorch-mastery',
+    title: 'Deep Learning, PyTorch, NumPy & Pandas (2 Weeks)',
+    subtitle: 'ML & DL engineering interview mastery: NumPy broadcasting/strides, Pandas CoW & Polars, backprop, AdamW & RMSNorm, PyTorch Autograd/AMP/DataLoader, CNN/ResNet, Attention/FlashAttention & DDP/FSDP.',
+    weeks: [
+      {
+        week: 'Week 1',
+        focus: 'NumPy, Pandas & Neural Network Foundations',
+        tasks: [
+          { id: 'dl-1', label: 'NumPy Vectorization, Broadcasting, Views vs Copies & Strides', href: '/tutorials/deeplearning-pytorch/numpy-vectorization-broadcasting-memory-strides', kind: 'Lesson' },
+          { id: 'dl-2', label: 'Pandas GroupBy, Merges, Copy-on-Write, Memory & Polars', href: '/tutorials/deeplearning-pytorch/pandas-dataframes-groupby-joins-copy-on-write', kind: 'Lesson' },
+          { id: 'dl-3', label: 'Backprop, Activations, Losses, AdamW & BatchNorm/RMSNorm', href: '/tutorials/deeplearning-pytorch/neural-networks-backprop-activations-optimizers', kind: 'Lesson' },
+          { id: 'dl-4', label: 'Drill 28 PyTorch, DL, NumPy & Pandas Flashcards', href: '/interview/deeplearning-pytorch', kind: 'Interview' }
+        ]
+      },
+      {
+        week: 'Week 2',
+        focus: 'PyTorch Internals, Transformers & GPU Scaling',
+        tasks: [
+          { id: 'dl-5', label: 'PyTorch Autograd, DataLoader, Training Loops & AMP bf16', href: '/tutorials/deeplearning-pytorch/pytorch-internals-autograd-dataset-training-loop', kind: 'Lesson' },
+          { id: 'dl-6', label: 'CNNs, ResNet, Attention, FlashAttention & DDP vs FSDP', href: '/tutorials/deeplearning-pytorch/cnns-rnns-transformers-transfer-learning-gpu', kind: 'Lesson' },
+          { id: 'dl-7', label: 'Pass the 20-Question PyTorch & Deep Learning MCQ Sprint', href: '/quiz/deeplearning-pytorch', kind: 'Quiz' }
+        ]
+      }
+    ]
   }
 ];

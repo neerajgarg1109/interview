@@ -1,0 +1,44 @@
+---
+title: "CNNs, RNNs, Transformers, Transfer Learning & GPU Scaling"
+shortTitle: "CNNs, Attention & GPU"
+summary: "Compute Conv2d output shapes, understand ResNet skip connections, LSTM gates, Scaled Dot-Product Attention & FlashAttention, fine-tuning/LoRA, and DDP vs FSDP multi-GPU."
+version: "Deep Learning 2026"
+level: "Mid → Senior"
+updated: "Dec 2026"
+order: 5
+tags: ["cnn", "transformers", "attention", "flashattention", "ddp", "fsdp"]
+---
+
+Modern ML interviews bridge **classical Vision/Sequence architectures** (CNNs, ResNets, LSTMs) with **Transformers, IO-aware attention, and multi-GPU scaling**.
+
+## 1. CNNs & **ResNet Skip Connections**
+
+- **Conv2d Output Spatial Size:** `out = floor((W - K + 2P) / S) + 1` (e.g., `W=32, K=3, P=1, S=1 → 32`, preserves spatial size!).
+- **Why CNNs beat MLPs on images:** **weight sharing + translation equivariance + local receptive fields** — millions fewer parameters!
+- **Depthwise Separable Conv (MobileNet):** splits standard `Conv` into depthwise spatial filter + `1×1` pointwise channel mixer → **~8×–9× fewer FLOPs** for mobile/edge!
+- **ResNet (`y = F(x) + x`):** residual identity shortcut creates a **direct unimpeded gradient highway** backward across 100+ layers — solving degradation/vanishing gradients!
+
+## 2. RNNs / LSTMs vs **Transformers & Self-Attention**
+
+- **Why RNNs lost to Transformers:** sequential `h_t` dependency blocks **parallelization across sequence tokens** during training + distant context decays exponentially (LSTMs helped via additive cell state & forget/input/output gates, still sequential!).
+- **Scaled Dot-Product Attention:** `Attention(Q, K, V) = softmax((Q K^T) / √d_k) V`.
+  - **Why divide by `√d_k`?** Without scaling, large dot products grow variance proportionally to `d_k`, pushing `softmax` into **flat saturated regions with near-zero gradients!**
+  - **Causal masking:** upper-triangle `-inf` ensures token `t` never peeks at future tokens `> t` during autoregressive training!
+  - **Quadratic bottleneck:** standard attention is `O(L²)` in sequence length `L`.
+  - **FlashAttention:** computes exact same attention **without ever materializing the giant `L×L` matrix in slow GPU HBM** — tiles `Q, K, V` inside fast on-chip **SRAM** for huge speed & memory savings!
+
+## 3. Transfer Learning, Fine-Tuning & Overfitting Controls
+
+- **Small labeled dataset (`<5k` images/docs):** **freeze pretrained backbone** (feature extractor) and train only the lightweight linear classification head!
+- **Medium/large dataset:** unfreeze top layers with **differential learning rates** (`backbone: 1e-5`, `head: 1e-3`) — or use **LoRA** (freeze base weights, train tiny low-rank adapter matrices `A, B`!).
+- **Regularization combo:** Data Augmentation (`RandomCrop`, `MixUp`), **Weight Decay (`AdamW`)**, **Dropout**, **Label Smoothing**, and **Early Stopping** on validation loss.
+
+## 4. Multi-GPU Scaling & **CUDA OOM** Triage
+
+| Strategy | What It Splits Across GPUs | When to Use |
+| --- | --- | --- |
+| **DDP (`DistributedDataParallel`)** | Replicates model on every GPU; splits **data batches** + ring `AllReduce` gradients | Model fits inside **1 GPU** (preferred over legacy `DataParallel`!) |
+| **FSDP / ZeRO-3** | **Shards parameters, gradients & optimizer states** across GPUs | Huge LLMs exceeding 1 GPU’s VRAM! |
+| **Gradient Checkpointing** | Discards intermediate activations in forward; **recomputes in backward** | Trades **~20–30% extra compute** for **massive VRAM savings!** |
+
+**Quick CUDA OOM fix order:** reduce batch size + enable **gradient accumulation** → switch to **`bf16` AMP** → enable **gradient checkpointing** → check for leaked graphs (`loss.item()`!) → move to **FSDP**.
