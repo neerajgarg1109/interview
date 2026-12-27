@@ -950,5 +950,31 @@ export const ROADMAPS: Roadmap[] = [
         ]
       }
     ]
+  },
+  {
+    id: 'azure-gcp-mastery',
+    title: 'Azure & GCP Cloud Architecture (2 Weeks)',
+    subtitle: 'Multi-cloud & architect interview prep: AWS↔Azure↔GCP equivalence, Workload Identity, VNet vs Global VPC, AKS/GKE/Cloud Run, Cosmos DB, Spanner TrueTime, BigQuery, Pub/Sub & FinOps.',
+    weeks: [
+      {
+        week: 'Week 1',
+        focus: 'IAM, Networking & Serverless Compute',
+        tasks: [
+          { id: 'ag-1', label: 'Service Mapping, Hierarchies, IAM & Workload Identity', href: '/tutorials/azure-gcp/cloud-equivalence-iam-workload-identity', kind: 'Lesson' },
+          { id: 'ag-2', label: 'Azure VNet vs GCP Global VPC, Firewalls & Load Balancers', href: '/tutorials/azure-gcp/azure-vnet-gcp-vpc-networking-load-balancing', kind: 'Lesson' },
+          { id: 'ag-3', label: 'Compute: AKS vs GKE Autopilot, Cloud Run & Functions', href: '/tutorials/azure-gcp/compute-aks-gke-cloud-run-functions', kind: 'Lesson' },
+          { id: 'ag-4', label: 'Drill 28 Azure & GCP Cloud Interview Flashcards', href: '/interview/azure-gcp', kind: 'Interview' }
+        ]
+      },
+      {
+        week: 'Week 2',
+        focus: 'Global Data, Messaging, IaC, DR & FinOps',
+        tasks: [
+          { id: 'ag-5', label: 'Blob/GCS, Cosmos DB, Cloud Spanner, AlloyDB & BigQuery', href: '/tutorials/azure-gcp/storage-databases-bigquery-cosmos-spanner', kind: 'Lesson' },
+          { id: 'ag-6', label: 'Service Bus, Pub/Sub, Bicep/Terraform, DR & FinOps', href: '/tutorials/azure-gcp/messaging-observability-iac-finops-dr', kind: 'Lesson' },
+          { id: 'ag-7', label: 'Pass the 20-Question Azure & GCP MCQ Sprint', href: '/quiz/azure-gcp', kind: 'Quiz' }
+        ]
+      }
+    ]
   }
 ];

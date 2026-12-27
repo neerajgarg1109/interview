@@ -1,0 +1,45 @@
+---
+title: "Azure VNet & GCP Global VPC: Subnets, Firewalls & Load Balancing"
+shortTitle: "VNet, Global VPC & LBs"
+summary: "Master the crucial difference between regional Azure VNets and global GCP VPCs, NSGs vs Firewall tags, Private Endpoints/PSC, peering, NAT, and global anycast LBs."
+version: "Azure / GCP 2026"
+level: "Mid → Senior"
+updated: "Dec 2026"
+order: 2
+tags: ["azure", "gcp", "networking", "vpc", "vnet", "load-balancer"]
+---
+
+The single most famous networking interview contrast between AWS/Azure and GCP is **scope**: **AWS & Azure virtual networks are regional**, whereas **GCP VPCs are global**!
+
+## 1. Regional Azure VNet vs Global GCP VPC
+
+| Feature | Azure VNet | GCP VPC |
+| --- | --- | --- |
+| **Network Scope** | **Regional** (1 VNet per region; connect cross-region via Global VNet Peering) | **Global!** One single VPC spans *all* regions worldwide |
+| **Subnet Scope** | Regional / Zonal CIDR inside VNet | **Regional** (each subnet spans all zones of its region!) |
+| **Firewall Model** | **NSG** (stateless? NO — **stateful!**) attached to Subnet/NIC + Azure Firewall | **VPC Firewall Rules** (stateful) targeted by **Network Tags or Service Accounts!** |
+| **Non-Transitive Peering?** | **Yes!** (`A↔B` + `B↔C` does NOT connect `A↔C` — use Hub-Spoke / Virtual WAN!) | **Yes!** (`A↔B` + `B↔C` is non-transitive — use NCC / Shared VPC!) |
+| **Outbound Internet (Private VMs)** | **Azure NAT Gateway** (preferred over SNAT port exhaustion!) | **Cloud NAT** (software-defined, no single VM bottleneck!) |
+
+<Callout type="tip" title="Always Use Service Accounts Over Network Tags in GCP Firewalls">
+Anyone with VM edit access can attach a network tag like `allow-db` to bypass firewalls. Binding firewall rules to **IAM Service Accounts** enforces **least privilege** across who can send traffic!
+</Callout>
+
+## 2. Private Connectivity (No Public Internet Traversal!)
+
+- **Azure Private Link / Private Endpoint:** drops a private IP NIC straight inside your VNet for Azure SQL, Storage Blob, or Key Vault — disable public network access entirely! *(Prefer **Private Endpoint** over older **Service Endpoints**, which still route to public service IPs.)*
+- **GCP Private Service Connect (PSC) & Private Google Access:** reach Cloud SQL, GCS, and partner SaaS privately over Google's backbone with zero public IPs on VMs.
+- **Hybrid On-Prem Connectivity:**
+  - *Encrypted over internet:* **Azure VPN Gateway** / **GCP Cloud VPN**.
+  - *Dedicated private fiber:* **Azure ExpressRoute** / **GCP Cloud Interconnect**.
+
+## 3. Load Balancing & Global Edge (Anycast vs Regional)
+
+| Need | Azure | GCP |
+| --- | --- | --- |
+| **Global HTTP(S) + CDN + WAF** | **Azure Front Door** (L7 global Anycast) | **Global External Application Load Balancer** (single **global Anycast IP** + Cloud Armor WAF + Cloud CDN!) |
+| **Regional L7 HTTP Routing** | **Application Gateway** (WAF, path routing, AKS ingress) | Regional External/Internal Application LB |
+| **Ultra-low-latency L4 TCP/UDP** | **Azure Load Balancer** (pass-through) | Network Pass-through LB (Maglev) |
+| **Managed DNS** | Azure DNS (Public & Private Zones) | **Cloud DNS** (100% SLA) |
+
+*(Classic architecture insight: **GCP Global External ALB** gives you **one single Anycast IP** serving multi-region GKE/Cloud Run backends — routing every user automatically to the **closest healthy region** with automatic failover!)*

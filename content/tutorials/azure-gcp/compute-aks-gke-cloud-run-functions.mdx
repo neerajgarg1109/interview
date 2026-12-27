@@ -1,0 +1,43 @@
+---
+title: "Compute: AKS vs GKE Autopilot, Cloud Run, Container Apps & Functions"
+shortTitle: "AKS, GKE & Cloud Run"
+summary: "Compare AKS vs GKE Autopilot, Cloud Run vs Azure Container Apps, serverless cold starts & concurrency, Spot/Preemptible VMs, and KEDA/HPA autoscaling."
+version: "Azure / GCP 2026"
+level: "Mid → Senior"
+updated: "Dec 2026"
+order: 3
+tags: ["azure", "gcp", "aks", "gke", "cloud-run", "serverless", "kubernetes"]
+---
+
+Picking the right compute tier — **VMs vs Managed Kubernetes vs Serverless Containers vs Functions** — is about trading **control for operational velocity and cost**.
+
+## 1. Serverless Compute Spectrum
+
+| Platform | Scale to Zero? | Max Timeout | Concurrency / Container | Sweet Spot |
+| --- | --- | --- | --- | --- |
+| **GCP Cloud Run** | **Yes!** | Up to **`60 min`** | Up to **`1,000` req/container**! | Best-in-class HTTP APIs, webhooks, bursty microservices |
+| **Azure Container Apps** | **Yes!** | Long-running HTTP/jobs | KEDA-driven (queues, HTTP, cron) | Event-driven microservices on managed Envoy/K8s |
+| **Azure Functions / Cloud Run Functions** | Yes (Consumption) | `5–10 min` (Consumption) | 1 req/instance (or concurrent in Gen2) | Glue code, S3/GCS/Blob triggers, lightweight cron |
+| **AKS / GKE** | Node pools can | Unlimited | Full K8s ecosystem (DaemonSets, GPUs, Service Mesh) | Complex multi-service platforms, custom networking, GPUs |
+
+## 2. AKS (Azure) vs GKE (GCP)
+
+- **GKE Standard vs GKE Autopilot:**
+  - *Standard:* you configure node pools, machine types, and upgrade windows (max control + custom kernel/DaemonSets).
+  - *Autopilot:* Google manages **nodes, OS patching, security hardening, and bin-packing** — you pay **strictly for pod CPU/RAM requests**!
+- **AKS (Azure Kubernetes Service):**
+  - Free control-plane tier (paid **Uptime SLA** tier for production!), deep Entra ID / Azure RBAC integration, **Azure CNI Overlay** (solves VNet IP exhaustion!), and **KEDA** add-on built in.
+- **Golden cost win on BOTH:** run stateless fault-tolerant workloads on **Spot VMs** (`60–90%` cheaper!) with **PodDisruptionBudgets (PDB)** and graceful `SIGTERM` shutdown handlers (Spot gives ~`30s` eviction warning!).
+
+## 3. Cloud Run & Functions Tuning (Interview Gold!)
+
+- **Killing cold starts:**
+  - Set **`min-instances = 1+`** for latency-sensitive user APIs (trades a tiny baseline bill for instant `p99`!).
+  - Use **lean distroless/multi-stage Docker images**, lazy-init heavy SDKs, and avoid loading 500 MB ML weights on startup (bake into image or mount GCS/Blob).
+- **Concurrency advantage (Cloud Run vs Lambda):**
+  - Traditional Lambda handles **1 request per warm sandbox** (I/O-bound Node/Go/Python APIs waste idle RAM across 100 containers!).
+  - **Cloud Run** defaults to **`80` concurrent requests per container** — slashing cold starts AND memory cost dramatically for I/O-bound APIs! *(Set concurrency = `1` only for heavy single-threaded CPU/ML inference!)*
+
+<Callout type="tip" title="CPU Allocation on Cloud Run">
+By default (**Request-based billing**), CPU is **throttled to ~zero** between HTTP requests — so background goroutines/promises stall! Enable **"CPU always allocated"** (instance-based billing) only if you run background workers, or move async work onto **Pub/Sub / Cloud Tasks**!
+</Callout>

@@ -1,0 +1,47 @@
+---
+title: "Cloud Messaging, Observability, IaC, DR & FinOps (Azure & GCP)"
+shortTitle: "Messaging, IaC & FinOps"
+summary: "Compare Service Bus vs Event Hubs vs Event Grid, GCP Pub/Sub & Cloud Tasks, Bicep/Terraform, RTO/RPO DR strategies, and FinOps cost traps."
+version: "Azure / GCP 2026"
+level: "Mid → Senior"
+updated: "Dec 2026"
+order: 5
+tags: ["azure", "gcp", "pubsub", "service-bus", "terraform", "finops"]
+---
+
+Enterprise cloud interviews wrap up with **eventing, observability, Infrastructure as Code (IaC), Disaster Recovery, and cost control (FinOps)**.
+
+## 1. Azure Messaging Trio vs GCP Pub/Sub & Cloud Tasks
+
+| Need | Azure | GCP |
+| --- | --- | --- |
+| **Enterprise transactional queues** (FIFO, sessions, DLQ, transactions) | **Service Bus** | **Cloud Tasks** (rate-limited HTTP push, retries, scheduling) |
+| **High-throughput event streaming** (Kafka-like telemetry/IoT) | **Event Hubs** *(Kafka protocol compatible!)* | **Pub/Sub** (global, **at-least-once**, optional **Ordering Keys**, DLQ) |
+| **Reactive cloud resource events** (Blob uploaded, resource created) | **Event Grid** (serverless push routing) | **Eventarc** (routes Audit/GCS/Pub/Sub → Cloud Run!) |
+
+<Callout type="warning" title="Pub/Sub Delivers At-Least-Once (Out-of-Order by Default!)">
+Never assume a **GCP Pub/Sub** subscriber receives messages exactly once or strictly ordered — always design **idempotent handlers** (deduplicate by `event_id` in DB), configure a **Dead Letter Topic**, and enable **Ordering Keys** *only* when strict per-key sequence is required (note: halts key delivery on head-of-line poison pill!).
+</Callout>
+
+## 2. Observability & Infrastructure as Code (IaC)
+
+- **Observability stacks:**
+  - **Azure:** Azure Monitor + **Application Insights** (OpenTelemetry-compatible) + Log Analytics (KQL queries).
+  - **GCP:** Cloud Operations Suite (**Cloud Logging**, **Cloud Monitoring**, **Cloud Trace**, Error Reporting).
+- **IaC choices:**
+  - **Terraform / OpenTofu:** best **multi-cloud** standard (state file stored remotely in **encrypted GCS/Azure Blob** with locking!).
+  - **Azure Bicep:** clean native DSL compiling to ARM templates (zero state file, day-1 Azure feature support!).
+  - **GCP Config Connector:** manage GCP resources declaratively as Kubernetes CRDs (GitOps via ArgoCD!).
+
+## 3. Disaster Recovery: `RTO` vs `RPO`
+
+- **RPO (Recovery Point Objective):** max acceptable **data loss** measured in time (e.g., `5 min` → continuous WAL/binlog backup!).
+- **RTO (Recovery Time Objective):** max acceptable **downtime** to restore service (e.g., `15 min` → automated failover!).
+- **4 DR tiers (cheapest → fastest):** *Backup & Restore* → *Pilot Light* → *Warm Standby* → *Multi-Region Active-Active* (e.g., Spanner multi-region / Cosmos DB multi-write + Global LB!).
+
+## 4. FinOps Cost Control Checklist (Instant Senior Signal!)
+
+1. **Commitments:** Azure **Reserved Instances / Savings Plans** & GCP **Committed Use Discounts (CUDs)** save **`30–70%`** on predictable steady baselines.
+2. **Right-size & scale to zero:** Spot VMs for batch/CI, Cloud Run / Container Apps for bursty APIs, auto-stop non-prod dev clusters at night!
+3. **Eliminate surprise BigQuery/egress bills:** enforce **BigQuery column projection + partitioning + max-bytes-billed quotas**, keep DB & compute in the **same region/zone**, and serve static assets through **Cloud CDN / Front Door**!
+4. **Always set Billing Budget Alerts** at `50% / 80% / 100%` plus mandatory cost-allocation tags/labels (`env`, `team`, `service`).

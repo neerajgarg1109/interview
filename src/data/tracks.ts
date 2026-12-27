@@ -212,6 +212,16 @@ export const TRACKS: Track[] = [
     summary: 'Shared Responsibility, IAM/STS & VPC networking, EC2/Lambda/ECS/ALB, S3/EBS/EFS/RDS/DynamoDB, SQS/SNS/EventBridge/Step Functions, KMS, Route 53 & DR.'
   },
   {
+    id: 'azure-gcp',
+    name: 'Azure & GCP Cloud Architecture',
+    shortName: 'Azure / GCP',
+    category: 'Backend & Frameworks',
+    version: 'Azure / GCP 2026',
+    level: 'Beginner → Senior',
+    accentColor: 'var(--chart-2)',
+    summary: 'AWS↔Azure↔GCP mapping, Workload Identity/Managed Identity, Azure VNet vs GCP Global VPC, Private Link/PSC, AKS vs GKE Autopilot, Cloud Run, Cosmos DB, Spanner TrueTime, BigQuery, Pub/Sub & FinOps.'
+  },
+  {
     id: 'git-linux',
     name: 'Git & Linux Mastery',
     shortName: 'Git & Linux',

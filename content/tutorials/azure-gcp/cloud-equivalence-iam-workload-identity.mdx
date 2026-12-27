@@ -1,0 +1,50 @@
+---
+title: "Azure & GCP Fundamentals: Service Mapping, IAM & Workload Identity"
+shortTitle: "Mapping, IAM & Identity"
+summary: "Translate seamlessly across AWS, Azure, and GCP, master resource hierarchies, Entra ID / IAM policies, Managed Identity & Workload Identity Federation, and KMS."
+version: "Azure / GCP 2026"
+level: "Beginner → Senior"
+updated: "Dec 2026"
+order: 1
+tags: ["azure", "gcp", "iam", "workload-identity", "cloud", "multi-cloud"]
+---
+
+Cloud architect interviews regularly assume you know AWS — then immediately ask: *"How would you design this exact same system on **Azure** or **GCP** without storing static service keys?"*
+
+## 1. AWS ↔ Azure ↔ GCP Quick Translation Matrix
+
+| Category | AWS | Microsoft Azure | Google Cloud (GCP) |
+| --- | --- | --- | --- |
+| **Compute VMs** | EC2 | Virtual Machines | Compute Engine (GCE) |
+| **Kubernetes** | EKS | **AKS** | **GKE** (Standard / Autopilot) |
+| **Serverless Containers** | Fargate / App Runner | Container Apps | **Cloud Run** |
+| **Functions (FaaS)** | Lambda | Azure Functions | Cloud Run Functions |
+| **Object Storage** | S3 | **Blob Storage** | **Cloud Storage (GCS)** |
+| **Managed SQL** | RDS / Aurora | Azure SQL / Flex PG | Cloud SQL / **AlloyDB** |
+| **Global NoSQL / NewSQL** | DynamoDB | **Cosmos DB** | **Cloud Spanner** / Firestore |
+| **Data Warehouse** | Redshift | Fabric / Synapse | **BigQuery** |
+| **Pub/Sub & Queues** | SNS / SQS | Event Grid / Service Bus | **Pub/Sub** / Cloud Tasks |
+| **Secrets & KMS** | Secrets Mgr / KMS | **Key Vault** | **Secret Manager** / Cloud KMS |
+
+## 2. Resource Hierarchy (Blast-Radius Isolation!)
+
+- **Azure:** `Tenant (Entra ID) → Management Groups → Subscriptions → Resource Groups → Resources`
+  - *Billing & hard RBAC/policy boundary:* **Subscription**. Every resource belongs to exactly **one Resource Group** (easy lifecycle cleanup!).
+- **GCP:** `Organization → Folders → Projects → Resources`
+  - *Billing, API enablement & IAM boundary:* **Project**. IAM policies **inherit downward** (allow on Org/Folder grants access to every child Project — never put broad `Editor` at Org root!).
+
+## 3. Eliminate Static Keys: Managed Identity & Workload Identity Federation
+
+<Callout type="warning" title="Never Download JSON Service Account Keys!">
+Committing an AWS access key, Azure client secret, or GCP `service-account.json` file is the #1 cloud breach cause. Always use **short-lived, auto-rotated OIDC tokens**!
+</Callout>
+
+- **Azure Managed Identity:** attaches an automatic Entra ID identity directly to an AKS pod (via **AKS Workload Identity**), App Service, or VM — zero secrets in config!
+- **GCP Workload Identity Federation (WIF):** trusts external OIDC issuers (GitHub Actions, AWS IAM, Azure, on-prem) and exchanges short-lived JWTs for temporary GCP access tokens; inside GKE, **Workload Identity Federation for GKE** binds K8s `ServiceAccount` → IAM Service Account cleanly!
+- **RBAC best practice:** use **predefined least-privilege roles** (e.g., `Storage Object Viewer` instead of basic `Owner`/`Editor`!) + **IAM Conditions** (time-bound/prefix-scoped grants) + **PAM / Azure PIM** (Just-In-Time elevation for prod admins).
+
+## 4. Secrets & Encryption (`Key Vault` vs `Secret Manager` + CMEK)
+
+- **Default:** encryption at rest uses Google/Microsoft-managed keys automatically.
+- **CMEK (Customer-Managed Encryption Keys):** required by regulated banking/healthcare compliance when you need full key **rotation control and cryptographic kill-switch revocation**.
+- Always separate **Secrets** (DB passwords, API keys — `Key Vault` / `Secret Manager` with versioning & audit logs) from **plain Config** (`App Configuration` / env vars).

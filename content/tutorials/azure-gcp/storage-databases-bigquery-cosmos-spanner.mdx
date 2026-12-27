@@ -1,0 +1,47 @@
+---
+title: "Storage & Databases: Blob/GCS, Cosmos DB, Spanner & BigQuery"
+shortTitle: "Storage, Spanner & BigQuery"
+summary: "Compare Blob vs GCS tiers, Cosmos DB's 5 consistency levels, Cloud Spanner TrueTime, AlloyDB, and BigQuery partitioning/clustering cost traps."
+version: "Azure / GCP 2026"
+level: "Mid → Senior"
+updated: "Dec 2026"
+order: 4
+tags: ["azure", "gcp", "cosmos-db", "spanner", "bigquery", "storage"]
+---
+
+Azure and GCP each offer **flagship globally distributed databases** with unique consistency architectures that interviewers love contrasting against AWS DynamoDB/RDS.
+
+## 1. Object Storage Tiers (Cost Optimization)
+
+| Access Pattern | Azure Blob Tier | GCP Cloud Storage (GCS) | Minimum Storage Duration |
+| --- | --- | --- | --- |
+| **Frequent hot reads** | Hot | Standard | None |
+| **Infrequent (monthly)** | Cool | Nearline | `30` days |
+| **Rare (quarterly)** | Cold | Coldline | `90` days |
+| **Compliance archive** | Archive *(hours to rehydrate!)* | Archive *(instant read, higher read fee!)* | `180` / `365` days |
+
+*(Cool detail: **GCS Archive** serves reads in **milliseconds** — no slow Glacier/Azure rehydration wait — you just pay higher retrieval/op fees! Always automate tier transitions with **Lifecycle Rules** and turn on **Uniform Bucket-Level Access**!)*
+
+## 2. Azure Cosmos DB — 5 Consistency Models & Partition Keys
+
+Cosmos DB guarantees single-digit `ms` latency globally via **Request Units (`RU/s`)** and lets you tune consistency along a 5-step slider:
+
+`Strong  >  Bounded Staleness  >  Session (Default!)  >  Consistent Prefix  >  Eventual`
+
+- **Session (default):** guarantees **read-your-own-writes** & monotonic reads for a single client session at half the cost of `Strong`!
+- **Partition Key rule:** high cardinality, even read/write spread — a bad key like `country` creates **hot partitions** returning **`429 Too Many Requests`** even when overall RU/s look idle!
+
+## 3. GCP Cloud Spanner & AlloyDB
+
+- **Cloud Spanner (Global NewSQL):** combines **relational SQL + ACID transactions + horizontal global sharding + `99.999%` availability**! Uses **TrueTime** (atomic clocks + GPS receivers in Google datacenters) to bound clock uncertainty (`ε < 7 ms`) and guarantee **strict external consistency (linearizability)** worldwide!
+- **AlloyDB for PostgreSQL:** Google's drop-in PostgreSQL-compatible engine with disaggregated storage and columnar engine (`4×+` faster OLTP, `100×` faster analytical queries than standard PG).
+- **Firestore:** serverless document DB with real-time mobile/web listeners (great for chat/live apps — watch index write amplification & unbounded reads!).
+
+## 4. BigQuery (Serverless Columnar Analytics)
+
+BigQuery separates **storage** (Capacitor columnar format) from **compute** (serverless Dremel execution slots):
+
+- **NEVER run `SELECT *` in BigQuery!** Because pricing is **per byte scanned** (on-demand), `SELECT *` on a 10 TB table scans *every* column — select only needed columns!
+- **Partitioning (`PARTITION BY DATE(event_ts)`):** physically splits table by day/month so `WHERE event_ts >= ...` **prunes** irrelevant data!
+- **Clustering (`CLUSTER BY tenant_id, user_id`):** sorts blocks inside partitions so filtered lookups & aggregations scan tiny slices!
+- **Azure counterpart:** **Microsoft Fabric / Azure Synapse** (OneLake + Delta Parquet Lakehouse!).
