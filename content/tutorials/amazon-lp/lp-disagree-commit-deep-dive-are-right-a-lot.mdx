@@ -1,0 +1,44 @@
+---
+title: "Disagree & Commit, Dive Deep, Are Right A Lot, Invent & Highest Standards"
+shortTitle: "Judgment & Rigor LPs"
+summary: "Ace the toughest Senior/L5–L6 Amazon LP rounds: Have Backbone; Disagree and Commit, Dive Deep, Are Right A Lot, Invent and Simplify, and Insist on the Highest Standards."
+version: "2026 Product Hiring Ed."
+level: "Mid → Senior / Staff"
+updated: "Dec 2026"
+order: 4
+tags: ["disagree-and-commit", "dive-deep", "are-right-a-lot", "highest-standards", "invent-and-simplify"]
+---
+
+These five LPs separate **SDE-1/mid-level candidates from Senior (L5/L6) hires**. Bar Raisers look for **intellectual honesty**, **comfort with hard conflict**, and **obsession with raw ground-truth metrics**.
+
+## 1. Have Backbone; Disagree and Commit (*Both Halves Required!*)
+
+- **Prompt:** *"Tell me about a time you disagreed with your manager/lead — or committed to a decision you disagreed with."*
+- **Winning 4-part arc:**
+  1. **Listen first** & restate the other side’s strongest argument accurately.
+  2. **Push back with data/prototype** (NOT ego, NOT Slack snark!).
+  3. **Time-box escalation** cleanly if unresolved.
+  4. **Commit 100% once decided** — never say *"I told you so"* or passively sabotage the rollout!
+- **Fatal trap:** giving a story where you disagreed… **and you were right all along and convinced everyone**. Better Bar Raiser proof: **a time you pushed back firmly, were overruled, executed energetically to make it succeed, AND reflected objectively on the outcome!**
+
+## 2. Dive Deep (*Never Trust Summary Slides When Metrics Disagree*)
+
+- **Prompt:** *"Tell me about a complex issue where you had to dig beneath surface symptoms to find the real root cause."*
+- **Strong signal:** staying connected to details — checking **raw flamegraphs, `EXPLAIN ANALYZE`, packet captures, GC logs, SQL rows, or user session recordings** instead of accepting *"probably a transient network blip"*.
+- **Follow-up to expect:** *"Why didn’t your existing monitoring catch that earlier, and what alarm did you add?"*
+
+## 3. Are Right, A Lot (*Strong Opinions, Weakly Held*)
+
+- **Prompt:** *"Tell me about a time you changed your mind on an important decision — or made a high-stakes call that proved right despite skepticism."*
+- **Strong signal:** actively **seeking disconfirming evidence** from critics, running a cheap **falsification experiment**, and **publicly updating your belief** the moment data flips — ego never outranks truth!
+
+## 4. Invent and Simplify (*Subtraction Beats Addition*)
+
+- **Prompt:** *"Tell me about the most innovative or simplest solution you created for a tough problem."*
+- **Strong signal:** deleting **3 brittle microservices**, replacing a custom 1,000-line workflow with a clean DB constraint/idempotent queue, or automating away repetitive toil permanently.
+- **Anti-pattern:** inventing a complicated distributed consensus engine when a single indexed Postgres table handles 10× peak load.
+
+## 5. Insist on the Highest Standards (*Systemic Quality Bars*)
+
+- **Prompt:** *"Tell me about a time you refused to compromise quality even under deadline pressure."*
+- **Strong signal:** refusing to ship an un-idempotent payment path or un-tested migration despite schedule pressure — **AND building a permanent mechanism** (CI contract test, lint rule, load-test gate, design review checklist) so the bar stays high *automatically* without nagging!

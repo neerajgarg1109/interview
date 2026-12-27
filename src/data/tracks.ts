@@ -313,6 +313,16 @@ export const TRACKS: Track[] = [
     summary: 'STAR+L story bank, classic HR openers, Leadership Principles & Bar Raisers, conflict/outage/deadline scenarios, CTC vs in-hand breakdown, negotiation & smart questions.'
   },
   {
+    id: 'amazon-lp',
+    name: 'Amazon Leadership Principles (FAANG)',
+    shortName: 'Amazon LPs',
+    category: 'Backend & Frameworks',
+    version: 'All 16 LPs / 2026',
+    level: 'SDE-1 → Staff',
+    accentColor: 'var(--chart-4)',
+    summary: 'All 16 LPs & Bar Raiser rubric, SDE-1/SDE-2/L6 scope calibration, 8-story matrix, STAR+L metrics & I-vs-We audit, One-Way/Two-Way Doors, Disagree & Commit, Dive Deep & FAANG mapping.'
+  },
+  {
     id: 'testing-qa',
     name: 'Software Testing, QA & SDET',
     shortName: 'Testing / QA',

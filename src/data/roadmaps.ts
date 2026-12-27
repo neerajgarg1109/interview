@@ -1054,5 +1054,31 @@ export const ROADMAPS: Roadmap[] = [
         ]
       }
     ]
+  },
+  {
+    id: 'amazon-lp-mastery',
+    title: 'Amazon Leadership Principles & Product Behavioral (2 Weeks)',
+    subtitle: 'Product-company behavioral mastery: all 16 Amazon LPs, Bar Raiser follow-up probes, 8-story matrix, STAR+L metrics, One-Way/Two-Way Doors, Disagree & Commit, Earn Trust & Google/Meta/MSFT mapping.',
+    weeks: [
+      {
+        week: 'Week 1',
+        focus: 'LP Matrix, Bar Raiser Probes & Execution Stories',
+        tasks: [
+          { id: 'alp-1', label: 'All 16 Leadership Principles, Leveling & Bar Raiser Loop', href: '/tutorials/amazon-lp/all-16-leadership-principles-matrix', kind: 'Lesson' },
+          { id: 'alp-2', label: 'STAR+L Metrics, I-vs-We Audit & Follow-Up Probes', href: '/tutorials/amazon-lp/star-l-method-metrics-bar-raiser-drills', kind: 'Lesson' },
+          { id: 'alp-3', label: 'Customer Obsession, Ownership, Bias for Action & Frugality', href: '/tutorials/amazon-lp/lp-customer-ownership-bias-for-action', kind: 'Lesson' },
+          { id: 'alp-4', label: 'Drill 28 Amazon LP & Bar Raiser Flashcards', href: '/interview/amazon-lp', kind: 'Interview' }
+        ]
+      },
+      {
+        week: 'Week 2',
+        focus: 'Senior Judgment LPs, Mistakes & Cross-FAANG Mapping',
+        tasks: [
+          { id: 'alp-5', label: 'Disagree & Commit, Dive Deep, Invent & Highest Standards', href: '/tutorials/amazon-lp/lp-disagree-commit-deep-dive-are-right-a-lot', kind: 'Lesson' },
+          { id: 'alp-6', label: 'Earn Trust, Think Big, People LPs & Google/Meta/MSFT Map', href: '/tutorials/amazon-lp/lp-earn-trust-learn-curious-product-behavioral', kind: 'Lesson' },
+          { id: 'alp-7', label: 'Pass the 20-Question Amazon LP MCQ Sprint', href: '/quiz/amazon-lp', kind: 'Quiz' }
+        ]
+      }
+    ]
   }
 ];

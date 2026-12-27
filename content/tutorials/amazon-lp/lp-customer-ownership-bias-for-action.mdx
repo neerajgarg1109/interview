@@ -1,0 +1,45 @@
+---
+title: "Customer Obsession, Ownership, Bias for Action, Frugality & Deliver Results"
+shortTitle: "Execution & Customer LPs"
+summary: "Master the 5 core Amazon execution LPs using One-Way vs Two-Way Door decisions, beyond-my-ticket ownership, frugality constraints, and customer-backward metrics."
+version: "2026 Product Hiring Ed."
+level: "Fresher → Senior / Staff"
+updated: "Dec 2026"
+order: 3
+tags: ["customer-obsession", "ownership", "bias-for-action", "frugality", "deliver-results"]
+---
+
+These five Leadership Principles anchor **almost every Amazon engineering loop** — testing whether you actually **start from the user**, **move fast intelligently**, and **deliver real outcomes under constraints**.
+
+## 1. Customer Obsession (*Work Backward From Pain*)
+
+- **Prompt:** *"Tell me about a time you went above and beyond for a customer — or pushed back on a spec that wasn’t right for users."*
+- **Strong signal:** you didn’t wait for a Jira ticket — you **read raw support tickets / watched session replays / shadowed ops users**, discovered the *actual* root frustration, and changed the solution even if it was less glamorous technically!
+- **Anti-pattern:** choosing a trendy tech stack (Kafka/GraphQL/microservices) purely for resume appeal with zero user benefit.
+
+## 2. Ownership (*Never Say "That’s Not My Team’s Job"*)
+
+- **Prompt:** *"Tell me about a time you stepped outside your defined role/scope to solve a problem."*
+- **Strong signal:** you fixed a broken cross-team script, wrote missing runbooks, tracked down an upstream latency bug another team owned, **AND** instituted a long-term safeguard (alert, CI check, owner doc) so the business stays protected *after* you move on.
+- **Anti-pattern:** solving a ticket hastily with a dirty hack and dumping the cleanup onto the next sprint/team.
+
+## 3. Bias for Action: **One-Way Doors vs Two-Way Doors**
+
+| Decision Type | Characteristics | Right Behavior |
+| --- | --- | --- |
+| **Type 1 — One-Way Door** *(Irreversible)* | Dropping production DB columns, public API breaking changes, multi-year vendor lock-in | Move **slowly & methodically**, write a 6-pager / RFC, gather review & rollback plan |
+| **Type 2 — Two-Way Door** *(Reversible)* | Feature-flagged UI layout, internal retry backoff value, A/B experiment, canary rollout | **Ship fast (< 70% info!)**, measure real telemetry, iterate or revert quickly! |
+
+- **Prompt:** *"Tell me about a time you made an important decision without complete information."*
+- **Winning angle:** explicitly state **why you judged it reversible** (or made it reversible via feature flag / shadow traffic!), define your **rollback trigger metric**, ship, and validate!
+
+## 4. Frugality (*Constraints Breed Invention*)
+
+- **Prompt:** *"Tell me about a time you achieved a big goal with tight budget, headcount, or compute."*
+- **Strong signal:** replacing an expensive SaaS vendor / over-provisioned cluster with simple architecture (e.g., S3 + Athena instead of 24/7 warehouse, caching hot queries, right-sizing K8s requests, scoping an MVP that validated demand in 1 week instead of building 6 months).
+- **Anti-pattern:** penny-pinching on security, backups, or observability, causing an expensive outage later!
+
+## 5. Deliver Results (*Focus on Key Inputs Under Fire*)
+
+- **Prompt:** *"Tell me about a time you faced a major obstacle threatening a critical deadline."*
+- **Strong signal:** you **didn’t just work 18-hour panic days** — you **negotiated ruthless scope cuts**, parallelized unblocked work, communicated revised risk **early** to stakeholders, protected quality invariants (tests/rollback), and **hit the business milestone**.
