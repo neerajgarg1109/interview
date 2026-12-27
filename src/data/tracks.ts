@@ -91,6 +91,17 @@ export const TRACKS: Track[] = [
     summary: 'Numbers/cyclicity, %/profit-loss, Time & Work LCM, pipes/trains/boats, ratios/alligation, SI/CI, P&C/probability/Bayes, top puzzles, syllogisms, clocks, calendars & DI.'
   },
   {
+    id: 'discrete-math-verbal',
+    name: 'Discrete Mathematics & Verbal Ability',
+    shortName: 'Discrete Math & Verbal',
+    category: 'B.Tech & MCA Core',
+    version: 'GATE / NQT 2026',
+    level: 'Fresher → Senior',
+    accentColor: 'var(--chart-5)',
+    semesterHint: 'B.Tech / GATE CS / Campus OA',
+    summary: 'Sets/Inclusion-Exclusion, relations & Bell numbers, bijections/PHP, Hasse/Lattices, propositional & predicate logic, induction, graph theory (Euler/Hamilton/planar/coloring), Stars & Bars, Catalan/derangements, recurrences, plus placement grammar, tenses, error spotting, RC, para-jumbles & vocab.'
+  },
+  {
     id: 'service-placements',
     name: 'TCS NQT, Infosys & Accenture Prep',
     shortName: 'Placements Pack',

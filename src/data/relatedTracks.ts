@@ -2,7 +2,7 @@ import { getTrack, TRACKS, type Track } from './tracks';
 
 /**
  * Curated semantic relationship graph driving cross-track internal links
- * across all 232 lesson pages, 44 interview hubs, and 44 quiz pages.
+ * across all 237 lesson pages, 45 interview hubs, and 45 quiz pages.
  */
 const RELATED_MAP: Record<string, string[]> = {
   dbms: ['postgresql', 'mongodb-redis-nosql', 'system-design'],
@@ -11,8 +11,9 @@ const RELATED_MAP: Record<string, string[]> = {
   'compiler-design': ['coa-toc', 'rust', 'cpp'],
   'coa-toc': ['os', 'compiler-design', 'daa'],
   daa: ['service-placements', 'system-design', 'python'],
-  'aptitude-reasoning': ['service-placements', 'daa', 'behavioral-hr'],
-  'service-placements': ['aptitude-reasoning', 'daa', 'behavioral-hr'],
+  'aptitude-reasoning': ['discrete-math-verbal', 'service-placements', 'daa'],
+  'discrete-math-verbal': ['aptitude-reasoning', 'coa-toc', 'service-placements'],
+  'service-placements': ['aptitude-reasoning', 'discrete-math-verbal', 'behavioral-hr'],
   'software-engineering': ['testing-qa', 'system-design', 'devops'],
   'spring-boot': ['java', 'microservices-kafka', 'postgresql'],
   'php-laravel': ['postgresql', 'nodejs-apis', 'testing-qa'],

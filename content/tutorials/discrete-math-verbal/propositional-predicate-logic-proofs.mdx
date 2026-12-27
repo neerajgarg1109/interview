@@ -1,0 +1,80 @@
+---
+title: "Propositional & Predicate Logic, Inference Rules & Proof Techniques"
+shortTitle: "Logic & Proofs"
+summary: "Master truth tables, implication vs contrapositive/converse, tautology vs satisfiability, CNF/DNF, quantifiers (∀/∃) order traps, rules of inference, and mathematical induction."
+version: "GATE / B.Tech 2026"
+level: "Fresher → Senior"
+updated: "Dec 2026"
+order: 2
+tags: ["discrete-math", "logic", "quantifiers", "proofs", "gate-cs"]
+---
+
+**Formal Logic** underpins SQL `WHERE` clauses, compiler optimizations, unit-test assertions, SAT solvers, and tricky campus-placement deduction puzzles.
+
+## 1. Propositional Equivalences & Implication Traps
+
+The single most tested connective is **Implication (`p → q`)**:
+- **`p → q  ≡  ¬p ∨ q`** (FALSE **only** when `p = True` and `q = False`!).
+- **Vacuous Truth:** If `p` is **False**, then **`p → q` is automatically TRUE** regardless of `q`!
+
+Given **`p → q`**:
+
+| Form | Formula | Logically Equivalent to `p → q`? |
+| --- | --- | --- |
+| **Contrapositive** | **`¬q → ¬p`** | **YES — ALWAYS identical!** |
+| **Converse** | `q → p` | **No!** |
+| **Inverse** | `¬p → ¬q` | **No!** (equivalent to Converse!) |
+
+- **Biconditional:** `p ↔ q ≡ (p → q) ∧ (q → p) ≡ (p ∧ q) ∨ (¬p ∧ ¬q)`.
+- **XOR:** `p ⊕ q ≡ ¬(p ↔ q)`.
+- **Absorption Law:** `p ∨ (p ∧ q) ≡ p` and `p ∧ (p ∨ q) ≡ p`.
+- **Classification of formulas:**
+  - **Tautology (Valid):** True for **all** truth assignments (`p ∨ ¬p`).
+  - **Contradiction (Unsatisfiable):** False for **all** assignments (`p ∧ ¬p`).
+  - **Contingency:** True for some, false for some. *(Note: **Satisfiable** = Tautology **OR** Contingency!)*
+
+### Normal Forms (CNF vs DNF)
+- **DNF (Disjunctive Normal Form — SOP):** OR of AND-clauses (e.g., `(p ∧ ¬q) ∨ (¬p ∧ q)`).
+- **CNF (Conjunctive Normal Form — POS):** AND of OR-clauses (e.g., `(p ∨ q) ∧ (¬p ∨ r)`). **3-SAT** is NP-Complete in CNF!
+
+## 2. Rules of Inference (Valid vs Fallacies)
+
+| Valid Rule | Form |
+| --- | --- |
+| **Modus Ponens** | `p → q`, `p`  ⊢  `q` |
+| **Modus Tollens** | `p → q`, `¬q`  ⊢  `¬p` |
+| **Hypothetical Syllogism** | `p → q`, `q → r`  ⊢  `p → r` |
+| **Disjunctive Syllogism** | `p ∨ q`, `¬p`  ⊢  `q` |
+| **Resolution** | `p ∨ q`, `¬p ∨ r`  ⊢  `q ∨ r` |
+
+- **Classic Fallacies (INVALID!):**
+  - *Affirming the consequent:* `p → q`, `q` ⊬ `p`!
+  - *Denying the antecedent:* `p → q`, `¬p` ⊬ `¬q`!
+
+## 3. Predicate Logic (First-Order Logic & Quantifiers)
+
+- **Universal (`∀x`):** *"For all `x`"* — **pairs with `→` (`IMPLIES`)**, *almost never* `∧`!
+  - ✅ `∀x (Student(x) → Studies(x))` (*Every student studies*)
+  - ❌ `∀x (Student(x) ∧ Studies(x))` (*Claims EVERYTHING in the universe is a studying student!*)
+- **Existential (`∃x`):** *"There exists some `x`"* — **pairs with `∧` (`AND`)**, *almost never* `→`!
+  - ✅ `∃x (Student(x) ∧ Ace(x))`
+  - ❌ `∃x (Student(x) → Ace(x))` (vacuously true if ANY non-student exists!)
+
+### Negating Quantifiers (Flip `∀ ↔ ∃` & Negate Body!)
+- `¬(∀x P(x))  ≡  ∃x (¬P(x))`
+- `¬(∃x P(x))  ≡  ∀x (¬P(x))`
+
+### Quantifier Order Trap!
+- **`∃y ∀x Loves(x, y)`** → *"There is **one single** `y` whom **everyone** loves!"* (STRONGER!)
+- **`∀x ∃y Loves(x, y)`** → *"Every person `x` loves **someone** (possibly different `y`s)!"* (WEAKER!)
+- So **`∃y ∀x P(x,y)  →  ∀x ∃y P(x,y)`** is a **tautology**, while the reverse is **FALSE**!
+
+## 4. Core Proof Techniques
+
+1. **Direct Proof:** Assume `p`, derive `q`.
+2. **Contrapositive Proof:** Assume `¬q`, derive `¬p` (often far cleaner for parity/divisibility!).
+3. **Proof by Contradiction:** Assume `p ∧ ¬q`, derive an impossibility (e.g., proving **`√2` is irrational** or **infinitely many primes**!).
+4. **Mathematical Induction (Weak vs Strong):**
+   - **Base case:** Prove `P(0)` or `P(1)`.
+   - **Weak inductive step:** Assume `P(k)` → prove `P(k+1)`.
+   - **Strong inductive step:** Assume **`P(1) ∧ P(2) ∧ ... ∧ P(k)`** → prove `P(k+1)` (ideal for prime factorization, Fibonacci bounds, and tree heights!).

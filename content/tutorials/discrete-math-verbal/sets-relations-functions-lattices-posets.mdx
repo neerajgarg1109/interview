@@ -1,0 +1,66 @@
+---
+title: "Discrete Math: Sets, Relations, Functions, Pigeonhole & POSETs/Lattices"
+shortTitle: "Sets, Relations & POSETs"
+summary: "Master GATE CS & B.Tech core Discrete Math: Inclusion-Exclusion, Equivalence vs Partial Order relations, counting relations, bijections, Pigeonhole Principle, Hasse Diagrams & Lattices."
+version: "GATE / B.Tech 2026"
+level: "Fresher → Senior"
+updated: "Dec 2026"
+order: 1
+tags: ["discrete-math", "gate-cs", "sets", "relations", "posets"]
+---
+
+**Sets, Relations, Functions, and POSETs** are guaranteed marks in **GATE CS, B.Tech/MCA semester exams**, and algorithmic proofs. Interviews love these formulas because they test exact counting and edge-case precision.
+
+## 1. Set Theory & Counting Formulas
+
+For a finite set `A` with **`|A| = n`** elements:
+- **Power set size:** **`|P(A)| = 2^n`** (subsets of all sizes, including `∅` and `A`).
+- **Proper subsets:** `2^n - 1` (excludes `A` itself).
+- **Inclusion-Exclusion (3 sets):**
+  `|A ∪ B ∪ C| = |A| + |B| + |C| - |A∩B| - |B∩C| - |C∩A| + |A∩B∩C|`.
+- **De Morgan’s Laws:** `(A ∪ B)' = A' ∩ B'` and `(A ∩ B)' = A' ∪ B'`.
+- **Symmetric difference:** `A ⊕ B = (A - B) ∪ (B - A)` (associative & commutative; `A ⊕ A = ∅`).
+
+## 2. Relation Properties & Exact Counts (`|A| = n`)
+
+A binary relation `R ⊆ A × A` can have `n²` ordered pairs, so total relations = **`2^(n²)`**.
+
+| Relation Type | Matrix / Graph Rule | Exact Count on `n` Elements |
+| --- | --- | --- |
+| **Total relations** | Any `n × n` binary matrix | **`2^(n²)`** |
+| **Reflexive** | All `n` diagonal bits = `1` | **`2^(n² - n)`** |
+| **Irreflexive** | All `n` diagonal bits = `0` | **`2^(n² - n)`** |
+| **Symmetric** | Mirror across diagonal (`(a,b) ∈ R ↔ (b,a) ∈ R`) | **`2^(n(n+1)/2)`** |
+| **Antisymmetric** | Never both `(a,b)` and `(b,a)` for `a ≠ b` | **`2^n · 3^(n(n-1)/2)`** |
+| **Asymmetric** | Irreflexive **AND** Antisymmetric | **`3^(n(n-1)/2)`** |
+| **Reflexive & Symmetric** | Diagonal fixed `1`; upper triangle free | **`2^(n(n-1)/2)`** |
+
+> **Classic GATE trap!** *Antisymmetric* is **NOT** the logical opposite of *symmetric*! The **identity relation** `{(1,1), (2,2)}` is **BOTH** symmetric **AND** antisymmetric!
+
+### Equivalence Relation vs Partial Order (POSET)
+- **Equivalence Relation:** **Reflexive + Symmetric + Transitive** → partitions set `A` into disjoint **equivalence classes**! Count of equivalence relations on `n` elements = **Bell Number `B_n`** (`B_1=1, B_2=2, B_3=5, B_4=15, B_5=52`).
+- **Partial Order (`POSET`):** **Reflexive + Antisymmetric + Transitive** (e.g., `≤`, subset `⊆`, divisibility `|`).
+
+## 3. Functions (`f: A → B`, `|A| = m`, `|B| = n`)
+
+| Property | Definition | Count (`|A|=m, |B|=n`) |
+| --- | --- | --- |
+| **Total functions** | Every `a ∈ A` maps to exactly 1 `b ∈ B` | **`n^m`** |
+| **Injective (One-to-One)** | Distinct inputs → distinct outputs | **`P(n, m) = n! / (n-m)!`** (`0` if `m > n`) |
+| **Surjective (Onto)** | Every `b ∈ B` has ≥ 1 pre-image | **`∑ (-1)^k · C(n, k) · (n-k)^m`** (`0` if `m < n`) |
+| **Bijective (1-1 & Onto)** | Both injective & surjective (invertible!) | **`n!`** (only when `m = n`!) |
+
+- **Pigeonhole Principle (PHP):** If **`N`** pigeons occupy **`k`** boxes, at least one box contains **`⌈N / k⌉`** pigeons! *(Example: in any group of 13 people, ≥ 2 share a birth month; in 367 people, ≥ 2 share a birthday!)*
+
+## 4. Hasse Diagrams, POSETs & Lattices
+
+A **Hasse Diagram** simplifies a finite POSET by removing:
+1. All **self-loops** (implied by reflexivity),
+2. All **transitive edges** (implied by path),
+3. All **arrowheads** (draw lower element below higher element!).
+
+- **Minimal vs Least (Minimum):** *Minimal* = nothing strictly below it (can be multiple!). *Least* = below **every** element (unique if it exists!). Same for *Maximal* vs *Greatest*.
+- **Lattice:** A POSET where **every pair `(a, b)`** has both a **unique LUB (Join `a ∨ b`)** and a **unique GLB (Meet `a ∧ b`)**.
+  - **Every finite Lattice** has a unique Greatest element (`1`) and Least element (`0`).
+  - **Distributive Lattice:** Contains neither **`M_3` (diamond)** nor **`N_5` (pentagon)** as a sublattice!
+  - **Boolean Algebra:** **Bounded + Complemented + Distributive** lattice (size is always **`2^k`**!).

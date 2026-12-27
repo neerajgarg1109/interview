@@ -1210,5 +1210,31 @@ export const ROADMAPS: Roadmap[] = [
         ]
       }
     ]
+  },
+  {
+    id: 'discrete-math-verbal-mastery',
+    title: 'Discrete Mathematics & Verbal Ability (2 Weeks)',
+    subtitle: 'GATE CS, B.Tech/MCA & campus placement mastery: sets/relations/POSETs, propositional & predicate logic, induction, graph theory, combinatorics & recurrences plus grammar, error spotting, RC, para-jumbles & vocabulary.',
+    weeks: [
+      {
+        week: 'Week 1',
+        focus: 'Discrete Mathematics for GATE CS & Algorithms',
+        tasks: [
+          { id: 'dmv-1', label: 'Sets, Relations, Functions, Pigeonhole & POSETs/Lattices', href: '/tutorials/discrete-math-verbal/sets-relations-functions-lattices-posets', kind: 'Lesson' },
+          { id: 'dmv-2', label: 'Propositional & Predicate Logic, Inference & Induction', href: '/tutorials/discrete-math-verbal/propositional-predicate-logic-proofs', kind: 'Lesson' },
+          { id: 'dmv-3', label: 'Graph Theory, Combinatorics & Recurrence Relations', href: '/tutorials/discrete-math-verbal/graph-theory-combinatorics-recurrences', kind: 'Lesson' },
+          { id: 'dmv-4', label: 'Drill 28 Discrete Math & Verbal Flashcards', href: '/interview/discrete-math-verbal', kind: 'Interview' }
+        ]
+      },
+      {
+        week: 'Week 2',
+        focus: 'Placement Verbal Ability & Exam Sprint',
+        tasks: [
+          { id: 'dmv-5', label: 'Grammar, Subject-Verb Agreement, Tenses & Error Spotting', href: '/tutorials/discrete-math-verbal/verbal-ability-grammar-error-spotting-tenses', kind: 'Lesson' },
+          { id: 'dmv-6', label: 'Reading Comprehension, Para-Jumbles, CR & Root Words', href: '/tutorials/discrete-math-verbal/reading-comprehension-para-jumbles-vocabulary', kind: 'Lesson' },
+          { id: 'dmv-7', label: 'Pass the 20-Question Discrete Math & Verbal MCQ Sprint', href: '/quiz/discrete-math-verbal', kind: 'Quiz' }
+        ]
+      }
+    ]
   }
 ];

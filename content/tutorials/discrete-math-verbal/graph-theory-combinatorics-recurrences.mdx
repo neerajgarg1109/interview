@@ -1,0 +1,67 @@
+---
+title: "Graph Theory, Combinatorics & Recurrence Relations"
+shortTitle: "Graph Theory & Combinatorics"
+summary: "Master Handshaking Lemma, Euler vs Hamilton, Planar graphs (V-E+F=2), Chromatic Number, Stars & Bars, Derangements, Catalan numbers, and solving recurrences."
+version: "GATE / B.Tech 2026"
+level: "Fresher → Senior"
+updated: "Dec 2026"
+order: 3
+tags: ["discrete-math", "graph-theory", "combinatorics", "recurrence", "gate-cs"]
+---
+
+**Graph Theory and Combinatorics** bridge pure math directly to **DSA, networking, compiler register allocation, and scheduling**.
+
+## 1. Fundamental Graph Theorems
+
+- **Handshaking Lemma:** `∑ deg(v) = 2|E|`. Consequence: **every graph has an EVEN number of odd-degree vertices!**
+- **Simple graph bounds (`n` vertices):**
+  - Max edges = **`n(n - 1) / 2`** (complete graph `K_n`).
+  - **Connected** simple graph has at least **`n - 1`** edges (a **Tree** has *exact* `|E| = n - 1` and zero cycles!).
+  - **Forest** with `k` connected components: `|E| = n - k`.
+- **Bipartite Graphs:**
+  - A graph is **bipartite ↔ it contains NO odd-length cycle** (`2-colorable`!).
+  - Complete bipartite `K_{m,n}` has `m + n` vertices and `m · n` edges.
+
+## 2. Eulerian vs Hamiltonian Graphs
+
+| Property | Eulerian (Every **EDGE** once) | Hamiltonian (Every **VERTEX** once) |
+| --- | --- | --- |
+| **Complexity** | **Polynomial `O(E)`** (exact characterization!) | **NP-Complete** (no simple necessary & sufficient rule!) |
+| **Circuit (closed)** | Connected + **0 odd-degree vertices** | Sufficient: **Dirac’s** (`deg(v) ≥ n/2` for `n ≥ 3`) |
+| **Path (open)** | Connected + **0 or 2 odd-degree vertices** | **Ore’s:** `deg(u) + deg(v) ≥ n` for non-adjacent pairs |
+
+## 3. Planar Graphs & Graph Coloring
+
+A graph is **planar** if it can be drawn in 2D with zero crossing edges:
+- **Euler’s Formula (connected planar):** **`V - E + F = 2`** (where `F` includes the outer infinite region!).
+- **Edge bounds (simple connected planar, `V ≥ 3`):**
+  - General: **`E ≤ 3V - 6`**
+  - Triangle-free (bipartite!): **`E ≤ 2V - 4`**
+- **Kuratowski’s Theorem:** Non-planar **↔** contains a subdivision of **`K_5`** (`5` vertices, `10` edges) or **`K_{3,3}`** (`6` vertices, `9` edges).
+- **Chromatic Number `χ(G)` (min colors so adjacent vertices differ):**
+  - Tree (`n ≥ 2`) / Bipartite → **`2`**
+  - Even cycle `C_{2k}` → **`2`**; Odd cycle `C_{2k+1}` → **`3`**
+  - Complete graph `K_n` → **`n`**
+  - Any **planar graph** → **`χ(G) ≤ 4`** (Four Color Theorem!).
+  - Greedy bound: `χ(G) ≤ Δ(G) + 1` (max degree + 1).
+- **Degree-sequence check:** A valid graphic sequence passes the **Havel-Hakimi** test (and sum must be even!).
+
+## 4. High-Yield Combinatorics Toolkit
+
+| Problem | Formula |
+| --- | --- |
+| **Stars & Bars** (`n` identical balls into `r` distinct bins, empty allowed) | **`C(n + r - 1, r - 1)`** |
+| **Stars & Bars** (every bin gets ≥ 1 ball) | **`C(n - 1, r - 1)`** |
+| **Derangements `D_n`** (no item stays in its own position!) | `D_n = n! ∑ (-1)^k / k!` (`D_1=0, D_2=1, D_3=2, D_4=9, D_5=44`) |
+| **Catalan Number `C_n`** (valid parens, BSTs on `n` keys, triangulations!) | **`C(2n, n) / (n + 1)`** (`1, 1, 2, 5, 14, 42, 132`) |
+| **Labeled trees on `n` vertices** (Cayley’s Formula) | **`n^(n - 2)`** |
+
+## 5. Solving Linear Recurrence Relations
+
+For homogeneous linear recurrence **`a_n = c_1 a_{n-1} + c_2 a_{n-2}`**:
+1. Form **characteristic equation:** `r² - c_1 r - c_2 = 0`.
+2. **Distinct roots `r_1, r_2`:** `a_n = A · r_1^n + B · r_2^n`.
+3. **Repeated root `r` (multiplicity `m`):** `a_n = (A + B·n + ... + C·n^(m-1)) · r^n`.
+4. Solve constants `A, B` using initial conditions (`a_0, a_1`).
+
+> **Quick check:** Fibonacci (`F_n = F_{n-1} + F_{n-2}`) gives roots `φ = (1 + √5)/2 ≈ 1.618` and `(1 - √5)/2`, proving **`F_n = Θ(φ^n)`** exponential growth without DP memoization!
